@@ -1,0 +1,33 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+
+# R & R Markdown temporary build artifacts
+.Rhistory
+.RData
+.Rproj.user/
+r_analysis/*.log
+r_analysis/*.tex
+r_analysis/*.aux
+r_analysis/*.out
+r_analysis/*.toc
+r_analysis/outputs/*.rds
+
+# Dry-run & temporary extraction artifacts (keep final 800-row dataset)
+data/*dryrun*
+data/*_n50_*.jsonl
+data/checkpoints/
