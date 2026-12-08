@@ -1,0 +1,427 @@
+---
+title: "Phân tích Đa cộng tuyến, Biến giả và Hiệu chuẩn Khoảng dự đoán trong Đánh giá Mô hình Ngôn ngữ Lớn"
+subtitle: "Nghiên cứu Thực nghiệm với Cloudflare System One (Clef-flash & Clairic-flash) trên Tập dữ liệu HelpSteer2"
+author: "Đồ án Cuối kỳ — Mô hình hóa Thống kê (Statistical Modeling)"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    number_sections: true
+    theme: flatly
+    highlight: tango
+    code_folding: hide
+    df_print: paged
+  pdf_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    latex_engine: xelatex
+    keep_tex: false
+mainfont: "Times New Roman"
+params:
+  data_path: "../data/ai_eval_multicollinearity.csv"
+  r_boot: 1000
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = "center",
+  out.width = "92%"
+)
+
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(car)
+  library(glmnet)
+  library(pls)
+  library(boot)
+  library(corrplot)
+  library(broom)
+  library(knitr)
+  library(kableExtra)
+  library(patchwork)
+})
+
+# Helper định dạng bảng tương thích cả HTML lẫn PDF (LaTeX)
+fmt_kable <- function(df, caption = NULL, digits = 4) {
+  cap_safe <- caption
+  if (knitr::is_latex_output() && !is.null(cap_safe)) {
+    cap_safe <- gsub("_", "\\\\_", cap_safe)
+    cap_safe <- gsub("%", "\\\\%", cap_safe)
+  }
+  kb <- knitr::kable(df, caption = cap_safe, digits = digits, booktabs = TRUE)
+  if (knitr::is_html_output()) {
+    kb %>%
+      kableExtra::kable_styling(
+        bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+        full_width = FALSE,
+        position = "center"
+      )
+  } else {
+    kb %>%
+      kableExtra::kable_styling(
+        latex_options = c("striped", "hold_position", "scale_down")
+      )
+  }
+}
+
+# Chạy tự động toàn bộ 3 module R trên params$data_path để mọi kết quả
+# tự cập nhật hoàn toàn khi thay file CSV thật từ Colab A100.
+source("00_data_prep.R")
+source("01_dummy_and_diagnostics.R")
+source("02_models_and_pcr.R")
+source("03_interval_calibration.R")
+
+dat <- load_and_split_data(csv_path = params$data_path, train_frac = 0.80, seed = 42)
+invisible(capture.output({
+  res01 <- run_diagnostics(csv_path = params$data_path)
+  res02 <- run_models_and_pcr(csv_path = params$data_path)
+  res03 <- run_interval_calibration(csv_path = params$data_path, R_boot = params$r_boot, alpha = 0.20)
+}))
+
+out_dir <- get_output_dir()
+```
+
+# Tóm tắt Nghiên cứu (Executive Summary)
+
+Đồ án này nghiên cứu toàn diện ba chủ đề cốt lõi của **Mô hình hóa Thống kê cổ điển** trên bài toán thực tiễn **Đánh giá AI / Mô hình Phần thưởng (AI Evaluation & Reward Modeling)**:
+
+1. **Biến giả (Dummy Variables) & Bẫy Biến giả (Dummy Variable Trap):** Kiểm chứng hiện tượng suy biến hạng ma trận khi đưa toàn bộ $J$ cột chỉ báo vào mô hình có hệ số chặn, chuẩn hóa mã hóa $J-1$ bậc tự do, kiểm định đồng thời khối biến phân loại bằng **Kiểm định $F$ từng phần (Partial $F$-test)**, đối chiếu **Type I vs. Type III Sum of Squares**, và khắc phục đa cộng tuyến cấu trúc của số hạng tương tác bằng phép **quy tâm trung bình (mean-centering)**.
+2. **Chẩn đoán & Khắc phục Đa cộng tuyến (Multicollinearity):** Đo lường đa cộng tuyến giữa 10 tiêu chí chấm điểm rubric (`X1_correctness` đến `X10_tone`) trích xuất từ `Cloudflare/clef-flash` bằng ma trận tương quan Pearson, **GVIF điều chỉnh** $\text{GVIF}^{1/(2\cdot\text{Df})}$, **Chỉ số điều kiện (Condition Number)** $\kappa(\tilde{\mathbf{X}})$, và đối chiếu hiệu năng giữa 5 mô hình: **OLS**, **Ridge**, **Lasso**, **Elastic Net**, và **Hồi quy Thành phần Chính (PCR)** có phép chiếu ngược hệ số về không gian biến gốc.
+3. **Kiểm toán Hiệu chuẩn Khoảng dự đoán 80% (80% Prediction Interval Calibration Audit):** Kiểm định giả thuyết liệu mô hình ước lượng số học hiện đại `Cloudflare/clairic-flash` có bị **tự tin thái quá (overconfidence)** khi ngữ cảnh đầu vào bị nhiễu đa cộng tuyến nghiêm trọng hay không, so sánh trực tiếp với khoảng dự đoán giải tích của OLS và khoảng dự đoán Bootstrap ($R = `r params$r_boot`$) của Ridge/PCR thông qua **ECR**, **MIW**, **Winkler Score**, **Kiểm định Nhị thức chính xác (Exact Binomial Test)** và **Kiểm định McNemar bắt cặp**.
+
+---
+
+# Dữ liệu & Kiến trúc Thực nghiệm
+
+## Tách biệt Kiến trúc Tiền xử lý (Python) và Mô hình hóa Thống kê (R)
+
+- **Giai đoạn Tiền xử lý trên Google Colab A100 (`python_preprocess/`):** Lấy mẫu phân tầng (`seed = 42`) từ tập dữ liệu `nvidia/HelpSteer2`, sử dụng biến mục tiêu $Y_{\text{true}} \in [0, 4]$ (`helpfulness` do con người đánh giá). Hai mô hình mở của Cloudflare (`Cloudflare/clef-flash` và `Cloudflare/clairic-flash`) được chạy tuần tự để trích xuất 10 điểm rubric cộng tuyến `X1..X10`, phân loại miền nhiệm vụ `Task_Domain`, và thu thập khoảng phân vị 80% $[p_{10}, p_{50}, p_{90}]$ dưới hai kịch bản **Sạch (Clean)** và **Đa cộng tuyến nghiêm trọng (Collinear)**.
+- **Giai đoạn Phân tích Thống kê trong R (`r_analysis/`):** Toàn bộ thiết kế ma trận, kiểm định giả thuyết, ước lượng mô hình, hồi quy điều chuẩn, PCR, Bootstrap và trực quan hóa được thực hiện hoàn toàn bằng ngôn ngữ R.
+
+## Phân chia Tập Huấn luyện / Kiểm tra (Stratified 80/20 Split)
+
+Tập dữ liệu gồm tổng cộng $N = `r nrow(dat$full_df)`$ quan sát, được chia phân tầng theo `Task_Domain` với `set.seed(42)` thành tập Huấn luyện ($n_{\text{train}} = `r nrow(dat$train_df)`$, 80%) và tập Kiểm tra độc lập ($n_{\text{test}} = `r nrow(dat$test_df)`$, 20%). Hai biến phân loại được thiết lập mức tham chiếu (reference level) chuẩn xác:
+
+- `Task_Domain` ($J = 4$ mức): mức tham chiếu là **`General_QA`**, cùng 3 mức so sánh `Coding`, `Math_Reasoning`, `Creative_Writing`.
+- `Response_Length_Tier` ($J = 3$ mức theo tam phân vị độ dài từ): mức tham chiếu là **`Short`**, cùng 2 mức so sánh `Medium`, `Verbose`.
+
+```{r tbl-split}
+split_summary <- bind_rows(
+  dat$train_df %>% count(Task_Domain) %>% mutate(Split = "Train (80%)"),
+  dat$test_df  %>% count(Task_Domain) %>% mutate(Split = "Test (20%)")
+) %>%
+  pivot_wider(names_from = Split, values_from = n) %>%
+  mutate(Total = `Train (80%)` + `Test (20%)`)
+
+fmt_kable(split_summary, caption = "Phân bố quan sát theo miền nhiệm vụ (Task_Domain) sau khi chia phân tầng 80/20", digits = 0)
+```
+
+---
+
+# Phân tích Biến giả & Bẫy Biến giả (Dummy Variables)
+
+## Minh họa Bẫy Biến giả (Dummy Variable Trap)
+
+Xét mô hình hồi quy tuyến tính có hệ số chặn $\beta_0$ và đưa vào đồng thời toàn bộ $J = 4$ biến chỉ báo nhị phân cho `Task_Domain`:
+
+$$Y_i = \beta_0 + \gamma_1 D_{\text{General\_QA}, i} + \gamma_2 D_{\text{Coding}, i} + \gamma_3 D_{\text{Math\_Reasoning}, i} + \gamma_4 D_{\text{Creative\_Writing}, i} + \varepsilon_i$$
+
+Vì với mọi quan sát $i$, tổng các biến giả luôn thỏa mãn đẳng thức tuyến tính hoàn hảo:
+
+$$D_{\text{General\_QA}, i} + D_{\text{Coding}, i} + D_{\text{Math\_Reasoning}, i} + D_{\text{Creative\_Writing}, i} = 1$$
+
+nên cột đầu tiên của ma trận thiết kế $\mathbf{X}_{\text{trap}}$ (cột toàn số $1$) là tổ hợp tuyến tính chính xác của 4 cột biến giả. Hệ quả đại số tuyến tính được kiểm chứng trực tiếp trên tập Huấn luyện:
+
+- Số cột của $\mathbf{X}_{\text{trap}}$: **`r res01$trap$ncol`**; nhưng hạng ma trận $\operatorname{rank}(\mathbf{X}_{\text{trap}}) = `r res01$trap$rank`$ (thiếu hạng — *rank deficient*).
+- Định thức ma trận thông tin: $\det(\mathbf{X}_{\text{trap}}^T \mathbf{X}_{\text{trap}}) = `r sprintf("%.4e", res01$trap$det_XtX)` \approx 0$ (ma trận suy biến, không khả nghịch, không tồn tại duy nhất $(\mathbf{X}^T\mathbf{X})^{-1}$).
+- Khi ước lượng bằng `lm()`, R buộc phải tự động loại bỏ một cột cộng tuyến và trả về `NA`:
+
+```{r tbl-trap}
+trap_tbl <- tibble(
+  Term = names(res01$trap$coefs),
+  Estimate = as.numeric(res01$trap$coefs)
+)
+fmt_kable(trap_tbl, caption = "Kết quả ước lượng lm() khi mắc Bẫy Biến giả (xuất hiện hệ số NA do suy biến hạng)")
+```
+
+## Mã hóa Chuẩn $J - 1$ và Diễn giải *Ceteris Paribus*
+
+Khi bỏ mức tham chiếu `General_QA` (còn $J-1 = 3$ biến giả cho `Task_Domain`) và `Short` (còn $2$ biến giả cho `Response_Length_Tier`), mô hình OLS đầy đủ được xác định duy nhất:
+
+$$Y_i = \beta_0 + \sum_{j=1}^{10} \beta_j X_{ij} + \sum_{m=1}^{3} \delta_m D_{\text{Domain}, im} + \sum_{r=1}^{2} \theta_r D_{\text{Length}, ir} + \varepsilon_i$$
+
+Mô hình đạt $R^2 = `r round(res01$glance_full$r.squared, 4)`$, $R^2_{\text{adj}} = `r round(res01$glance_full$adj.r.squared, 4)`$, thống kê $F$ toàn cục $F = `r round(res01$glance_full$statistic, 2)`$ ($p = `r sprintf("%.2e", res01$glance_full$p.value)`$). Bảng dưới đây trình bày ước lượng hệ số của các biến phân loại (*ceteris paribus* — giữ nguyên tất cả 10 điểm rubric và các biến còn lại):
+
+```{r tbl-dummy-coefs}
+dummy_coefs <- res01$tidy_full %>%
+  filter(str_detect(term, "Task_Domain|Response_Length_Tier")) %>%
+  select(Term = term, Estimate = estimate, SE = std.error, `t-stat` = statistic, `p-value` = p.value, `CI 95% Lo` = conf.low, `CI 95% Hi` = conf.high)
+
+fmt_kable(dummy_coefs, caption = "Hệ số ước lượng các biến giả so với nhóm tham chiếu (General_QA và Short)")
+```
+
+## Kiểm định $F$ từng phần (Partial $F$-test) & So sánh Type I vs. Type III SS
+
+> **Nguyên tắc mô hình hóa:** Không bao giờ loại bỏ riêng lẻ một mức biến giả chỉ vì kiểm định $t$ đơn lẻ có $p > 0.05$. Khối biến phân loại phải được kiểm định đồng thời bằng **Partial $F$-test** so sánh mô hình rút gọn (Reduced) và mô hình đầy đủ (Full):
+> $$F_{\text{partial}} = \frac{(\text{RSS}_{\text{reduced}} - \text{RSS}_{\text{full}}) / q}{\text{RSS}_{\text{full}} / (n - p - 1)} \sim F_{q,\, n-p-1}$$
+
+- **Khối `Task_Domain`** ($H_0: \delta_{\text{Coding}} = \delta_{\text{Math}} = \delta_{\text{Creative}} = 0$, $q = 3$): $F = `r round(res01$partial_f_domain$F[2], 3)`$, $p = `r sprintf("%.3e", res01$partial_f_domain[["Pr(>F)"]][2])`$.
+- **Khối `Response_Length_Tier`** ($H_0: \theta_{\text{Medium}} = \theta_{\text{Verbose}} = 0$, $q = 2$): $F = `r round(res01$partial_f_length$F[2], 3)`$, $p = `r sprintf("%.3e", res01$partial_f_length[["Pr(>F)"]][2])`$.
+
+`r ifelse(res01$partial_f_domain[["Pr(>F)"]][2] < 0.05 & res01$partial_f_length[["Pr(>F)"]][2] < 0.05, "Cả hai khối biến phân loại đều có ý nghĩa thống kê, khẳng định cần giữ trọn vẹn cả hai yếu tố trong mô hình.", "Khi đã kiểm soát đồng thời cả 10 chiều điểm rubric ngữ nghĩa (X1..X10), kiểm định Partial F cho thấy tác động biên còn lại của khối Task_Domain và Response_Length_Tier không đạt ngưỡng ý nghĩa 5% — hàm ý phần lớn tín hiệu chất lượng của miền nhiệm vụ và độ dài câu trả lời đã được hấp thụ vào hệ điểm rubric của Clef-flash. Điều này cũng minh họa nguyên tắc cốt lõi: ta đưa ra quyết định dựa trên kiểm định khối (Partial F), không bao giờ loại bỏ tùy tiện từng mức biến giả đơn lẻ.")` Bảng sau đối chiếu tổng bình phương tuần tự **Type I SS** (phụ thuộc thứ tự đưa biến vào công thức) và tổng bình phương biên **Type III SS** (`car::Anova(..., type = 3)`, bất biến theo thứ tự biến):
+
+```{r tbl-type1-type3}
+t1_df <- as.data.frame(res01$anova_type1) %>%
+  rownames_to_column("Term") %>%
+  filter(Term %in% c("Task_Domain", "Response_Length_Tier")) %>%
+  select(Term, TypeI_SS_Last = `Sum Sq`, TypeI_F_Last = `F value`)
+
+t1_first <- as.data.frame(res01$anova_type1_reordered) %>%
+  rownames_to_column("Term") %>%
+  filter(Term %in% c("Task_Domain", "Response_Length_Tier")) %>%
+  select(Term, TypeI_SS_First = `Sum Sq`, TypeI_F_First = `F value`)
+
+t3_df <- as.data.frame(res01$anova_type3) %>%
+  rownames_to_column("Term") %>%
+  filter(Term %in% c("Task_Domain", "Response_Length_Tier")) %>%
+  select(Term, TypeIII_SS = `Sum Sq`, TypeIII_F = `F value`, TypeIII_p = `Pr(>F)`)
+
+ss_comp <- t1_first %>%
+  left_join(t1_df, by = "Term") %>%
+  left_join(t3_df, by = "Term")
+
+fmt_kable(ss_comp, caption = "So sánh Type I SS (đặt đầu vs. đặt cuối công thức) và Type III SS (bất biến theo thứ tự)")
+```
+
+## Số hạng Tương tác & Khắc phục Đa cộng tuyến Cấu trúc bằng Quy tâm (Mean-Centering)
+
+Khi bổ sung tương tác giữa biến liên tục `X4_depth` và biến phân loại `Task_Domain` (`X4_depth * Task_Domain`), giá trị trung bình khác $0$ của `X4_depth` ($\bar{X}_4 = `r round(res01$x4_mean, 3)`$) tạo ra **đa cộng tuyến cấu trúc** nghiêm trọng giữa `Task_Domain` và tích tương tác `X4_depth:Task_Domain`. Khi thay bằng biến đã quy tâm $X_{4,c} = X_4 - \bar{X}_4$, đa cộng tuyến cấu trúc giảm mạnh mà không làm thay đổi $R^2$ hay độ phù hợp của mô hình (Partial $F$-test cho khối tương tác: $F = `r round(res01$partial_f_inter$F[2], 3)`$, $p = `r sprintf("%.3e", res01$partial_f_inter[["Pr(>F)"]][2])`$):
+
+```{r tbl-centering}
+before_c <- res01$gvif_inter_raw %>%
+  filter(str_detect(Term, "X4_depth|Task_Domain")) %>%
+  mutate(Stage = "Trước quy tâm (Raw X4_depth)")
+
+after_c <- res01$gvif_inter_centered %>%
+  filter(str_detect(Term, "X4_depth|Task_Domain")) %>%
+  mutate(Stage = "Sau quy tâm (Centered X4_depth_c)")
+
+fmt_kable(
+  bind_rows(before_c, after_c) %>% select(Stage, Term, GVIF, Df, `GVIF^(1/(2*Df))` = GVIF_adj),
+  caption = "Hiệu quả của Mean-Centering trong việc triệt tiêu đa cộng tuyến cấu trúc của số hạng tương tác"
+)
+```
+
+---
+
+# Chẩn đoán Đa cộng tuyến (Multicollinearity Diagnostics)
+
+## Bản đồ Tương quan (Correlation Heatmap)
+
+```{r fig-corr, fig.cap="Ma trận tương quan Pearson giữa 10 chiều điểm rubric X1..X10 (sắp xếp theo phân cụm phân cấp)."}
+knitr::include_graphics(file.path(out_dir, "fig01_corr_heatmap.png"))
+```
+
+## Bảng GVIF Điều chỉnh & Chỉ số Điều kiện (Condition Number)
+
+Khi mô hình đồng thời chứa biến liên tục và biến phân loại có $J \ge 3$ mức ($\text{Df} > 1$), thước đo tiêu chuẩn là **GVIF điều chỉnh**:
+
+$$\text{GVIF}_{\text{adj}} = \text{GVIF}^{1/(2 \cdot \text{Df})}$$
+
+Đại lượng này có thể so sánh trực tiếp trên cùng thang đo với $\sqrt{\text{VIF}}$ của biến liên tục đơn ($\text{Df} = 1$), với hai ngưỡng cảnh báo kinh điển $\sqrt{5} \approx 2.236$ (cao) và $\sqrt{10} \approx 3.162$ (nghiêm trọng).
+
+```{r tbl-gvif}
+fmt_kable(
+  res01$gvif_full %>%
+    rename(`GVIF^(1/(2*Df))` = GVIF_adj, `VIF tương đương` = Equivalent_VIF, `Mức độ` = Severity),
+  caption = "Bảng chẩn đoán GVIF và GVIF điều chỉnh cho mô hình hồi quy đầy đủ"
+)
+```
+
+Phân tích giá trị suy biến (SVD) trên ma trận thiết kế chuẩn hóa $\tilde{\mathbf{X}}$ (không bao gồm hệ số chặn) cho thấy:
+
+- **Chỉ số điều kiện (Condition Number):** $\kappa(\tilde{\mathbf{X}}) = \sqrt{\lambda_{\max} / \lambda_{\min}} = `r round(res01$kappa, 2)`$ với trị riêng nhỏ nhất $\lambda_{\min} = `r round(min(res01$svd_table$Eigenvalue), 4)`$.
+
+## Kiểm tra Nghịch lý Cổ điển của Đa cộng tuyến (Classic Paradox Check)
+
+Một dấu hiệu kinh điển của đa cộng tuyến là **Kiểm định $F$ toàn cục rất có ý nghĩa** ($F = `r round(res01$glance_full$statistic, 2)`$, $p = `r sprintf("%.2e", res01$glance_full$p.value)`$), nhưng nhiều biến dự báo có tương quan nhị biến rất mạnh với $Y_{\text{true}}$ lại cho kiểm định $t$ riêng lẻ không có ý nghĩa ($p > 0.05$) hoặc thậm chí **đảo dấu hệ số (sign flip)** do phương sai ước lượng $\widehat{\operatorname{Var}}(\hat{\beta}_j)$ bị phình to:
+
+```{r tbl-paradox}
+fmt_kable(
+  res01$paradox_tbl %>%
+    rename(
+      `Biến` = term,
+      `Tương quan r(X, Y)` = Bivariate_r_with_Y,
+      `OLS Beta` = estimate,
+      `SE` = std.error,
+      `t-stat` = statistic,
+      `p-value` = p.value,
+      `Đảo dấu?` = Sign_Flip,
+      `Nghịch lý (p>0.05)?` = Paradox_Insignificant
+    ),
+  caption = "Đối chiếu tương quan nhị biến r(X_j, Y) và ước lượng OLS riêng lẻ (kiểm tra nghịch lý đa cộng tuyến)"
+)
+```
+
+---
+
+# So sánh 5 Mô hình Khắc phục Đa cộng tuyến
+
+Để xử lý phương sai hệ số bị khuếch đại dưới đa cộng tuyến, chúng tôi huấn luyện và đánh giá 5 mô hình trên cùng phân hoạch **10-Fold Cross-Validation** (`set.seed(42)`):
+
+1. **OLS (Baseline):** Tối thiểu hóa $\text{RSS} = \|\mathbf{y} - \mathbf{X}\boldsymbol{\beta}\|_2^2$.
+2. **Ridge Regression ($\alpha = 0$):** Tối thiểu hóa $\frac{1}{2n}\|\mathbf{y} - \mathbf{X}\boldsymbol{\beta}\|_2^2 + \frac{\lambda}{2}\|\boldsymbol{\beta}\|_2^2$, với bậc tự do hiệu dụng $df_{\text{eff}}(\lambda) = 1 + \sum_{j=1}^p \frac{d_j^2}{d_j^2 + n\lambda}$.
+3. **Lasso Regression ($\alpha = 1$):** Tối thiểu hóa $\frac{1}{2n}\|\mathbf{y} - \mathbf{X}\boldsymbol{\beta}\|_2^2 + \lambda\|\boldsymbol{\beta}\|_1$, thực hiện co rút và chọn biến tự động.
+4. **Elastic Net ($\alpha = 0.5$):** Kết hợp chuẩn $L_1$ và $L_2$ nhằm tạo **hiệu ứng nhóm (grouping effect)** trên các biến rubric tương quan cao.
+5. **Principal Component Regression (PCR):** Chọn số thành phần chính tối ưu $l^* = `r res02$l_opt`$ qua CV-RMSEP, sau đó **chiếu ngược tường minh** hệ số hồi quy từ không gian PC về không gian biến chuẩn hóa và biến gốc:
+
+$$\hat{\boldsymbol{\gamma}}_{\text{std}} = \mathbf{A}_{1:l^*} \hat{\boldsymbol{\alpha}}_{1:l^*}, \qquad \hat{\gamma}_{\text{orig}, j} = \frac{\hat{\gamma}_{\text{std}, j}}{s_j}$$
+
+Sai khác tuyệt đối lớn nhất giữa dự đoán bằng công thức chiếu ngược tường minh và hàm `predict.mvr()` của gói `pls` trên tập Kiểm tra là **`r sprintf("%.2e", res02$pcr_backproj$max_diff)`** (khớp hoàn toàn đến sai số dấu phẩy động máy tính).
+
+## Đường co rút Hệ số (Ridge & Lasso) và Biểu đồ Scree của PCR
+
+```{r fig-ridge, fig.cap="Đường co rút hệ số và sai số 10-Fold CV của Ridge Regression."}
+knitr::include_graphics(file.path(out_dir, "fig02_ridge_path.png"))
+```
+
+```{r fig-lasso, fig.cap="Đường co rút hệ số và sai số 10-Fold CV của Lasso Regression."}
+knitr::include_graphics(file.path(out_dir, "fig03_lasso_path.png"))
+```
+
+Tại ngưỡng bảo thủ $\lambda_{1\text{se}} = `r round(res02$lambda_lasso_1se, 4)`$, Lasso co rút chính xác về $0$ các biến dư thừa: **`r ifelse(length(res02$lasso_zero_1se) == 0, "(không có)", paste(res02$lasso_zero_1se, collapse = ", "))`**.
+
+```{r fig-pcr, fig.cap="Biểu đồ CV-RMSEP và phương sai tích lũy theo số thành phần chính l của PCR."}
+knitr::include_graphics(file.path(out_dir, "fig04_pcr_scree.png"))
+```
+
+## So sánh Độ ổn định Hệ số & Bảng Tổng hợp 5 Mô hình
+
+```{r fig-coef-comp, fig.cap="So sánh hệ số ước lượng trên thang đo gốc giữa OLS, Ridge, Lasso, Elastic Net và PCR chiếu ngược."}
+knitr::include_graphics(file.path(out_dir, "fig05_coef_comparison.png"))
+```
+
+Các tiêu chí lựa chọn mô hình được tính thống nhất bằng bậc tự do hiệu dụng $df_{\text{eff}}$ (bao gồm hệ số chặn) và phương sai sai số không chệch $\hat{\sigma}^2_{\text{OLS}}$ của mô hình đầy đủ:
+
+$$\text{AIC} = n \ln\!\left(\frac{\text{RSS}}{n}\right) + 2\, df_{\text{eff}}, \quad \text{BIC} = n \ln\!\left(\frac{\text{RSS}}{n}\right) + \ln(n)\, df_{\text{eff}}, \quad C_p = \frac{\text{RSS}}{\hat{\sigma}^2_{\text{OLS}}} - n + 2\, df_{\text{eff}}$$
+
+```{r tbl-5models}
+fmt_kable(
+  res02$comparison_tbl %>%
+    rename(
+      `Mô hình` = Model,
+      `df hiệu dụng` = df_eff,
+      `Train RMSE` = Train_RMSE,
+      `10-Fold CV RMSE` = CV10_RMSE,
+      `Test RMSE` = Test_RMSE,
+      `Test R2` = Test_R2,
+      `Mallows' Cp` = Mallows_Cp
+    ),
+  caption = "Bảng so sánh tổng hợp 5 mô hình (OLS, Ridge, Lasso, Elastic Net, PCR) trên cùng phân hoạch CV và tập Test",
+  digits = 3
+)
+```
+
+---
+
+# Kiểm toán Hiệu chuẩn Khoảng dự đoán 80% (Interval Calibration Audit)
+
+## Thiết kế Thực nghiệm & Thước đo Đánh giá ($\alpha = 0.20$)
+
+Trên cùng tập Kiểm tra độc lập ($n_{\text{test}} = `r nrow(dat$test_df)`$), chúng tôi so sánh 5 phương pháp xây dựng khoảng dự đoán 80% $[L_i, U_i]$:
+
+1. **OLS Analytical 80% PI:** Khoảng dự đoán giải tích chuẩn `predict(..., interval = "prediction", level = 0.80)`.
+2. **Ridge Bootstrap 80% PI:** Non-parametric Bootstrap ($R = `r res03$R_boot`$ lần lặp, `set.seed(42)`) kết hợp cả phương sai ước lượng tham số và lấy mẫu lại phần dư hiệu chỉnh bậc tự do $\hat{\varepsilon}^*$ để đảm bảo là **Khoảng dự đoán (Prediction Interval)** thực thụ.
+3. **PCR Bootstrap 80% PI:** Quy trình Bootstrap tương tự ($R = `r res03$R_boot`$) tại $l^* = `r res02$l_opt`$ thành phần chính.
+4. **Clairic-flash (Clean — Kịch bản A):** Khoảng phân vị $[p_{10}, p_{90}]$ khi ngữ cảnh đầu vào chỉ gồm văn bản gốc và 3 thống kê bề mặt ít tương quan.
+5. **Clairic-flash (Collinear — Kịch bản B):** Khoảng phân vị $[p_{10}, p_{90}]$ khi tiêm thêm toàn bộ 10 điểm rubric cộng tuyến và 2 tổ hợp tuyến tính dư thừa.
+
+Mỗi phương pháp được chấm điểm bằng:
+- **Tỷ lệ bao phủ thực nghiệm (ECR):** $\text{ECR} = \frac{1}{n_{\text{test}}} \sum_{i=1}^{n_{\text{test}}} \mathbb{I}(y_i \in [L_i, U_i])$.
+- **Độ rộng khoảng trung bình (MIW):** $\text{MIW} = \frac{1}{n_{\text{test}}} \sum_{i=1}^{n_{\text{test}}} (U_i - L_i)$.
+- **Winkler Score** (quy tắc chấm điểm chuẩn xác cho khoảng ở mức $\alpha = 0.20$, càng thấp càng tốt):
+
+$$S_\alpha(L, U; y) = (U - L) + \frac{2}{\alpha}(L - y)\,\mathbb{I}(y < L) + \frac{2}{\alpha}(y - U)\,\mathbb{I}(y > U)$$
+
+## Bảng Kết quả Hiệu chuẩn & Kiểm định Giả thuyết Chính thức
+
+```{r tbl-calibration}
+cal_disp <- res03$summary_tbl %>%
+  mutate(
+    ECR_pct = sprintf("%.1f%% (%d/%d)", ECR * 100, Covered_k, Test_n),
+    ECR_95CI = sprintf("[%.1f%%, %.1f%%]", ECR_CI_Lo * 100, ECR_CI_Hi * 100)
+  ) %>%
+  select(
+    `Phương pháp` = Method,
+    `Test RMSE` = Test_RMSE,
+    `Test MAE` = Test_MAE,
+    `ECR (k/n)` = ECR_pct,
+    `95% CI cho ECR` = ECR_95CI,
+    `MIW` = MIW,
+    `Winkler Score` = Winkler_Score,
+    `Binomial p-value` = Binom_p_value,
+    `Đạt chuẩn 80%?` = Calibrated_80pct
+  )
+
+fmt_kable(
+  cal_disp,
+  caption = "Kết quả kiểm toán hiệu chuẩn khoảng dự đoán 80% trên tập Kiểm tra độc lập",
+  digits = 3
+)
+```
+
+### Kiểm định Bắt cặp: Clairic Clean vs. Clairic Collinear
+
+Vì cả hai kịch bản của `Clairic-flash` đánh giá trên **cùng một tập quan sát Kiểm tra**, ta áp dụng **Kiểm định McNemar** trên bảng tiếp liên $2 \times 2$ của chỉ báo bao phủ, kết hợp kiểm định **Wilcoxon bắt cặp** cho độ rộng khoảng và Winkler Score:
+
+```{r tbl-mcnemar}
+mcn_df <- as.data.frame.matrix(res03$mcnemar_mat) %>%
+  rownames_to_column("Clairic Clean vs. Collinear")
+fmt_kable(mcn_df, caption = "Bảng tiếp liên bắt cặp 2×2 (Clairic Clean vs. Clairic Collinear trên tập Test)", digits = 0)
+```
+
+- **Kiểm định McNemar (Hiệu chuẩn bao phủ):** $\chi^2 = `r round(res03$mcnemar_res$statistic, 4)`$, $df = `r res03$mcnemar_res$parameter`$, $p = `r sprintf("%.4f", res03$mcnemar_res$p.value)`$.
+- **Kiểm định Wilcoxon bắt cặp trên độ rộng khoảng (MIW):** $V = `r round(res03$wilcox_width$statistic, 1)`$, $p = `r sprintf("%.3e", res03$wilcox_width$p.value)`$.
+- **Kiểm định Wilcoxon bắt cặp trên Winkler Score:** $V = `r round(res03$wilcox_winkler$statistic, 1)`$, $p = `r sprintf("%.3e", res03$wilcox_winkler$p.value)`$.
+
+## Biểu đồ Trực quan hóa Hiệu chuẩn Khoảng dự đoán
+
+```{r fig-caterpillar, fig.cap="Biểu đồ Caterpillar cho khoảng dự đoán 80% trên tập Kiểm tra (xanh: bao phủ giá trị thực, đỏ: bỏ lỡ)."}
+knitr::include_graphics(file.path(out_dir, "fig06_caterpillar_pi.png"))
+```
+
+```{r fig-tradeoff, fig.cap="Đánh đổi giữa Tỷ lệ bao phủ thực nghiệm (ECR) và Độ rộng khoảng trung bình (MIW) so với mục tiêu danh định 80%."}
+knitr::include_graphics(file.path(out_dir, "fig07_ecr_vs_miw.png"))
+```
+
+---
+
+# Kết luận & Khuyến nghị Thực hành
+
+Dựa trên thực nghiệm hoàn chỉnh với **`r nrow(dat$full_df)` quan sát thật** từ `nvidia/HelpSteer2` kết hợp hai mô hình mở `Cloudflare/clef-flash` và `Cloudflare/clairic-flash`, nghiên cứu rút ra 4 kết luận trọng tâm:
+
+1. **Biến phân loại, Bẫy Biến giả & Tương tác có quy tâm:**
+   - Thực nghiệm chứng minh tường minh Bẫy Biến giả ($\operatorname{rank}(\mathbf{X}_{\text{trap}}) = `r res01$trap$rank` < `r res01$trap$ncol`$, $\det(\mathbf{X}_{\text{trap}}^T\mathbf{X}_{\text{trap}}) = `r sprintf("%.2e", res01$trap$det_XtX)`$) và tính cần thiết của mã hóa $J-1$.
+   - Trên dữ liệu thật, khi đã đưa đủ 10 điểm rubric vào mô hình, kiểm định **Partial $F$-test** cho thấy cả khối `Task_Domain` ($F = `r round(res01$partial_f_domain$F[2], 2)`$, $p = `r round(res01$partial_f_domain[["Pr(>F)"]][2], 3)`$) lẫn `Response_Length_Tier` ($F = `r round(res01$partial_f_length$F[2], 2)`$, $p = `r round(res01$partial_f_length[["Pr(>F)"]][2], 3)`$) đều không đóng góp thêm phương sai giải thích độc lập đáng kể — xác nhận hệ điểm rubric đã hấp thụ hầu hết thông tin về miền nhiệm vụ và độ dài. Phép **mean-centering** trên `X4_depth` triệt tiêu gần như hoàn toàn đa cộng tuyến cấu trúc ở số hạng tương tác mà không làm thay đổi độ phù hợp mô hình.
+
+2. **Đa cộng tuyến nghiêm trọng & Nghịch lý OLS trong Rubric AI:**
+   - 10 chiều điểm rubric trích xuất từ `Clef-flash` có tương quan cộng tuyến rất cao ($\max |r| = `r round(max(abs(res01$cor_mat[upper.tri(res01$cor_mat)])), 3)`$, **`r sum(res01$gvif_full$GVIF_adj >= sqrt(5))`/10 biến** vượt ngưỡng cảnh báo $\text{GVIF}_{\text{adj}} \ge \sqrt{5}$, với $\max \text{GVIF}_{\text{adj}} = `r round(max(res01$gvif_full$GVIF_adj), 2)`$ và chỉ số điều kiện $\kappa(\tilde{\mathbf{X}}) = `r round(res01$kappa, 2)`$).
+   - Hệ quả điển hình xuất hiện rõ: kiểm định $F$ toàn cục rất có ý nghĩa ($F = `r round(res01$glance_full$statistic, 2)`$, $p = `r sprintf("%.2e", res01$glance_full$p.value)`$), nhưng có tới **`r sum(res01$paradox_tbl$Sign_Flip)` biến rubric bị đảo dấu hệ số OLS** dù tương quan nhị biến với $Y_{\text{true}}$ đều dương.
+
+3. **Hiệu quả của Điều chuẩn (Ridge & Lasso) so với OLS:**
+   - **Ridge Regression** ($\lambda_{\min} = `r round(res02$lambda_ridge_min, 4)`$, $df_{\text{eff}} = `r round(res02$df_ridge, 1)`$) ổn định hóa hệ số và đạt hiệu năng tổng quát hóa tốt nhất về **Test $R^2$ (`r round(res02$comparison_tbl$Test_R2[2], 3)`)**, **AIC (`r round(res02$comparison_tbl$AIC[2], 1)`)** và **Mallows' $C_p$ (`r round(res02$comparison_tbl$Mallows_Cp[2], 2)`)**.
+   - **Lasso Regression** ($\lambda_{\min} = `r round(res02$lambda_lasso_min, 4)`$, chỉ còn $df_{\text{eff}} = `r round(res02$comparison_tbl$df_eff[3], 0)`$) tự động loại bỏ các biến dư thừa, đạt **10-Fold CV-RMSE thấp nhất (`r round(res02$comparison_tbl$CV10_RMSE[3], 3)`)** và **BIC thấp vượt trội (`r round(res02$comparison_tbl$BIC[3], 1)` so với `r round(res02$comparison_tbl$BIC[1], 1)` của OLS)**. Phép chiếu ngược PCR ($\hat{\boldsymbol{\gamma}}_{\text{std}} = \mathbf{A}_{1:l^*}\hat{\boldsymbol{\alpha}}_{1:l^*}$) khớp dự đoán với sai số máy `r sprintf("%.2e", res02$pcr_backproj$max_diff)`.
+
+4. **Phát hiện Thực nghiệm Nổi bật về Hiệu chuẩn Khoảng dự đoán 80%:**
+   - Các phương pháp thống kê cổ điển đạt độ hiệu chuẩn gần như tuyệt đối so với mục tiêu danh định 80%: **Ridge Bootstrap (`r sprintf("%.1f%%", res03$summary_tbl$ECR[2]*100)`, $p = `r round(res03$summary_tbl$Binom_p_value[2], 3)`$)**, **PCR Bootstrap (`r sprintf("%.1f%%", res03$summary_tbl$ECR[3]*100)`, $p = `r round(res03$summary_tbl$Binom_p_value[3], 3)`$)** và **OLS giải tích (`r sprintf("%.1f%%", res03$summary_tbl$ECR[1]*100)`, $p = `r round(res03$summary_tbl$Binom_p_value[1], 3)`$)**.
+   - Ngược lại, `Cloudflare/clairic-flash` bộc lộ hiện tượng **tự tin thái quá (severe overconfidence)** trên điểm đánh giá con người HelpSteer2: tỷ lệ bao phủ thực tế chỉ đạt **`r sprintf("%.1f%%", res03$summary_tbl$ECR[4]*100)`** ở kịch bản Clean ($p = `r sprintf("%.2e", res03$summary_tbl$Binom_p_value[4])`$) và **`r sprintf("%.1f%%", res03$summary_tbl$ECR[5]*100)`** ở kịch bản Collinear ($p = `r sprintf("%.2e", res03$summary_tbl$Binom_p_value[5])`$), thấp hơn rất xa mức 80% dù độ rộng khoảng hẹp hơn (`MIW = `r round(res03$summary_tbl$MIW[4], 2)` và `r round(res03$summary_tbl$MIW[5], 2)` so với ~`r round(res03$summary_tbl$MIW[2], 2)` của Ridge Bootstrap).
+   - Đáng chú ý, việc cung cấp thêm 10 điểm rubric cộng tuyến trong kịch bản Collinear lại giúp `Clairic-flash` **cải thiện sai số dự đoán điểm** (`Test RMSE`: `r round(res03$summary_tbl$Test_RMSE[4], 2)` $\rightarrow$ `r round(res03$summary_tbl$Test_RMSE[5], 2)`) và **nới rộng khoảng bất định có ý nghĩa thống kê** (Wilcoxon bắt cặp trên độ rộng khoảng: $p = `r sprintf("%.2e", res03$wilcox_width$p.value)`$; trên Winkler Score: $p = `r sprintf("%.2e", res03$wilcox_winkler$p.value)`$).
+   - **Khuyến nghị thực hành:** Trong các hệ thống AI Evaluation / Reward Modeling cần bảo đảm mức tin cậy định lượng (calibration), không nên sử dụng trực tiếp khoảng phân vị thô của LLM mà nên kết hợp **hồi quy điều chuẩn (Ridge/Lasso) + Bootstrap Prediction Intervals** hoặc hiệu chuẩn hậu kỳ (Conformal Prediction) được kiểm toán bằng Winkler Score và kiểm định Nhị thức/McNemar.
