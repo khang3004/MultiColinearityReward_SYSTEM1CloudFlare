@@ -93,16 +93,9 @@
 
 A strict **two-stage language boundary** keeps GPU inference isolated from statistical modeling:
 
-```mermaid
-flowchart LR
-    A[nvidia/HelpSteer2<br/>Stratified N=800] --> B[Stage 1: Cloudflare/clef-flash<br/>10 Rubric Scores + Task_Domain]
-    B -->|Free VRAM + JSONL Ckpt| C[Stage 2: Cloudflare/clairic-flash<br/>Clean vs. Collinear p10/p50/p90]
-    C -->|Auto-Kill CCU| D[(data/ai_eval_multicollinearity.csv<br/>800 x 23 Tidy Table)]
-    D --> E[r_analysis/01_dummy_and_diagnostics.R<br/>Trap, Partial F, GVIF, Kappa]
-    D --> F[r_analysis/02_models_and_pcr.R<br/>OLS, Ridge, Lasso, ENet, PCR]
-    F --> G[r_analysis/03_interval_calibration.R<br/>Bootstrap PI, Binomial & McNemar]
-    E & F & G --> H[final_report.html / final_report.pdf]
-```
+<p align="center">
+  <img src="assets/architecture.svg" alt="Two-Stage Python/R Multicollinearity & Calibration Architecture" width="100%"/>
+</p>
 
 ### 5-Model Remedy Benchmark (Shared 10-Fold CV, `seed = 42`)
 

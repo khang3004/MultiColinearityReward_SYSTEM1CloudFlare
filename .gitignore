@@ -34,3 +34,4 @@ r_analysis/outputs/*.rds
 data/*dryrun*
 data/*_n50_*.jsonl
 data/checkpoints/
+.archify/
