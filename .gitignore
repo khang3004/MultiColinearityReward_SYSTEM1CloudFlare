@@ -25,6 +25,9 @@ r_analysis/*.tex
 r_analysis/*.aux
 r_analysis/*.out
 r_analysis/*.toc
+r_analysis/*.fdb_latexmk
+r_analysis/*.fls
+r_analysis/*.synctex.gz
 r_analysis/outputs/*.rds
 
 # Dry-run & temporary extraction artifacts (keep final 800-row dataset)
