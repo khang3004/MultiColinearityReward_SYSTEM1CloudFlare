@@ -72,21 +72,18 @@ fmt_kable <- function(df, caption = NULL, digits = 4) {
   }
 }
 
-# Chạy tự động toàn bộ 3 module R trên params$data_path để mọi kết quả
-# tự cập nhật hoàn toàn khi thay file CSV thật từ Colab A100.
+# Chạy toàn bộ 3 module R thuần trên cùng 1 bản in-memory `dat` (không tải lại CSV 4 lần,
+# không phụ thuộc file .rds ngầm định; xuất PNG mới đồng bộ với README).
 source("00_data_prep.R")
 source("01_dummy_and_diagnostics.R")
 source("02_models_and_pcr.R")
 source("03_interval_calibration.R")
 
-dat <- load_and_split_data(csv_path = params$data_path, train_frac = 0.80, seed = 42)
-invisible(capture.output({
-  res01 <- run_diagnostics(csv_path = params$data_path)
-  res02 <- run_models_and_pcr(csv_path = params$data_path)
-  res03 <- run_interval_calibration(csv_path = params$data_path, R_boot = params$r_boot, alpha = 0.20)
-}))
-
 out_dir <- get_output_dir()
+dat   <- load_and_split_data(csv_path = params$data_path, train_frac = 0.80, seed = 42)
+res01 <- run_diagnostics(dat, save_outputs = TRUE, out_dir = out_dir)
+res02 <- run_models_and_pcr(dat, save_outputs = TRUE, out_dir = out_dir)
+res03 <- run_interval_calibration(dat, res02, R_boot = params$r_boot, alpha = 0.20, save_outputs = TRUE, out_dir = out_dir)
 ```
 
 # Tóm tắt Nghiên cứu (Executive Summary)
@@ -297,7 +294,19 @@ knitr::include_graphics(file.path(out_dir, "fig02_ridge_path.png"))
 knitr::include_graphics(file.path(out_dir, "fig03_lasso_path.png"))
 ```
 
-Tại ngưỡng bảo thủ $\lambda_{1\text{se}} = `r round(res02$lambda_lasso_1se, 4)`$, Lasso co rút chính xác về $0$ các biến dư thừa: **`r ifelse(length(res02$lasso_zero_1se) == 0, "(không có)", paste(res02$lasso_zero_1se, collapse = ", "))`**.
+- Tại ngưỡng tối ưu CV $\lambda_{\min} = `r round(res02$lambda_lasso_min, 4)`$ (dùng trong bảng 5 mô hình), Lasso co rút chính xác về $0$ các biến dư thừa: **`r ifelse(length(res02$lasso_zero_min) == 0, "(không có)", paste(res02$lasso_zero_min, collapse = ", "))`**.
+- Tại ngưỡng bảo thủ $\lambda_{1\text{se}} = `r round(res02$lambda_lasso_1se, 4)`$, Lasso co rút về $0$: **`r ifelse(length(res02$lasso_zero_1se) == 0, "(không có)", paste(res02$lasso_zero_1se, collapse = ", "))`**.
+
+Bảng dưới đây minh họa trực tiếp **hiệu ứng nhóm (grouping effect)** của Elastic Net ($\alpha = 0.5$) so với Lasso ($\alpha = 1$) trên 10 biến rubric cộng tuyến:
+
+```{r tbl-enet-grouping}
+fmt_kable(
+  res02$enet_grouping_tbl %>%
+    rename(`Biến Rubric` = Predictor, `Elastic Net` = Elastic_Net, `Hành vi nhóm` = Grouping_Role),
+  caption = "Minh họa hiệu ứng nhóm (Grouping Effect) của Elastic Net so với Lasso trên 10 biến rubric cộng tuyến",
+  digits = 4
+)
+```
 
 ```{r fig-pcr, fig.cap="Biểu đồ CV-RMSEP và phương sai tích lũy theo số thành phần chính l của PCR."}
 knitr::include_graphics(file.path(out_dir, "fig04_pcr_scree.png"))
