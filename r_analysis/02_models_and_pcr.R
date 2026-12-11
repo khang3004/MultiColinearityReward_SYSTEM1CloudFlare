@@ -265,22 +265,30 @@ run_models_and_pcr <- function(dat, save_outputs = FALSE, out_dir = get_output_d
   # Plots
   p_pcr_cv <- ggplot(pcr_scree_df, aes(x = ncomp, y = CV_RMSEP)) +
     geom_line(color = "#1f77b4", linewidth = 1) +
-    geom_point(size = 2.4, color = "#1f77b4") +
+    geom_point(size = 2.2, color = "#1f77b4") +
     geom_vline(xintercept = opt_ncomp, linetype = "dashed", color = "#d62728") +
-    annotate("text", x = opt_ncomp, y = max(pcr_scree_df$CV_RMSEP),
-             label = sprintf("l* = %d PCs (CV-RMSEP = %.4f)", opt_ncomp, cv_rmse_pcr),
-             hjust = ifelse(opt_ncomp > p_total / 2, 1.05, -0.05), vjust = 1.2,
-             color = "#d62728", size = 3.5) +
-    labs(title = "PCR 10-Fold CV-RMSEP Scree Plot", x = "Number of Principal Components (l)", y = "10-Fold CV RMSEP") +
-    theme_minimal(base_size = 12)
+    annotate("label",
+             x = ifelse(opt_ncomp > p_total * 0.65, opt_ncomp - 1.2, opt_ncomp + 1.2),
+             y = max(pcr_scree_df$CV_RMSEP) - 0.12 * diff(range(pcr_scree_df$CV_RMSEP)),
+             label = sprintf("l* = %d PCs\nCV = %.4f", opt_ncomp, cv_rmse_pcr),
+             hjust = ifelse(opt_ncomp > p_total * 0.65, 1, 0),
+             fill = "#FFF5F5", color = "#B91C1C", size = 3.2, label.size = 0.25) +
+    scale_x_continuous(breaks = seq(1, p_total, by = 2)) +
+    labs(title = "10-Fold CV-RMSEP vs. PCs", x = "Principal Components (l)", y = "10-Fold CV RMSEP") +
+    theme_minimal(base_size = 10.5) +
+    theme(plot.title = element_text(face = "bold", size = 11.5), plot.margin = margin(6, 12, 6, 6))
 
   p_pcr_var <- ggplot(pcr_scree_df, aes(x = ncomp, y = CumVarExplained * 100)) +
-    geom_col(fill = "#4c78a8", alpha = 0.85) +
+    geom_col(fill = "#4c78a8", alpha = 0.85, width = 0.75) +
     geom_vline(xintercept = opt_ncomp, linetype = "dashed", color = "#d62728") +
-    labs(title = "Cumulative Variance Explained in Scaled X", x = "Number of Principal Components (l)", y = "Cumulative Variance (%)") +
-    theme_minimal(base_size = 12)
+    scale_x_continuous(breaks = seq(1, p_total, by = 2)) +
+    labs(title = "Cumulative Variance in Scaled X", x = "Principal Components (l)", y = "Cumulative Variance (%)") +
+    theme_minimal(base_size = 10.5) +
+    theme(plot.title = element_text(face = "bold", size = 11.5), plot.margin = margin(6, 6, 6, 12))
 
-  p_pcr_combined <- p_pcr_cv + p_pcr_var
+  p_pcr_combined <- (p_pcr_cv + p_pcr_var) +
+    patchwork::plot_layout(ncol = 2, widths = c(1, 1)) &
+    theme(plot.margin = margin(6, 10, 6, 10))
 
   p_coef_stab <- coef_table %>%
     filter(Predictor %in% dat$rubric_vars) %>%

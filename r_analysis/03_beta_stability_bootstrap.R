@@ -145,17 +145,19 @@ run_beta_stability_bootstrap <- function(
     geom_point(size = 2.6, position = position_dodge(width = 0.58)) +
     scale_color_manual(values = c("OLS" = "#D62728", "Ridge" = "#1F77B4", "Lasso" = "#2CA02C")) +
     labs(
-      title = sprintf("95%% Pairs Bootstrap CIs for Rubric Weights (R = %d Resamples)", R_boot),
-      subtitle = "Dashed line at 0 marks Reward-Hacking sign-flip threshold in GRPO linear reward aggregation",
-      x = expression(paste("Estimated Weight ", hat(beta)[j], " (95% Percentile Bootstrap CI)")),
+      title = sprintf("95%% Pairs Bootstrap CIs for Rubric Weights (R = %d)", R_boot),
+      subtitle = "Dashed line at 0 marks Reward-Hacking sign-flip threshold in GRPO",
+      x = expression(paste("Estimated Weight ", hat(beta)[j], " (95% Percentile CI)")),
       y = "Clef-9B Rubric Predictor",
       color = "Estimator",
       shape = "Estimator"
     ) +
-    theme_minimal(base_size = 12) +
+    theme_minimal(base_size = 11) +
     theme(
       legend.position = "bottom",
-      plot.title = element_text(face = "bold")
+      plot.title = element_text(face = "bold", size = 12),
+      plot.subtitle = element_text(size = 9.5, color = "#4B5563"),
+      plot.margin = margin(8, 12, 8, 8)
     )
 
   if (save_outputs) {

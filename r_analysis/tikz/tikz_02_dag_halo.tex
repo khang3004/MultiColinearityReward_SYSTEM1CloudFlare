@@ -1,0 +1,75 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{STIX Two Text}
+\setmonofont{IBM Plex Mono}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\definecolor{navy}{HTML}{1E3A8A}
+\definecolor{navybg}{HTML}{EFF6FF}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{amberbg}{HTML}{FFFBEB}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{crimsonbg}{HTML}{FEF2F2}
+\definecolor{emerald}{HTML}{047857}
+\definecolor{emeraldbg}{HTML}{ECFDF5}
+\definecolor{slate}{HTML}{475569}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\small,
+  obs/.style={rectangle, rounded corners=5pt, draw=#1, fill=#1bg, line width=1pt,
+              align=center, minimum width=1.85cm, minimum height=0.8cm, inner sep=4pt, font=\footnotesize},
+  lat/.style={ellipse, draw=#1, fill=#1bg, line width=1.2pt, align=center, inner sep=5pt},
+  arr/.style={-{Stealth[length=2.4mm,width=1.8mm]}, line width=1pt, draw=slate},
+  haloarr/.style={-{Stealth[length=2.4mm,width=1.8mm]}, line width=1.2pt, draw=crimson, dashed}
+]
+
+% Left Panel: Natural Human Structure (4 nodes in 1 clean row -> zero crossing arrows!)
+\node[font=\bfseries\normalsize, text=emerald] at (0, 3.2) {A. Nhãn Con người (Đa cộng tuyến tự nhiên)};
+\node[draw=emerald!60, fill=emeraldbg, rounded corners=4pt, font=\scriptsize, inner sep=4pt] (h_cor) at (0, 2.05) {Tương quan tự nhiên thấp ($\overline{|r|} = 0.195$)};
+
+\node[obs=emerald] (h1) at (-3.15, 0.5) {\texttt{corr}};
+\node[obs=emerald] (h2) at (-1.05, 0.5) {\texttt{cohe}};
+\node[obs=emerald] (h3) at ( 1.05, 0.5) {\texttt{comp}};
+\node[obs=emerald] (h4) at ( 3.15, 0.5) {\texttt{verb}};
+
+\node[obs=navy, minimum width=4.0cm, font=\small] (hy) at (0, -1.2) {\textbf{$Y_{\text{true}}$ (Helpfulness)}\\ $R^2_{\text{train}} = 0.893$};
+
+\draw[slate!70, <->, line width=0.8pt] (h1.north) to[bend left=18] (h2.north);
+\draw[slate!70, <->, line width=0.8pt] (h2.north) to[bend left=18] (h3.north);
+\draw[slate!70, <->, line width=0.8pt] (h3.north) to[bend left=18] (h4.north);
+
+\draw[arr] (h1.south) -- (hy.north west);
+\draw[arr] (h2.south) -- (hy.125);
+\draw[arr] (h3.south) -- (hy.55);
+\draw[arr] (h4.south) -- (hy.north east);
+
+\node[draw=emerald, fill=emeraldbg, rounded corners=4pt, font=\scriptsize\bfseries, align=center, inner sep=5pt]
+  at (0, -2.5) {Max VIF = 1.34 \quad|\quad $\kappa$ = 1.76 \quad|\quad 0 đổi dấu};
+
+% Divider
+\draw[slate!40, dashed, line width=1pt] (4.55, 3.5) -- (4.55, -2.9);
+
+% Right Panel: Judge-Induced Halo Effect
+\node[font=\bfseries\normalsize, text=crimson] at (9.3, 3.2) {B. Giám khảo Clef-9B (Halo Effect khuếch đại)};
+\node[lat=crimson, text width=3.9cm] (halo) at (9.3, 2.05) {\textbf{Nhân tố Halo chung}\\ (PC1 = 49.4\% phương sai)};
+
+\node[obs=amber, minimum width=2.2cm] (c1) at (6.5,  0.5) {\texttt{X1\_corr}};
+\node[obs=amber, minimum width=2.2cm] (c2) at (9.3,  0.5) {\texttt{X3\_cohe}};
+\node[obs=amber, minimum width=2.3cm] (c3) at (12.1, 0.5) {\texttt{X4\_depth / X8}};
+
+\node[obs=navy, minimum width=4.4cm, font=\small] (cy) at (9.3, -1.2) {\textbf{$Y_{\text{true}}$ (Helpfulness)}\\ + \texttt{Task\_Domain} ($p = 8.3\times 10^{-7}$)};
+
+\draw[haloarr] (halo) -- (c1.north);
+\draw[haloarr] (halo) -- (c2.north);
+\draw[haloarr] (halo) -- (c3.north);
+\draw[arr] (c1.south) -- (cy.145);
+\draw[arr] (c2.south) -- (cy.north);
+\draw[arr] (c3.south) -- (cy.35);
+
+\node[draw=crimson, fill=crimsonbg, rounded corners=4pt, font=\scriptsize\bfseries, align=center, inner sep=5pt]
+  at (9.3, -2.5) {Matched Max VIF = 7.34 (5.5$\times$) \quad|\quad Full 10: $\kappa$ = 12.98, 3/10 đổi dấu};
+
+\end{tikzpicture}
+\end{document}

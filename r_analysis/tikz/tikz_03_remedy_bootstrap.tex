@@ -1,0 +1,53 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{STIX Two Text}
+\setmonofont{IBM Plex Mono}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\definecolor{navy}{HTML}{1E3A8A}
+\definecolor{navybg}{HTML}{EFF6FF}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{amberbg}{HTML}{FFFBEB}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{crimsonbg}{HTML}{FEF2F2}
+\definecolor{emerald}{HTML}{047857}
+\definecolor{emeraldbg}{HTML}{ECFDF5}
+\definecolor{violet}{HTML}{6D28D9}
+\definecolor{violetbg}{HTML}{F5F3FF}
+\definecolor{slate}{HTML}{334155}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={rectangle, rounded corners=5pt, draw=#1, fill=#1bg, line width=1pt,
+              align=center, minimum height=1.15cm, inner sep=6pt},
+  arr/.style={-{Stealth[length=2.5mm,width=2mm]}, line width=1pt, draw=slate}
+]
+
+% Left input
+\node[box=navy, text width=2.6cm, minimum height=2.4cm] (train) at (0, 0) {\textbf{Train Set}\\ $n = 1{,}598$\\ 10-Fold CV\\ (\texttt{seed=42})};
+
+% Middle 5 models (generous spacing & wide width -> strictly 2 lines each!)
+\node[box=crimson, text width=5.9cm] (m1) at (5.8,  3.1) {\textbf{1. OLS (Full)} --- $df = 16$\\ AIC 367 \textbar{} BIC 453 \textbar{} Flip Rate 36.4\%};
+\node[box=navy,    text width=5.9cm] (m2) at (5.8,  1.55) {\textbf{2. Ridge ($\alpha=0$)} --- $df_{\text{eff}} = 12.2$\\ \textbf{Best AIC (363) \& $C_p$ (12.0)} \textbar{} CI $-41.2\%$};
+\node[box=emerald, text width=5.9cm] (m3) at (5.8,  0.0) {\textbf{3. Lasso ($\alpha=1$)} --- $df_{\text{eff}} = 11.0$\\ \textbf{Best Test $R^2$ (0.217)} \textbar{} Cắt 5/10 biến};
+\node[box=violet,  text width=5.9cm] (m4) at (5.8, -1.55) {\textbf{4. Elastic Net ($\alpha=0.5$)} --- $df_{\text{eff}} = 10.3$\\ \textbf{Best BIC (423)} \textbar{} Hiệu ứng nhóm};
+\node[box=amber,   text width=5.9cm] (m5) at (5.8, -3.1) {\textbf{5. PCR ($l^*=13/15$)} --- Back-Proj\\ Sai số chiếu ngược $2.67\times 10^{-15}$};
+
+% Right outputs
+\node[box=emerald, text width=3.8cm, minimum height=3.1cm] (boot) at (12.6, 1.0) {\textbf{Pairs Bootstrap}\\ ($R = 1{,}000$)\\[6pt] \textbf{Ridge:} Giữ đủ 10 biến,\\ giảm mạnh phương sai\\[5pt] \textbf{Lasso:} Giảm 87\% rủi ro\\ đổi dấu (\textbf{4.62\%})};
+
+\node[box=amber, text width=3.8cm, minimum height=1.5cm] (pcrnote) at (12.6, -2.5) {\textbf{Hạn chế PCR}\\ Không giám sát $Y$\\ $\Rightarrow$ giữ tới $13/15$ PCs};
+
+% Arrows
+\foreach \m in {m1,m2,m3,m4,m5} {
+  \draw[arr] (train.east) -- ++(0.65,0) |- (\m.west);
+}
+\draw[arr, draw=crimson] (m1.east) -- ++(0.55,0) |- (boot.165);
+\draw[arr, draw=navy]    (m2.east) -- ++(0.55,0) |- (boot.west);
+\draw[arr, draw=emerald] (m3.east) -- ++(0.55,0) |- (boot.195);
+\draw[arr, draw=amber]   (m5.east) -- ++(0.55,0) |- (pcrnote.west);
+
+\end{tikzpicture}
+\end{document}

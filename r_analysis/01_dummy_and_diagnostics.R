@@ -103,16 +103,18 @@ plot_discriminant_matrix <- function(cross_cor_mat) {
       midpoint = 0, limits = c(-1, 1), name = "Pearson r"
     ) +
     labs(
-      title = "4x4 Discriminant Validity Matrix: Human Attributes vs. Matched Clef-9B Rubrics",
-      subtitle = "Diagonal boxes mark intended construct pairs (note: complexity & verbosity are bell-shaped style traits)",
+      title = "4x4 Discriminant Validity: Human vs. Clef-9B",
+      subtitle = "Diagonal boxes = intended pairs (complexity & verbosity are bell-shaped traits)",
       x = "Clef-9B Rubric Score",
       y = "HelpSteer2 Human Attribute"
     ) +
-    theme_minimal(base_size = 12) +
+    theme_minimal(base_size = 11) +
     theme(
       axis.text.x = element_text(angle = 20, hjust = 1),
       panel.grid = element_blank(),
-      plot.title = element_text(face = "bold")
+      plot.title = element_text(face = "bold", size = 12.5),
+      plot.subtitle = element_text(size = 9.5, color = "#4B5563"),
+      plot.margin = margin(8, 12, 8, 8)
     )
 }
 

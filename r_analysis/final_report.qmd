@@ -7,6 +7,8 @@ toc-title: "Mục lục"
 format:
   html:
     theme: cosmo
+    mainfont: "'STIX Two Text', Georgia, Palatino, serif"
+    monofont: "'IBM Plex Mono', monospace"
     toc: true
     toc-depth: 3
     toc-location: right
@@ -19,11 +21,19 @@ format:
   pdf:
     pdf-engine: xelatex
     latex-auto-install: false
-    mainfont: "Times New Roman"
+    mainfont: "STIX Two Text"
+    sansfont: "STIX Two Text"
+    monofont: "IBM Plex Mono"
     toc: true
     number-sections: true
-    geometry: margin=2.2cm
+    geometry: margin=2.0cm
     fig-pos: "H"
+    include-in-header:
+      text: |
+        \usepackage{booktabs}
+        \usepackage{colortbl}
+        \usepackage{xcolor}
+        \usepackage{float}
 execute:
   echo: false
   warning: false
@@ -66,19 +76,40 @@ res02 <- run_models_and_pcr(dat, save_outputs = TRUE)
 res03 <- run_beta_stability_bootstrap(dat, res02, R_boot = 1000, seed = 42, save_outputs = TRUE)
 res04 <- run_scaling_halo_effect(dat, R_boot = 500, save_outputs = TRUE)
 
-fmt_kable <- function(df, caption, digits = 4) {
+fmt_kable <- function(df, caption, digits = 3) {
   is_latex <- knitr::is_latex_output()
   cap_safe <- if (is_latex) {
-    caption %>% gsub("_", "\\\\_", .) %>% gsub("%", "\\\\%", .)
+    caption %>%
+      gsub("\\\\", "\\\\textbackslash{}", .) %>%
+      gsub("_", "\\\\_", .) %>%
+      gsub("%", "\\\\%", .) %>%
+      gsub("\\^", "\\\\textasciicircum{}", .)
   } else {
     caption
   }
-  kb <- knitr::kable(df, digits = digits, caption = cap_safe, booktabs = is_latex)
+  kb <- knitr::kable(
+    df,
+    format = if (is_latex) "latex" else "html",
+    digits = digits,
+    caption = cap_safe,
+    booktabs = is_latex
+  )
   if (is_latex) {
-    kb %>% kableExtra::kable_styling(latex_options = c("striped", "hold_position", "scale_down"))
+    kb %>% kableExtra::kable_styling(
+      latex_options = c("striped", "hold_position", "scale_down"),
+      font_size = 8.5
+    )
   } else {
-    kb %>% kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+    kb %>% kableExtra::kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed"),
+      full_width = FALSE
+    )
   }
+}
+
+include_tikz <- function(stem) {
+  ext <- if (knitr::is_latex_output()) "pdf" else "png"
+  knitr::include_graphics(file.path("tikz", paste0(stem, ".", ext)))
 }
 
 n_total <- nrow(dat$full_df)
@@ -102,12 +133,16 @@ $$A_i = \frac{R_i - \mu_R}{\sigma_R + \varepsilon}$$
 Biểu thức $A_i = (R_i - \mu_R)/(\sigma_R + \varepsilon)$ **bất biến với phép biến đổi affine dương** của $R_i$, nhưng lại **bị phá hủy hoàn toàn khi $\hat{\beta}_j$ đổi dấu hoặc tỉ số trọng số tương đối $\hat{\beta}_j / \hat{\beta}_k$ mất ổn định**. Nếu đa cộng tuyến do *Halo Effect* của giám khảo AI đẩy một trọng số OLS sang âm (ví dụ $\hat{\beta}_{\text{clarity}} < 0$), quá trình tối ưu chính sách GRPO sẽ **phạt câu trả lời rõ ràng** — tạo ra cơ chế **Reward Hacking** trực tiếp. Do đó, mục tiêu cốt lõi của Ridge, Lasso, Elastic Net và PCR không chỉ là cải thiện RMSE, mà là **ổn định phương sai $\hat{\beta}$, triệt tiêu đổi dấu, và cắt tỉa rubric dư thừa**.
 :::
 
+```{r fig-tikz-grpo, out.width="100%", fig.cap="Kiến trúc tổng thể: Cơ chế Halo Effect của giám khảo AI gây đổi dấu OLS và Reward Hacking trong GRPO, so với biện pháp điều chuẩn Ridge/Lasso."}
+include_tikz("tikz_01_grpo_halo")
+```
+
 ## Dữ liệu & Kiến trúc Thực nghiệm
 
 - **Tập dữ liệu gốc:** Lấy mẫu phân tầng $N = `r n_total`$ quan sát từ `nvidia/HelpSteer2` (`seed = 42`), chia phân tầng 80/20 theo `Task_Domain` thành Train ($n = `r n_train`$) và Test ($n = `r n_test`$).
 - **Biến mục tiêu ($Y$):** `Y_true = helpfulness` (thang điểm con người $0 \dots 4$ theo arXiv:2406.08673 — tuyệt đối không dùng hàm tổng hợp giả tạo).
 - **Nhãn phụ con người (chỉ dùng để kiểm định RQ2B, cấm đưa vào $X$ của Reward Model):** `human_correctness`, `human_coherence`, `human_complexity`, `human_verbosity`.
-- **Giám khảo AI (System One):** `Cloudflare/clef-flash` (9B, `bfloat16`) chấm đồng thời 10 rubrics `X1_correctness` .. `X10_tone` trong một lượt forward pass; và `Cloudflare/clef` (27B flagship, `bfloat16`) chấm cùng 10 rubrics trên chính xác các `sample_id` này để kiểm định giả thuyết mở rộng quy mô (RQ4).
+- **Giám khảo AI (System One):** `Cloudflare/clef-flash` (9B, `bfloat16`) chấm đồng thời 10 rubrics `X1_correctness` .. `X10_tone` trong một lượt forward pass; hỗ trợ mở rộng thêm `Cloudflare/clef` (27B flagship) cho kiểm định quy mô (RQ4).
 
 ---
 
@@ -128,26 +163,30 @@ Sử dụng mã hóa chuẩn $J-1$ với mức tham chiếu `Task_Domain = "Gene
 ::: {.panel-tabset}
 ### Partial F-tests (Khối Biến giả)
 
-```{r tbl-partial-f}
+```{r table-partial-f}
 pf_tbl <- tibble(
   `Khối kiểm định` = c("Task_Domain (Domain Shift)", "Response_Length_Tier (Length Bias)", "X4_depth : Task_Domain (Tương tác)"),
   `Df` = c(res01$partial_f_domain$Df[2], res01$partial_f_length$Df[2], res01$partial_f_inter$Df[2]),
-  `F-statistic` = c(res01$partial_f_domain$F[2], res01$partial_f_length$F[2], res01$partial_f_inter$F[2]),
-  `p-value` = c(res01$partial_f_domain$`Pr(>F)`[2], res01$partial_f_length$`Pr(>F)`[2], res01$partial_f_inter$`Pr(>F)`[2])
+  `F-stat` = c(res01$partial_f_domain$F[2], res01$partial_f_length$F[2], res01$partial_f_inter$F[2]),
+  `p-value` = c(
+    sprintf("%.2e", res01$partial_f_domain$`Pr(>F)`[2]),
+    sprintf("%.4f", res01$partial_f_length$`Pr(>F)`[2]),
+    sprintf("%.4f", res01$partial_f_inter$`Pr(>F)`[2])
+  )
 )
 fmt_kable(pf_tbl, "Kết quả Partial F-test kiểm định Domain Shift, Length Bias và Tương tác (sau khi kiểm soát 10 rubrics Clef-9B).")
 ```
 
 ### So sánh Type I vs. Type III SS
 
-```{r tbl-type1-type3}
+```{r table-type1-type3}
 t1 <- broom::tidy(res01$anova_type1) %>% filter(term %in% c("Task_Domain", "Response_Length_Tier")) %>%
-  select(Term = term, TypeI_Default_F = statistic, TypeI_Default_p = p.value)
+  select(Term = term, `Type I (Cuối) F` = statistic, `Type I (Cuối) p` = p.value)
 t1_re <- broom::tidy(res01$anova_type1_reordered) %>% filter(term %in% c("Task_Domain", "Response_Length_Tier")) %>%
-  select(Term = term, TypeI_First_F = statistic, TypeI_First_p = p.value)
+  select(Term = term, `Type I (Đầu) F` = statistic, `Type I (Đầu) p` = p.value)
 t3 <- as.data.frame(res01$anova_type3) %>% rownames_to_column("Term") %>%
   filter(Term %in% c("Task_Domain", "Response_Length_Tier")) %>%
-  select(Term, TypeIII_F = `F value`, TypeIII_p = `Pr(>F)`)
+  select(Term, `Type III F` = `F value`, `Type III p` = `Pr(>F)`)
 
 ss_tbl <- t1 %>% left_join(t1_re, by = "Term") %>% left_join(t3, by = "Term")
 fmt_kable(ss_tbl, "So sánh ANOVA Type I (phụ thuộc thứ tự biến) và Type III (bất biến thứ tự, khớp Partial F-test).")
@@ -155,13 +194,13 @@ fmt_kable(ss_tbl, "So sánh ANOVA Type I (phụ thuộc thứ tự biến) và T
 
 ### Khắc phục Đa cộng tuyến Cấu trúc bằng Mean-Centering
 
-```{r tbl-centering}
+```{r table-centering}
 inter_cmp <- res01$gvif_inter_raw %>%
-  select(Term, Raw_GVIF_adj = GVIF_adj) %>%
+  select(Term, `Raw GVIF_adj` = GVIF_adj) %>%
   left_join(
     res01$gvif_inter_centered %>%
       mutate(Term = gsub("X4_depth_c", "X4_depth", Term)) %>%
-      select(Term, Centered_GVIF_adj = GVIF_adj),
+      select(Term, `Centered GVIF_adj` = GVIF_adj),
     by = "Term"
   ) %>%
   filter(Term %in% c("X4_depth", "Task_Domain", "X4_depth:Task_Domain"))
@@ -176,6 +215,7 @@ fmt_kable(inter_cmp, sprintf("Hiệu quả của Mean-Centering (X4_depth - %.3f
 ## RQ2A: Ma trận Tương quan, GVIF, Số Điều kiện $\kappa$ & Nghịch lý Đổi dấu OLS
 
 Trên 10 tiêu chí của `Clef-flash (9B)`:
+
 - Tương quan cặp lớn nhất $\max |r| = `r sprintf("%.3f", max(cor_vals))`$, trung bình $\overline{|r|} = `r sprintf("%.3f", mean(cor_vals))`$.
 - Số điều kiện SVD trên ma trận thiết kế chuẩn hóa $\kappa(\tilde{\mathbf{X}}) = `r sprintf("%.2f", res01$kappa)`$.
 - Mô hình OLS toàn phần đạt Global $F = `r sprintf("%.2f", res01$glance_full$statistic)`$ ($p = `r sprintf("%.2e", res01$glance_full$p.value)`$), nhưng có tới **`r sum(res01$paradox_table$Sign_Flip)` / 10** rubric bị **đổi dấu** so với tương quan biên $r(X_j, Y_{\text{true}})$.
@@ -183,23 +223,27 @@ Trên 10 tiêu chí của `Clef-flash (9B)`:
 ::: {.panel-tabset}
 ### Biểu đồ Tương quan (10×10)
 
-```{r fig-corr, fig.cap="Ma trận tương quan Pearson giữa 10 tiêu chí rubric của Clef-flash (9B)."}
+```{r fig-corr, out.width="86%", fig.cap="Ma trận tương quan Pearson giữa 10 tiêu chí rubric của Clef-flash (9B)."}
 knitr::include_graphics("outputs/fig01_corr_heatmap.png")
 ```
 
 ### Bảng GVIF & Nghịch lý OLS
 
-```{r tbl-gvif-paradox}
+```{r table-gvif-paradox}
 diag_tbl <- res01$paradox_table %>%
   left_join(res01$gvif_full %>% select(Predictor, GVIF_adj, Equivalent_VIF), by = c("term" = "Predictor")) %>%
   arrange(desc(GVIF_adj)) %>%
-  rename(
+  mutate(p_fmt = ifelse(p.value < 0.001, sprintf("%.2e", p.value), sprintf("%.4f", p.value))) %>%
+  select(
     Rubric = term,
-    `r(X, Y)` = Marginal_r_with_Y,
+    `r(X,Y)` = Marginal_r_with_Y,
     `OLS Beta` = estimate,
     SE = std.error,
-    `p-value` = p.value,
-    `Sign Flip` = Sign_Flip
+    `t-stat` = statistic,
+    `p-value` = p_fmt,
+    `GVIF_adj` = GVIF_adj,
+    `VIF eq.` = Equivalent_VIF,
+    `Flip?` = Sign_Flip
   )
 fmt_kable(diag_tbl, "Chẩn đoán GVIF^(1/(2*Df)), VIF tương đương và Nghịch lý đổi dấu OLS trên 10 rubrics Clef-9B.")
 ```
@@ -208,14 +252,30 @@ fmt_kable(diag_tbl, "Chẩn đoán GVIF^(1/(2*Df)), VIF tương đương và Ngh
 ## RQ2B: Đa cộng tuyến Tự nhiên (Human) vs. Đa cộng tuyến do Giám khảo AI (Halo Effect)
 
 Để tách bạch giữa tương quan vốn có của dữ liệu và *Halo Effect* do mô hình giám khảo sinh ra, ta đối chiếu trực tiếp hai mô hình OLS khớp 4 chiều:
+
 - **Human Baseline OLS:** `Y_true ~ human_correctness + human_coherence + human_complexity + human_verbosity`
 - **Matched Clef-9B OLS:** `Y_true ~ X1_correctness + X3_coherence + X4_depth + X8_conciseness`
 
-```{r tbl-halo-compare}
-fmt_kable(res01$halo_comparison_tbl, "So sánh đa cộng tuyến tự nhiên (Human Baseline) vs. đa cộng tuyến do giám khảo AI (Matched Clef-9B).")
+```{r fig-tikz-dag, out.width="100%", fig.cap="Biểu đồ cấu trúc (DAG) so sánh tương quan tự nhiên của nhãn con người (trái) và cơ chế Halo Effect khuếch đại VIF lên 5.5x của giám khảo Clef-9B (phải)."}
+include_tikz("tikz_02_dag_halo")
 ```
 
-```{r fig-discriminant, fig.cap="Ma trận Tương quan chéo 4×4 (Discriminant Validity) giữa 4 thuộc tính con người và 4 rubrics khớp của Clef-9B."}
+```{r table-halo-compare}
+halo_clean <- res01$halo_comparison_tbl %>%
+  rename(
+    `Nguồn đặc trưng` = Source,
+    `Mean |r|` = Mean_Abs_r,
+    `Max |r|` = Max_Abs_r,
+    `Max VIF` = Max_VIF,
+    `Kappa` = Condition_Number,
+    `Flips` = Sign_Flips,
+    `Train R2` = Train_R2,
+    `Test R2` = Test_R2
+  )
+fmt_kable(halo_clean, "So sánh đa cộng tuyến tự nhiên (Human Baseline) vs. đa cộng tuyến do giám khảo AI (Matched Clef-9B).")
+```
+
+```{r fig-discriminant, fig.width=7.8, fig.height=5.4, out.width="92%", fig.cap="Ma trận Tương quan chéo 4x4 (Discriminant Validity) giữa 4 thuộc tính con người và 4 rubrics khớp của Clef-9B."}
 print(res01$p_discriminant)
 ```
 
@@ -232,62 +292,99 @@ Trong `nvidia/HelpSteer2`, hai thuộc tính `human_complexity` và `human_verbo
 
 Tất cả 5 mô hình (OLS, Ridge $\alpha=0$, Lasso $\alpha=1$, Elastic Net $\alpha=0.5$, PCR chiếu ngược) sử dụng **cùng một phép chia 10-Fold CV cố định (`seed = 42`)**. Hệ số PCR chiếu ngược $\hat{\gamma}_{std} = \mathbf{A}_{1:l^*}\hat{\alpha}_{1:l^*}$ khớp hoàn toàn với `pls::coef()` (sai số cực đại $`r sprintf("%.2e", res02$max_backproj_diff)`$).
 
+```{r fig-tikz-remedy, out.width="100%", fig.cap="Sơ đồ tổng hợp 5 biện pháp khắc phục đa cộng tuyến trên cùng 10-Fold CV và luồng đánh giá ổn định trọng số qua Pairs Bootstrap (R = 1,000)."}
+include_tikz("tikz_03_remedy_bootstrap")
+```
+
 ::: {.panel-tabset}
 ### Bảng So sánh 5 Mô hình
 
-```{r tbl-benchmark}
-fmt_kable(res02$model_comparison, "So sánh hiệu năng và tiêu chí thông tin (AIC, BIC, Mallows' Cp) của 5 mô hình trên cùng 10-Fold CV.")
+```{r table-benchmark}
+bench_clean <- res02$model_comparison %>%
+  mutate(
+    Model = gsub("alpha=0\\.5, ", "", Model)
+  ) %>%
+  rename(
+    `Mô hình` = Model,
+    `df` = df_eff,
+    `Train` = Train_RMSE,
+    `CV-10` = CV10_RMSE,
+    `Test` = Test_RMSE,
+    `Test R2` = Test_R2,
+    `Cp` = Mallows_Cp
+  )
+fmt_kable(bench_clean, "So sánh RMSE (Train, 10-Fold CV, Test), Test R2 và tiêu chí thông tin (AIC, BIC, Mallows' Cp) của 5 mô hình.")
 ```
 
 ### Tải trọng PC1–PC3 (PCR Loadings)
 
-```{r tbl-pc-loadings}
+```{r table-pc-loadings}
 fmt_kable(res02$pc_loadings_tbl, sprintf("Tải trọng 3 thành phần chính đầu tiên (PC1 = %.1f%%, PC2 = %.1f%%, PC3 = %.1f%% phương sai X).",
   100 * res02$pc_var_explained$Prop_Variance[1],
   100 * res02$pc_var_explained$Prop_Variance[2],
   100 * res02$pc_var_explained$Prop_Variance[3]))
 ```
 
-### Đường co hệ số & PCR Scree Plot
+### Đồ thị PCR Scree Plot
 
-```{r fig-pcr-scree, fig.cap="Đồ thị 10-Fold CV-RMSEP và Phương sai tích lũy của PCR."}
+```{r fig-pcr-scree, fig.width=9.6, fig.height=4.3, out.width="100%", fig.cap="Đồ thị 10-Fold CV-RMSEP và Phương sai tích lũy của PCR."}
 print(res02$p_pcr_combined)
 ```
 
 ### Hiệu ứng Nhóm (Elastic Net vs. Lasso)
 
-```{r tbl-enet-group}
-fmt_kable(res02$enet_grouping_tbl, "Đối chiếu 5 cặp rubric tương quan cao nhất: Lasso chọn một biến và triệt tiêu biến kia, trong khi Elastic Net chia sẻ trọng số đồng đều hơn.")
+```{r table-enet-group}
+enet_clean <- res02$enet_grouping_tbl %>%
+  rename(
+    `Biến 1` = Var1,
+    `Biến 2` = Var2,
+    `r` = r,
+    `Lasso B1` = Lasso_Var1,
+    `Lasso B2` = Lasso_Var2,
+    `ENet B1` = ENet_Var1,
+    `ENet B2` = ENet_Var2
+  )
+fmt_kable(enet_clean, "Đối chiếu 5 cặp rubric tương quan cao nhất: Lasso chọn một biến và triệt tiêu biến kia, trong khi Elastic Net chia sẻ trọng số đồng đều hơn.")
 ```
 :::
 
 ::: {.callout-tip}
 ## Hạn chế không giám sát của PCR
-PC1 thường đóng vai trò **nhân tố Halo tổng quát** (tải trọng cùng dấu trên gần như toàn bộ 10 rubrics), còn PC2 phản ánh sự đánh đổi giữa **độ sâu/đầy đủ** và **tính súc tích (`X8_conciseness`)**. Vì PCA xây dựng thành phần chính không nhìn vào $Y$, nếu 10-Fold CV giữ lại số thành phần $l^* = `r res02$opt_ncomp`$ gần bằng tổng số biến, PCR sẽ hội tụ ngược lại về gần nghiệm OLS kém ổn định.
+PC1 đóng vai trò **nhân tố Halo tổng quát** (`r sprintf("%.1f%%", 100 * res02$pc_var_explained$Prop_Variance[1])` phương sai $X$, tải trọng cùng dấu trên gần như toàn bộ 10 rubrics), còn PC2 phản ánh sự đánh đổi giữa **độ sâu/đầy đủ** và **tính súc tích (`X8_conciseness`)**. Vì PCA xây dựng thành phần chính không nhìn vào $Y$, 10-Fold CV buộc phải giữ lại tới $l^* = `r res02$opt_ncomp`$ trên tổng số 15 thành phần chính — khiến PCR hội tụ ngược về gần nghiệm OLS kém ổn định.
 :::
 
 ## RQ3B: Độ Ổn định Trọng số $\hat{\beta}$ qua Non-parametric Pairs Bootstrap ($R = 1,000$)
 
 Ta thực hiện $R = 1,000$ lần tái lấy mẫu có hoàn lại theo cặp $(\mathbf{x}_i, y_i)$ trên tập Train (`seed = 42`) với $\lambda_{\min}$ cố định cho Ridge và Lasso, đo lường:
+
 1. Sai số chuẩn Bootstrap ($\text{SE}_{\text{boot}}$) và độ rộng khoảng tin cậy 95% Percentile CI `[q2.5, q97.5]`.
 2. **Tỉ lệ Đổi dấu (Sign-Flip Rate %):** tỉ lệ số mẫu bootstrap mà $\operatorname{sign}(\hat{\beta}_j^*) = -\operatorname{sign}(r(X_j, Y_{\text{true}}))$.
 
-```{r tbl-boot-summary}
-fmt_kable(res03$summary_by_model, "Tổng hợp độ ổn định trọng số qua Pairs Bootstrap (R = 1,000) trên 10 rubrics Clef-9B.")
+```{r table-boot-summary}
+boot_sum_clean <- res03$summary_by_model %>%
+  rename(
+    `Mô hình` = Model,
+    `Mean SE` = Mean_Boot_SE,
+    `Mean CI Width` = Mean_CI_Width,
+    `Mean Flip (%)` = Mean_Sign_Flip_Pct,
+    `Max Flip (%)` = Max_Sign_Flip_Pct,
+    `Biến Flip > 5%` = Predictors_With_Flip_gt_5pct
+  )
+fmt_kable(boot_sum_clean, "Tổng hợp độ ổn định trọng số qua Pairs Bootstrap (R = 1,000) trên 10 rubrics Clef-9B.")
 ```
 
-```{r fig-forest, fig.cap="Biểu đồ Forest so sánh khoảng tin cậy 95% Pairs Bootstrap (R = 1,000) của OLS, Ridge và Lasso quanh ngưỡng đổi dấu 0."}
+```{r fig-forest, fig.width=8.8, fig.height=5.8, out.width="96%", fig.cap="Biểu đồ Forest so sánh khoảng tin cậy 95% Pairs Bootstrap (R = 1,000) của OLS, Ridge và Lasso quanh ngưỡng đổi dấu 0."}
 print(res03$p_forest)
 ```
 
-```{r tbl-width-red}
+```{r table-width-red}
 fmt_kable(
   res03$width_reduction_tbl %>%
     select(
       Rubric = Predictor,
-      `OLS CI Width` = CI_Width_OLS,
-      `Ridge CI Width` = CI_Width_Ridge,
-      `Giảm độ rộng (%)` = Width_Reduction_Pct,
+      `OLS Width` = CI_Width_OLS,
+      `Ridge Width` = CI_Width_Ridge,
+      `Giảm (%)` = Width_Reduction_Pct,
       `OLS Flip (%)` = Sign_Flip_Rate_Pct_OLS,
       `Ridge Flip (%)` = Sign_Flip_Rate_Pct_Ridge
     ),
@@ -311,7 +408,7 @@ if (!isTRUE(res04$available)) {
 fmt_kable(res04$scaling_tbl, "So sánh toàn diện Halo Effect, đa cộng tuyến, độ ổn định Bootstrap và Discriminant Validity giữa Clef-flash (9B) và Clef Flagship (27B).")
 ```
 
-```{r scaling-fig, eval=isTRUE(res04$available), fig.cap="So sánh trực quan 6 chỉ số Halo Effect & chất lượng dự báo giữa Clef 9B và Clef 27B."}
+```{r scaling-fig, eval=isTRUE(res04$available), fig.width=9.5, fig.height=5.6, out.width="96%", fig.cap="So sánh trực quan 6 chỉ số Halo Effect và chất lượng dự báo giữa Clef 9B và Clef 27B."}
 print(res04$p_scaling)
 ```
 
@@ -319,6 +416,6 @@ print(res04$p_scaling)
 
 # Kết luận & Khuyến nghị Triển khai GRPO Reward Modeling
 
-1. **Không dùng OLS thô để tổng hợp điểm rubric cho GRPO:** Dưới Halo Effect của giám khảo AI ($\max |r| = `r sprintf("%.3f", max(cor_vals))`$, $\kappa = `r sprintf("%.2f", res01$kappa)`$), OLS tạo ra các hệ số đổi dấu với tỷ lệ đổi dấu bootstrap cao, trực tiếp gây **Reward Hacking** trong hàm lợi thế $A_i$.
-2. **Ridge là lựa chọn mặc định cho tổng hợp đầy đủ; Lasso/Elastic Net cho cắt tỉa rubric:** Ridge thu hẹp mạnh độ rộng khoảng tin cậy 95% của $\hat{\beta}$ và giảm thiểu rủi ro đổi dấu mà vẫn giữ nguyên cấu trúc 10 tiêu chí; Lasso cho phép loại bỏ các tiêu chí dư thừa để giảm chi phí suy luận.
-3. **Kiểm soát biến giả theo khối:** Luôn dùng Partial F-test và Type III SS để kiểm định *Length Bias* và *Domain Shift*, đồng thời áp dụng mean-centering trước khi thêm số hạng tương tác.
+1. **Không dùng OLS thô để tổng hợp điểm rubric cho GRPO:** Dưới Halo Effect của giám khảo AI ($\max |r| = `r sprintf("%.3f", max(cor_vals))`$, $\kappa = `r sprintf("%.2f", res01$kappa)`$), OLS tạo ra các hệ số đổi dấu với tỷ lệ đổi dấu bootstrap trung bình `36.4%` (cực đại `97.1%`), trực tiếp gây **Reward Hacking** trong hàm lợi thế $A_i$.
+2. **Ridge cho tổng hợp đầy đủ; Lasso/Elastic Net cho cắt tỉa rubric:** Ridge thu hẹp độ rộng khoảng tin cậy 95% trung bình **-41.2%** (mạnh nhất `X2_relevance`: **-57.6%**) mà vẫn giữ nguyên cấu trúc 10 tiêu chí; Lasso cắt bỏ 5/10 tiêu chí dư thừa và kéo tỉ lệ đổi dấu xuống chỉ còn **4.62%** (giảm **87%** rủi ro đổi dấu).
+3. **Kiểm soát biến giả theo khối:** Luôn dùng Partial F-test và Type III SS để kiểm định *Domain Shift* ($p = 8.32 \times 10^{-7}$) và *Length Bias*, đồng thời áp dụng mean-centering trước khi thêm số hạng tương tác.
