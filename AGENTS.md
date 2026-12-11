@@ -27,7 +27,9 @@ We extract 10 naturally collinear rubric features from unstructured LLM response
 - Always report **GVIF^(1/(2\*Df))** via `car::vif()` when categorical variables with $J \ge 3$ levels are present.
 - When adding interaction terms between continuous predictors and dummy variables (`X4_depth * Task_Domain`), demonstrate structural multicollinearity first, then fix it via **mean-centering**.
 - When running PCR, always back-project PC regression coefficients to the original feature space: $\hat{\gamma}_{std} = \mathbf{A}_{1:l^*}\hat{\alpha}_{1:l^*}$.
-- Use 80/20 stratified Train/Test split (on `Task_Domain`) inside R before fitting models and running Pairs Bootstrap ($R = 1000$).
+- Use 80/20 stratified Train/Test split (on `Task_Domain`) inside R before fitting models and running Pairs Bootstrap ($R = 1000$, identical across RQ3B and RQ4).
+- **Faraway Diagnostics & Variance Decomposition:** Include OLS Residual Diagnostics (`Residuals vs. Fitted` + `Normal Q-Q Plot`) and use $\text{Var}(\hat{\beta}_j) = \sigma^2 \cdot \text{VIF}_j / S_{xx,j}$ (checking both $\hat{\sigma}^2$ and predictor spread $S_{xx,j}$) when comparing CI widths across models; pull report prose numbers via inline R expressions.
+- **Typography Guard:** Never use Times New Roman in PDF reports — use `CMU Serif` (`cmunrm.otf`) body + bold `Avenir Next` headings + `IBM Plex Mono` code.
 - `r_analysis/final_report.qmd` MUST fail fast if `data/real_clef_reward.csv` is missing or flagged `is_mock == TRUE`.
 
 ## Execution Workflow
@@ -37,7 +39,8 @@ We extract 10 naturally collinear rubric features from unstructured LLM response
 3. Keep `data/clef_stage1_n800_s42.jsonl` untouched as backup; export new real data to `data/real_clef_reward.csv`.
 4. Render `r_analysis/final_report.qmd` cleanly to HTML & PDF via `quarto render r_analysis/final_report.qmd --to html,pdf`.
 
-## Available Agent Skills
+## Available Agent Skills & Hooks
 
 - `.agents/skills/system-one-colab-extractor/SKILL.md`: Colab A100/G4 sequential inference for `Cloudflare/clef-flash` (9B) + `Cloudflare/clef` (27B).
 - `.agents/skills/r-multicollinearity-dummy-lab/SKILL.md`: 4-RQ R statistical modeling, Dummy Bias Audit, Halo Effect Discriminant Validity, 5-Model Remedies, Pairs Bootstrap $\hat{\beta}$ Stability, and 9B vs. 27B Scaling Audit.
+- `.agents/hooks.json`: Workspace `PreToolUse` guardrail enforcing the Python/R boundary, `human_*` anti-leakage, and no-Times-New-Roman typography invariant.
