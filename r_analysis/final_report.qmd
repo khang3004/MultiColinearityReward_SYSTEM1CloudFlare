@@ -7,7 +7,7 @@ toc-title: "Mục lục"
 format:
   html:
     theme: cosmo
-    mainfont: "'STIX Two Text', Georgia, Palatino, serif"
+    mainfont: "'CMU Serif', 'Latin Modern Roman', Georgia, serif"
     monofont: "'IBM Plex Mono', monospace"
     toc: true
     toc-depth: 3
@@ -18,11 +18,27 @@ format:
     embed-resources: true
     fig-align: center
     df-print: paged
+    include-in-header:
+      text: |
+        <style>
+          h1, h2, h3, h4, .title, .subtitle {
+            font-family: 'Avenir Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+            font-weight: 700 !important;
+            letter-spacing: -0.01em;
+          }
+          body { line-height: 1.65; }
+        </style>
   pdf:
     pdf-engine: xelatex
     latex-auto-install: false
-    mainfont: "STIX Two Text"
-    sansfont: "STIX Two Text"
+    mainfont: "cmunrm"
+    mainfontoptions:
+      - Path=/usr/local/texlive/2025/texmf-dist/fonts/opentype/public/cm-unicode/
+      - Extension=.otf
+      - BoldFont=cmunbx
+      - ItalicFont=cmunti
+      - BoldItalicFont=cmunbi
+    sansfont: "Avenir Next"
     monofont: "IBM Plex Mono"
     toc: true
     number-sections: true
@@ -34,6 +50,9 @@ format:
         \usepackage{colortbl}
         \usepackage{xcolor}
         \usepackage{float}
+        \addtokomafont{disposition}{\sffamily\bfseries}
+        \addtokomafont{title}{\sffamily\bfseries}
+        \addtokomafont{subtitle}{\sffamily\mdseries}
 execute:
   echo: false
   warning: false
