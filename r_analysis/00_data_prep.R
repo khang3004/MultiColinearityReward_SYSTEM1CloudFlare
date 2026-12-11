@@ -32,6 +32,13 @@ RUBRIC_VARS <- c(
 
 CLEF27B_VARS <- paste0("clef27b_", RUBRIC_VARS)
 
+MATCHED_4_RUBRICS <- c(
+  "X1_correctness",
+  "X3_coherence",
+  "X4_depth",
+  "X8_conciseness"
+)
+
 TASK_DOMAIN_LEVELS <- c("General_QA", "Coding", "Math_Reasoning", "Creative_Writing")
 LENGTH_TIER_LEVELS <- c("Short", "Medium", "Verbose")
 
@@ -72,6 +79,18 @@ build_design_bundle <- function(train_df, test_df, predictor_cols) {
     X_test = X_test,
     y_test = y_test
   )
+}
+
+rebind_design <- function(dat, predictor_cols) {
+  design <- build_design_bundle(dat$train_df, dat$test_df, predictor_cols)
+  modifyList(dat, list(
+    rubric_vars = predictor_cols,
+    form_full = design$form_full,
+    X_train = design$X_train,
+    y_train = design$y_train,
+    X_test = design$X_test,
+    y_test = design$y_test
+  ))
 }
 
 load_and_split_data <- function(
@@ -134,6 +153,7 @@ load_and_split_data <- function(
     test_df = test_df,
     human_vars = HUMAN_VARS,
     rubric_vars = RUBRIC_VARS,
+    matched_4_rubrics = MATCHED_4_RUBRICS,
     clef27b_vars = CLEF27B_VARS,
     form_full = design_9b$form_full,
     X_train = design_9b$X_train,

@@ -38,6 +38,70 @@ save_corr_heatmap <- function(cor_mat, out_path, title = "Clef-9B Rubric Correla
   dev.off()
 }
 
+compute_svd_condition <- function(X_mat) {
+  X_scaled <- scale(as.matrix(X_mat))
+  svd_res <- svd(X_scaled)
+  eigenvalues <- (svd_res$d^2) / (nrow(X_scaled) - 1)
+  cond_indices <- sqrt(max(eigenvalues) / eigenvalues)
+  list(
+    kappa = max(cond_indices),
+    svd_table = tibble(
+      Component = seq_along(eigenvalues),
+      Singular_Value = svd_res$d,
+      Eigenvalue = eigenvalues,
+      Condition_Index = cond_indices
+    )
+  )
+}
+
+compute_discriminant_validity <- function(train_df, human_vars, matched_cols) {
+  cross_cor_mat <- cor(train_df[, human_vars], train_df[, matched_cols])
+  diag_vals <- abs(diag(cross_cor_mat))
+  off_diag_vals <- abs(cross_cor_mat[row(cross_cor_mat) != col(cross_cor_mat)])
+  list(
+    cross_cor_mat = cross_cor_mat,
+    summary = tibble(
+      Mean_Abs_Diagonal_r = mean(diag_vals),
+      Mean_Abs_OffDiag_r = mean(off_diag_vals),
+      Diagonal_Dominance_Gap = mean(diag_vals) - mean(off_diag_vals)
+    )
+  )
+}
+
+summarize_collinearity_block <- function(train_df, mod_ols, predictor_cols, X_mat) {
+  cor_mat <- cor(train_df[, predictor_cols])
+  off_diag <- abs(cor_mat[upper.tri(cor_mat)])
+
+  gvif_full <- as.data.frame(car::vif(mod_ols)) %>%
+    rownames_to_column("Predictor") %>%
+    rename(GVIF_adj = `GVIF^(1/(2*Df))`) %>%
+    mutate(
+      Equivalent_VIF = GVIF_adj^2,
+      Severity = case_when(
+        GVIF_adj >= sqrt(10) ~ "Severe (GVIF_adj >= sqrt(10))",
+        GVIF_adj >= sqrt(5)  ~ "High (GVIF_adj >= sqrt(5))",
+        TRUE                 ~ "Moderate/Low"
+      )
+    ) %>%
+    arrange(desc(GVIF_adj))
+
+  svd_cond <- compute_svd_condition(X_mat)
+  marg_cor <- sapply(predictor_cols, function(v) cor(train_df[[v]], train_df$Y_true))
+  ols_betas <- coef(mod_ols)[predictor_cols]
+
+  list(
+    cor_mat = cor_mat,
+    mean_abs_r = mean(off_diag),
+    max_abs_r = max(off_diag),
+    gvif_full = gvif_full,
+    max_gvif_adj = max(gvif_full$GVIF_adj),
+    svd_table = svd_cond$svd_table,
+    kappa = svd_cond$kappa,
+    marg_cor = marg_cor,
+    sign_flips = sum(sign(ols_betas) != sign(marg_cor))
+  )
+}
+
 compute_collinearity_profile <- function(train_df, test_df, vars, label) {
   form_sub <- as.formula(paste("Y_true ~", paste(vars, collapse = " + ")))
   mod <- lm(form_sub, data = train_df)
@@ -46,10 +110,7 @@ compute_collinearity_profile <- function(train_df, test_df, vars, label) {
   off_diag <- abs(cor_m[upper.tri(cor_m)])
 
   vifs <- car::vif(mod)
-  X_mat <- scale(as.matrix(train_df[, vars]))
-  sv <- svd(X_mat)$d
-  eig <- (sv^2) / (nrow(X_mat) - 1)
-  kappa_val <- sqrt(max(eig) / min(eig))
+  kappa_val <- compute_svd_condition(train_df[, vars])$kappa
 
   r_y <- sapply(vars, function(v) cor(train_df[[v]], train_df$Y_true))
   betas <- coef(mod)[vars]
@@ -218,34 +279,13 @@ run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir(
   partial_f_inter <- anova(mod_full, mod_inter_raw)
 
   # --- RQ2A: Collinearity Diagnostics & Classic Paradox ---
-  cor_mat <- cor(train_df[, rubric_vars])
-  gvif_full <- as.data.frame(car::vif(mod_full)) %>%
-    rownames_to_column("Predictor") %>%
-    rename(GVIF_adj = `GVIF^(1/(2*Df))`) %>%
-    mutate(
-      Equivalent_VIF = GVIF_adj^2,
-      Severity = case_when(
-        GVIF_adj >= sqrt(10) ~ "Severe (GVIF_adj >= sqrt(10))",
-        GVIF_adj >= sqrt(5)  ~ "High (GVIF_adj >= sqrt(5))",
-        TRUE                 ~ "Moderate/Low"
-      )
-    ) %>%
-    arrange(desc(GVIF_adj))
+  collin_9b <- summarize_collinearity_block(train_df, mod_full, rubric_vars, dat$X_train)
+  cor_mat <- collin_9b$cor_mat
+  gvif_full <- collin_9b$gvif_full
+  svd_table <- collin_9b$svd_table
+  kappa_val <- collin_9b$kappa
+  marg_cor <- collin_9b$marg_cor
 
-  X_scaled <- scale(dat$X_train)
-  svd_res <- svd(X_scaled)
-  eigenvalues <- (svd_res$d^2) / (nrow(X_scaled) - 1)
-  cond_indices <- sqrt(max(eigenvalues) / eigenvalues)
-  kappa_val <- max(cond_indices)
-
-  svd_table <- tibble(
-    Component = seq_along(eigenvalues),
-    Singular_Value = svd_res$d,
-    Eigenvalue = eigenvalues,
-    Condition_Index = cond_indices
-  )
-
-  marg_cor <- sapply(rubric_vars, function(v) cor(train_df[[v]], train_df$Y_true))
   paradox_table <- tidy_full %>%
     filter(term %in% rubric_vars) %>%
     mutate(
@@ -256,7 +296,7 @@ run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir(
     select(term, Marginal_r_with_Y, estimate, std.error, statistic, p.value, Sign_Flip, Insignificant_t)
 
   # --- RQ2B: Natural (Human) vs. Judge-Induced (Clef) Halo & Discriminant Validity ---
-  matched_clef_vars <- c("X1_correctness", "X3_coherence", "X4_depth", "X8_conciseness")
+  matched_clef_vars <- dat$matched_4_rubrics
   human_profile <- compute_collinearity_profile(train_df, test_df, human_vars, "Human Baseline (HelpSteer2)")
   clef_matched_profile <- compute_collinearity_profile(train_df, test_df, matched_clef_vars, "Matched Clef-9B (4 Rubrics)")
 
@@ -265,14 +305,9 @@ run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir(
     clef_matched_profile$summary_row
   )
 
-  cross_cor_mat <- cor(train_df[, human_vars], train_df[, matched_clef_vars])
-  diag_vals <- abs(diag(cross_cor_mat))
-  off_diag_vals <- abs(cross_cor_mat[row(cross_cor_mat) != col(cross_cor_mat)])
-  discriminant_summary <- tibble(
-    Mean_Abs_Diagonal_r = mean(diag_vals),
-    Mean_Abs_OffDiag_r = mean(off_diag_vals),
-    Diagonal_Dominance_Gap = mean(diag_vals) - mean(off_diag_vals)
-  )
+  disc_9b <- compute_discriminant_validity(train_df, human_vars, matched_clef_vars)
+  cross_cor_mat <- disc_9b$cross_cor_mat
+  discriminant_summary <- disc_9b$summary
   p_discriminant <- plot_discriminant_matrix(cross_cor_mat)
   p_residuals <- plot_residual_diagnostics(mod_full)
 
