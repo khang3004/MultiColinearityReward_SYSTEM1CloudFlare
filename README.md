@@ -103,8 +103,8 @@ Comparing matched 4-attribute OLS models on the exact same `Train = 1,598` / `Te
 
 | Judge Scale (`N = 2,000`) | Mean $\|r\|$ | Max $\text{GVIF}_{\text{adj}}$ | $\kappa(\tilde{X})$ | OLS Sign Flips | OLS 95% CI Width | Ridge 95% CI Width | 4×4 Discriminant Gap ↑ | Ridge Test $R^2$ ↑ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Clef-flash (9B)** | 0.694 | 4.008 | 12.98 | 3 / 10 | 0.698 | 0.412 | +0.104 | 0.213 |
-| **Clef Flagship (27B)** | **0.710** (+2.4%) | **4.127** (+3.0%) | **13.39** (+3.1%) | **3 / 10** | **0.472** (-32.4%) | **0.305** (-56.3% vs 9B OLS) | **+0.148** (+41.4%) | **0.286** (+34.5%) |
+| **Clef-flash (9B)** | 0.694 | 4.008 | 12.98 | 3 / 10 | 0.691 | 0.406 | +0.104 | 0.213 |
+| **Clef Flagship (27B)** | **0.710** (+2.4%) | **4.127** (+3.0%) | **13.39** (+3.1%) | **3 / 10** | **0.475** (-31.2%) | **0.310** (-55.2% vs 9B OLS) | **+0.148** (+41.4%) | **0.286** (+34.5%) |
 
 <p align="center">
   <img src="r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png" alt="Clef 9B vs 27B Scaling Audit" width="90%"/>

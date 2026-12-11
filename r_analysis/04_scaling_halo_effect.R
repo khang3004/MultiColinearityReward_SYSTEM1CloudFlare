@@ -27,7 +27,7 @@ if (!exists("run_beta_stability_bootstrap", mode = "function")) {
   source(if (file.exists("r_analysis/03_beta_stability_bootstrap.R")) "r_analysis/03_beta_stability_bootstrap.R" else "03_beta_stability_bootstrap.R")
 }
 
-evaluate_judge_scale <- function(dat, predictor_cols, matched_4_cols, label, R_boot = 500) {
+evaluate_judge_scale <- function(dat, predictor_cols, matched_4_cols, label, R_boot = 1000) {
   sub_dat <- rebind_design(dat, predictor_cols)
   mod_ols <- lm(sub_dat$form_full, data = sub_dat$train_df)
 
@@ -59,7 +59,7 @@ evaluate_judge_scale <- function(dat, predictor_cols, matched_4_cols, label, R_b
   )
 }
 
-run_scaling_halo_effect <- function(dat, R_boot = 500, save_outputs = FALSE, out_dir = get_output_dir()) {
+run_scaling_halo_effect <- function(dat, R_boot = 1000, save_outputs = FALSE, out_dir = get_output_dir()) {
   if (!isTRUE(dat$has_clef27b)) {
     return(list(
       available = FALSE,
@@ -103,11 +103,13 @@ run_scaling_halo_effect <- function(dat, R_boot = 500, save_outputs = FALSE, out
       x = NULL,
       y = "Metric Value"
     ) +
-    theme_minimal(base_size = 11.5) +
+    theme_minimal(base_size = 11.2) +
     theme(
       legend.position = "none",
-      plot.title = element_text(face = "bold"),
-      strip.text = element_text(face = "bold")
+      plot.title = element_text(face = "bold", size = 12, margin = margin(t = 4, b = 4)),
+      plot.subtitle = element_text(size = 9.5, color = "#4B5563", margin = margin(b = 10)),
+      strip.text = element_text(face = "bold"),
+      plot.margin = margin(t = 22, r = 12, b = 10, l = 10)
     )
 
   if (save_outputs) {
@@ -128,7 +130,7 @@ if (sys.nframe() == 0) {
   args <- commandArgs(trailingOnly = TRUE)
   csv_path <- if (length(args) >= 1) args[1] else "data/real_clef_reward.csv"
   dat <- load_and_split_data(csv_path)
-  res04 <- run_scaling_halo_effect(dat, R_boot = 500, save_outputs = TRUE)
+  res04 <- run_scaling_halo_effect(dat, R_boot = 1000, save_outputs = TRUE)
 
   cat("========================================================================\n")
   cat("04_scaling_halo_effect.R — RQ4 Scaling Audit (9B vs. 27B)\n")

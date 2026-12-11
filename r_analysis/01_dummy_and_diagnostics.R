@@ -174,9 +174,9 @@ plot_discriminant_matrix <- function(cross_cor_mat) {
     theme(
       axis.text.x = element_text(angle = 20, hjust = 1),
       panel.grid = element_blank(),
-      plot.title = element_text(face = "bold", size = 11.5, margin = margin(b = 4)),
-      plot.subtitle = element_text(size = 9.0, color = "#4B5563", margin = margin(b = 8)),
-      plot.margin = margin(16, 12, 8, 8)
+      plot.title = element_text(face = "bold", size = 11.2, margin = margin(t = 4, b = 4)),
+      plot.subtitle = element_text(size = 8.8, color = "#4B5563", margin = margin(b = 8)),
+      plot.margin = margin(t = 22, r = 12, b = 10, l = 10)
     )
 }
 
