@@ -1,48 +1,27 @@
 ---
 name: r-multicollinearity-dummy-lab
-description: Implement all classical statistical modeling, Dummy Variable analysis, multicollinearity diagnostics, and regularized/PCR regression benchmarks in R and R Markdown.
+description: Implement all 4-RQ classical statistical modeling, Dummy Variable bias audits, Halo Effect discriminant validity, 5-model remedies, Pairs Bootstrap beta stability, and 9B vs 27B scaling analysis in R and Quarto.
 ---
 
-# R Multicollinearity & Dummy Variables Lab Skill
+# R Multicollinearity, Halo Effect & GRPO Reward Stability Lab Skill
 
 ## Required R Packages
 
 `tidyverse`, `car`, `glmnet`, `pls`, `corrplot`, `broom`, `knitr`, `kableExtra`, `patchwork`.
 
-## Mandatory Analysis Sections (Implement in modular R scripts + `final_report.Rmd`)
+## 4-RQ Modular Pipeline (`r_analysis/`)
 
-### 1. Data Prep & Train/Test Split
+1. **`00_data_prep.R`:** Load `data/real_clef_reward.csv`, set reference factors (`Task_Domain`: `"General_QA"`, `Response_Length_Tier`: `"Short"`), stratified 80/20 Train/Test split (`set.seed(42)`). **Strict Anti-Leakage Guard:** never include `human_*` in predictor matrix `X`. Provide `assert_real_data(dat)`.
+2. **`01_dummy_and_diagnostics.R` (RQ1 & RQ2):**
+   - **RQ1:** Dummy Variable Trap (`rank < 5`, `det ≈ 0`, `NA`), $J-1$ OLS, Partial F-tests (Length Bias & Domain Shift), Type I vs. Type III SS, `X4_depth * Task_Domain` mean-centering GVIF fix.
+   - **RQ2A:** 10×10 correlation heatmap, `car::vif()` (`GVIF^(1/(2*Df))`), SVD Condition Number $\kappa$, OLS Sign-Flip Paradox table.
+   - **RQ2B:** Human Baseline OLS (`human_correctness + human_coherence + human_complexity + human_verbosity`) vs. Matched Clef OLS (`X1_correctness + X3_coherence + X4_depth + X8_conciseness`), plus 4×4 Cross-Correlation Matrix (Discriminant Validity) noting bell-shaped style attributes (`complexity`, `verbosity`).
+3. **`02_models_and_pcr.R` (RQ3A):** 5-model 10-Fold CV (`set.seed(42)`) — OLS, Ridge, Lasso, Elastic Net, Back-Projected PCR ($\hat{\gamma}_{std} = \mathbf{A}_{1:l^*}\hat{\alpha}_{1:l^*}$), plus PC1–PC3 loadings table and unified IC table (`df_eff`, Train/CV/Test RMSE, Test $R^2$, AIC, BIC, Mallows' $C_p$).
+4. **`03_beta_stability_bootstrap.R` (RQ3B):** Non-parametric Pairs Bootstrap ($R = 1000$, `set.seed(42)`) on Train for OLS, Ridge (fixed $\lambda_{\min}$), and Lasso (fixed $\lambda_{\min}$): Bootstrap Mean, SE, 95% Percentile CI, CI Width (% reduction), Sign-Flip Rate (%), and Forest/Error-Bar Plot (`ggplot2`).
+5. **`04_scaling_halo_effect.R` (RQ4):** Auto-enabled when `clef27b_*` columns exist; compares 9B vs. 27B on pairwise $|r|$, max $\text{GVIF}_{\text{adj}}$, $\kappa$, sign flips, Bootstrap CI width, and 4×4 diagonal dominance.
+6. **`final_report.qmd`:** Quarto report (Vietnamese academic prose, dual HTML + PDF XeLaTeX, strict `assert_real_data(dat)` guard).
 
-- Load `data/ai_eval_multicollinearity.csv`.
-- Convert `Task_Domain` (set `"General_QA"` as reference via `relevel()`) and `Response_Length_Tier` (`"Short"` as reference) to factors.
-- Perform stratified 80/20 Train/Test split (`set.seed(42)`).
+## R & Quarto Pitfalls (Verified Fixes)
 
-### 2. Dummy Variables & The Dummy Variable Trap
-
-- **Trap Demonstration:** Explicitly build a design matrix with intercept + ALL $J=4$ dummy columns for `Task_Domain`. Show $\det(X^T X) \approx 0$ (rank deficiency) and demonstrate how `lm()` drops the aliased column with `NA`.
-- **Proper $J-1$ Encoding:** Fit `lm(Y_true ~ X1 + ... + X10 + Task_Domain + Response_Length_Tier)` and interpret each dummy coefficient relative to its reference level (_ceteris paribus_).
-- **Joint Block Significance:** Run **Partial F-test** (`anova(mod_no_domain, mod_full)`) to test $H_0: \beta_{D_1} = \beta_{D_2} = \beta_{D_3} = 0$. Also compare Type I (`anova()`) vs. Type III (`car::Anova(mod, type = 3)`) Sum of Squares.
-- **Interaction & Mean-Centering:** Add `X4_depth * Task_Domain`, show structural GVIF inflation, then replace with `I(X4_depth - mean(X4_depth)) * Task_Domain` and verify GVIF reduction.
-
-### 3. Multicollinearity Diagnostics
-
-- Correlation heatmap (`corrplot`) of `X1..X10`.
-- **GVIF Table:** Compute `car::vif(mod_full)` and report both `GVIF` and `GVIF^(1/(2*Df))`. Flag all predictors exceeding $\sqrt{5}$ or $\sqrt{10}$.
-- **Eigenvalue & Condition Number:** Compute SVD on scaled design matrix $\tilde{X}$ and report $\kappa(\tilde{X}) = \sqrt{\lambda_{\max}/\lambda_{\min}}$ and smallest eigenvalues.
-- **Classic Paradox Check:** Document any predictors where Global F-test is highly significant ($p < 0.001$) yet individual t-tests are insignificant ($p > 0.05$) or show counterintuitive sign flips.
-
-### 4. 5-Model Remedy Comparison (Trained on Train Set, Evaluated on 10-Fold CV & Test Set)
-
-1. **OLS (`lm`)** — baseline.
-2. **Ridge Regression (`glmnet::cv.glmnet(..., alpha = 0)`)** — tune $\lambda_{\min}$ and $\lambda_{1se}$; plot coefficient shrinkage paths.
-3. **Lasso Regression (`glmnet::cv.glmnet(..., alpha = 1)`)** — report which redundant rubric variables shrink to exact 0.
-4. **Elastic Net (`alpha = 0.5`)** — demonstrate grouping effect on collinear rubric features.
-5. **PCR (`pls::pcr(..., scale = TRUE, validation = "CV")`)** — select optimal number of components $l$ via CV-RMSEP scree plot; **explicitly back-project PC coefficients to the original feature space** ($\hat{\gamma}_{1:k} = \mathbf{A}_{1:l}\hat{\alpha}_{1:l}$) and compare stability against OLS $\hat{\beta}$.
-
-### 5. Unified Comparison Table
-
-Report side-by-side for all 5 models:
-
-- Number of active parameters / effective degrees of freedom ($df_{\text{eff}}$).
-- Train RMSE, 10-Fold CV-RMSE, Test RMSE, Test $R^2$.
-- **AIC**, **BIC**, and **Mallows' $C_p$** (using effective df for Ridge/PCR where applicable, clearly documented).
+- **`car::recode` vs. `dplyr::recode` Masking:** Because `car` is loaded alongside `tidyverse`, bare `recode(...)` inside `dplyr::mutate()` resolves to `car::recode()` and throws `unused arguments`. Always qualify `dplyr::recode(...)` or use `dplyr::case_match(...)`.
+- **Quarto Reporting & No-Sudo macOS Install:** Prefer Quarto (`r_analysis/final_report.qmd`) over `.Rmd` for dual HTML (`theme: cosmo`, `panel-tabset`, `callout-*`, `code-fold: true`, `embed-resources: true`) + PDF (`pdf-engine: xelatex`, `mainfont: "Times New Roman"`). If `quarto` CLI is missing and Homebrew/sudo is unavailable, install the official macOS release tarball directly to `~/.local/quarto` and symlink `~/.local/bin/quarto`.

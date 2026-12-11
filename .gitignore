@@ -30,8 +30,9 @@ r_analysis/*.fls
 r_analysis/*.synctex.gz
 r_analysis/outputs/*.rds
 
-# Dry-run & temporary extraction artifacts (keep final 800-row dataset)
+# Dry-run & temporary extraction artifacts (keep real datasets)
 data/*dryrun*
+data/mock_*.csv
 data/*_n50_*.jsonl
 data/checkpoints/
 .archify/
