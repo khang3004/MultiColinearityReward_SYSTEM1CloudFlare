@@ -111,7 +111,8 @@ fmt_kable <- function(df, caption, digits = 3) {
     format = if (is_latex) "latex" else "html",
     digits = digits,
     caption = cap_safe,
-    booktabs = is_latex
+    booktabs = is_latex,
+    escape = TRUE
   )
   if (is_latex) {
     kb %>% kableExtra::kable_styling(
@@ -152,7 +153,7 @@ $$A_i = \frac{R_i - \mu_R}{\sigma_R + \varepsilon}$$
 Biểu thức $A_i = (R_i - \mu_R)/(\sigma_R + \varepsilon)$ **bất biến với phép biến đổi affine dương** của $R_i$, nhưng lại **bị phá hủy hoàn toàn khi $\hat{\beta}_j$ đổi dấu hoặc tỉ số trọng số tương đối $\hat{\beta}_j / \hat{\beta}_k$ mất ổn định**. Nếu đa cộng tuyến do *Halo Effect* của giám khảo AI đẩy một trọng số OLS sang âm (ví dụ $\hat{\beta}_{\text{clarity}} < 0$), quá trình tối ưu chính sách GRPO sẽ **phạt câu trả lời rõ ràng** — tạo ra cơ chế **Reward Hacking** trực tiếp. Do đó, mục tiêu cốt lõi của Ridge, Lasso, Elastic Net và PCR không chỉ là cải thiện RMSE, mà là **ổn định phương sai $\hat{\beta}$, triệt tiêu đổi dấu, và cắt tỉa rubric dư thừa**.
 :::
 
-```{r fig-tikz-grpo, out.width="100%", fig.cap="Kiến trúc tổng thể: Cơ chế Halo Effect của giám khảo AI gây đổi dấu OLS và Reward Hacking trong GRPO, so với biện pháp điều chuẩn Ridge/Lasso."}
+```{r fig-tikz-grpo, out.width="100%", fig.cap="Kiến trúc tổng thể: Cơ chế Halo Effect của giám khảo AI gây đổi dấu OLS và Reward Hacking trong GRPO; Ridge thu hẹp mạnh phương sai CI (-41.2%) trong khi Lasso (hoặc Non-Negative Ridge) triệt tiêu rủi ro đổi dấu xuống 4.62%."}
 include_tikz("tikz_01_grpo_halo")
 ```
 
@@ -172,7 +173,7 @@ include_tikz("tikz_01_grpo_halo")
 Khi đưa đồng thời hệ số chặn $\beta_0$ và toàn bộ $J = 4$ biến giả của `Task_Domain` vào ma trận thiết kế $\mathbf{X}_{\text{trap}}$, tổng các cột biến giả luôn bằng cột hệ số chặn ($\sum_{m=1}^{4} D_m = \mathbf{1}$), dẫn đến:
 
 - Hạng ma trận: $\operatorname{rank}(\mathbf{X}_{\text{trap}}) = `r res01$trap$rank` < `r res01$trap$ncol`$ (suy biến hạng).
-- Định thức ma trận Gram: $\det(\mathbf{X}_{\text{trap}}^T \mathbf{X}_{\text{trap}}) = `r sprintf("%.3e", res01$trap$det)` \approx 0$.
+- Định thức ma trận Gram: $\det(\mathbf{X}_{\text{trap}}^T \mathbf{X}_{\text{trap}}) = `r sprintf("%.3e", res01$trap$det)` \approx 0$. Về mặt số học dấu phẩy động, giá trị $4.22 \times 10^{-4}$ chính là **0 số học** (*numerical zero*) do sai số làm tròn máy ($\sim 10^{-15}$) nhân với tích các trị riêng lớn khác 0 của $\mathbf{X}^T \mathbf{X}$ tại $n = `r n_train`$; do đó $\operatorname{rank} = 4 < 5$ và hệ số `NA` trong `lm()` mới là bằng chứng quyết định về suy biến hạng.
 - Trong R, `lm()` tự động loại bỏ cột cuối cùng bị cộng tuyến hoàn toàn bằng giá trị `NA`.
 
 ## Kiểm định Domain Shift & Length Bias (Mã hóa $J-1$, Partial F-test, Type I vs. Type III SS)
@@ -195,6 +196,34 @@ pf_tbl <- tibble(
 )
 fmt_kable(pf_tbl, "Kết quả Partial F-test kiểm định Domain Shift, Length Bias và Tương tác (sau khi kiểm soát 10 rubrics Clef-9B).")
 ```
+
+```{r table-dummy-coefs}
+dummy_tbl <- res01$tidy_full %>%
+  filter(grepl("^(Task_Domain|Response_Length_Tier)", term)) %>%
+  mutate(
+    `Mức biến giả (vs. Tham chiếu)` = dplyr::recode(
+      term,
+      Task_DomainCoding = "Task_Domain: Coding (vs. General_QA)",
+      Task_DomainMath_Reasoning = "Task_Domain: Math_Reasoning (vs. General_QA)",
+      Task_DomainCreative_Writing = "Task_Domain: Creative_Writing (vs. General_QA)",
+      Response_Length_TierMedium = "Length_Tier: Medium (vs. Short)",
+      Response_Length_TierVerbose = "Length_Tier: Verbose (vs. Short)"
+    ),
+    `p-value` = ifelse(p.value < 0.001, sprintf("%.2e", p.value), sprintf("%.4f", p.value)),
+    `95% CI` = sprintf("[%.3f, %.3f]", conf.low, conf.high)
+  ) %>%
+  select(
+    `Mức biến giả (vs. Tham chiếu)`,
+    `OLS Beta` = estimate,
+    SE = std.error,
+    `t-stat` = statistic,
+    `p-value`,
+    `95% CI`
+  )
+fmt_kable(dummy_tbl, "Ước lượng OLS (ceteris paribus) cho 5 mức biến giả Task_Domain và Response_Length_Tier sau khi kiểm soát 10 rubrics Clef-9B.")
+```
+
+**Diễn giải *ceteris paribus* (giữ cố định 10 điểm rubric của Clef-9B):** Lĩnh vực **`Coding`** có hệ số dương rất lớn và có ý nghĩa thống kê cực mạnh ($\hat{\beta} = +0.373, p = 6.23 \times 10^{-7}$, 95% CI `[0.227, 0.520]`), chứng tỏ `Clef-9B` **chấm thấp có hệ thống** (*under-score*) các câu trả lời lập trình so với đánh giá `helpfulness` thực tế của con người (cùng điểm rubric nhưng `Coding` hữu ích hơn `General_QA` tới $+0.373$ điểm). Ngược lại, `Math_Reasoning` ($\hat{\beta} = -0.114, p = 0.303$) và `Creative_Writing` ($\hat{\beta} = +0.082, p = 0.295$) không khác biệt có ý nghĩa thống kê so với `General_QA`. Về độ dài, nhóm `Medium` cao hơn `Short` ở mức đơn lẻ ($\hat{\beta} = +0.191, p = 0.0195$), nhưng kiểm định khối Partial F-test cho toàn bộ `Response_Length_Tier` chỉ ở ngưỡng biên ($p = 0.065$).
 
 ### So sánh Type I vs. Type III SS
 
@@ -298,6 +327,8 @@ fmt_kable(halo_clean, "So sánh đa cộng tuyến tự nhiên (Human Baseline) 
 print(res01$p_discriminant)
 ```
 
+Đáng chú ý, trên ma trận $4 \times 4$, tiêu chí **`X4_depth`** tương quan với **`human_verbosity` (`+0.365`) mạnh ngang bằng với `human_complexity` (`+0.365`)** — cung cấp bằng chứng thực nghiệm trực tiếp rằng giám khảo AI đánh đồng độ dài câu trả lời với chiều sâu phân tích (*length-as-depth conflation*).
+
 ::: {.callout-note}
 ## Lưu ý đo lường về thuộc tính phong cách (*Bell-shaped Style Attributes*)
 Trong `nvidia/HelpSteer2`, hai thuộc tính `human_complexity` và `human_verbosity` có phân phối hình chuông xoay quanh mức tối ưu $2$ (quá ngắn hay quá dài đều giảm `helpfulness`), khác với các tiêu chí đơn điệu tăng như `correctness` hay `coherence`. Do đó, tương quan tuyến tính trên đường chéo tại hai cột `X4_depth` và `X8_conciseness` phản ánh cả độ nhạy khái niệm lẫn tính phi tuyến của phong cách. Khoảng cách trội đường chéo trung bình đạt $\Delta_{\text{diag}} = `r sprintf("%.3f", res01$discriminant_summary$Diagonal_Dominance_Gap)`$.
@@ -335,6 +366,8 @@ bench_clean <- res02$model_comparison %>%
 fmt_kable(bench_clean, "So sánh RMSE (Train, 10-Fold CV, Test), Test R2 và tiêu chí thông tin (AIC, BIC, Mallows' Cp) của 5 mô hình.")
 ```
 
+Tại $\lambda_{\min} = `r sprintf("%.4f", res02$lambda_lasso_min)`$, **Lasso** co chính xác **5/10 biến rubric dư thừa về 0** (`X4_depth`, `X5_clarity`, `X7_completeness`, `X8_conciseness`, `X10_tone`) và giữ lại $df_{\text{eff}} = 11$ tham số khác 0 gồm: **1 hệ số chặn + 5 biến rubric cốt lõi** (`X1_correctness`, `X2_relevance`, `X3_coherence`, `X6_instruction_following`, `X9_formatting`) **+ 5 mức biến giả** (`Task_Domain` $\times 3$ và `Response_Length_Tier` $\times 2$).
+
 ### Tải trọng PC1–PC3 (PCR Loadings)
 
 ```{r table-pc-loadings}
@@ -368,8 +401,8 @@ fmt_kable(enet_clean, "Đối chiếu 5 cặp rubric tương quan cao nhất: La
 :::
 
 ::: {.callout-tip}
-## Hạn chế không giám sát của PCR
-PC1 đóng vai trò **nhân tố Halo tổng quát** (`r sprintf("%.1f%%", 100 * res02$pc_var_explained$Prop_Variance[1])` phương sai $X$, tải trọng cùng dấu trên gần như toàn bộ 10 rubrics), còn PC2 phản ánh sự đánh đổi giữa **độ sâu/đầy đủ** và **tính súc tích (`X8_conciseness`)**. Vì PCA xây dựng thành phần chính không nhìn vào $Y$, 10-Fold CV buộc phải giữ lại tới $l^* = `r res02$opt_ncomp`$ trên tổng số 15 thành phần chính — khiến PCR hội tụ ngược về gần nghiệm OLS kém ổn định.
+## Diễn giải PC1–PC2 & Hạn chế không giám sát của PCR
+**PC1** (`r sprintf("%.1f%%", 100 * res02$pc_var_explained$Prop_Variance[1])` phương sai $X$) đóng vai trò **nhân tố Halo tổng quát** với tải trọng cùng dấu và gần như đồng đều trên cả 10 rubrics (từ $-0.226$ đến $-0.353$). **PC2** (`r sprintf("%.1f%%", 100 * res02$pc_var_explained$Prop_Variance[2])` phương sai $X$) không phải là trục độ sâu (`X4_depth` chỉ mang tải trọng $+0.040$ và `X7_completeness` là $+0.091$), mà thực chất là **trục Độ dài & Phong cách viết (*Length & Writing Style axis*)**, đối lập giữa `Response_Length_TierVerbose` ($+0.661$) và `Task_DomainCreative_Writing` ($+0.385$) với `Response_Length_TierMedium` ($-0.517$) và `X8_conciseness` ($-0.228$). Vì PCA xây dựng thành phần chính không giám sát theo $Y$, 10-Fold CV buộc phải giữ lại tới $l^* = `r res02$opt_ncomp`$ trên tổng số 15 thành phần chính — khiến PCR hội tụ ngược về gần nghiệm OLS kém ổn định.
 :::
 
 ## RQ3B: Độ Ổn định Trọng số $\hat{\beta}$ qua Non-parametric Pairs Bootstrap ($R = 1,000$)
@@ -411,6 +444,8 @@ fmt_kable(
 )
 ```
 
+**Sắc thái quan trọng giữa Ridge và Lasso (chống GRPO Reward Hacking):** Dù **Ridge** tại $\lambda_{\min} = `r sprintf("%.4f", res02$lambda_ridge_min)`$ thu hẹp độ rộng khoảng tin cậy 95% trung bình tới **$-41.2\%$** (giảm mạnh phương sai ước lượng), một mình Ridge **không triệt tiêu hoàn toàn hiện tượng đổi dấu**: tỉ lệ đổi dấu bootstrap vẫn rất cao ở `X5_clarity` (`90.8%`) và `X4_depth` (`82.2%`). Do đó, để ngăn chặn triệt để Reward Hacking trong GRPO, hệ thống cần chọn **(i) Lasso** — cắt gọn 5 rubric cộng tuyến dư thừa về đúng 0 để hạ Mean Sign-Flip Rate từ `36.4%` xuống **`4.62%`**, hoặc **(ii) Non-Negative Ridge** (`lower.limits = 0` trong `glmnet`) ép ràng buộc không âm trên các tiêu chí chất lượng đơn điệu.
+
 ---
 
 # RQ4: Kiểm định Giả thuyết Quy mô Giám khảo — Clef 9B vs. Clef 27B
@@ -436,5 +471,5 @@ print(res04$p_scaling)
 # Kết luận & Khuyến nghị Triển khai GRPO Reward Modeling
 
 1. **Không dùng OLS thô để tổng hợp điểm rubric cho GRPO:** Dưới Halo Effect của giám khảo AI ($\max |r| = `r sprintf("%.3f", max(cor_vals))`$, $\kappa = `r sprintf("%.2f", res01$kappa)`$), OLS tạo ra các hệ số đổi dấu với tỷ lệ đổi dấu bootstrap trung bình `36.4%` (cực đại `97.1%`), trực tiếp gây **Reward Hacking** trong hàm lợi thế $A_i$.
-2. **Ridge cho tổng hợp đầy đủ; Lasso/Elastic Net cho cắt tỉa rubric:** Ridge thu hẹp độ rộng khoảng tin cậy 95% trung bình **-41.2%** (mạnh nhất `X2_relevance`: **-57.6%**) mà vẫn giữ nguyên cấu trúc 10 tiêu chí; Lasso cắt bỏ 5/10 tiêu chí dư thừa và kéo tỉ lệ đổi dấu xuống chỉ còn **4.62%** (giảm **87%** rủi ro đổi dấu).
-3. **Kiểm soát biến giả theo khối:** Luôn dùng Partial F-test và Type III SS để kiểm định *Domain Shift* ($p = 8.32 \times 10^{-7}$) và *Length Bias*, đồng thời áp dụng mean-centering trước khi thêm số hạng tương tác.
+2. **Chiến lược điều chuẩn chống đổi dấu (Lasso hoặc Non-Negative Ridge):** **Ridge** ($\lambda_{\min} = `r sprintf("%.4f", res02$lambda_ridge_min)`$) rất hiệu quả trong việc thu hẹp phương sai ước lượng (giảm trung bình **$-41.2\%$** độ rộng CI 95%, mạnh nhất `X2_relevance`: **$-57.6\%$**), nhưng một mình Ridge vẫn giữ tỷ lệ đổi dấu cao ở `X5_clarity` (`90.8%`) và `X4_depth` (`82.2%`). Để triệt tiêu Reward Hacking trong GRPO, khuyến nghị triển khai **Lasso** (cắt 5/10 biến dư thừa `X4_depth`, `X5_clarity`, `X7_completeness`, `X8_conciseness`, `X10_tone` về đúng 0, đưa Mean Sign-Flip Rate xuống chỉ còn **`4.62%`**, đồng thời đạt Test $R^2$ cao nhất `0.217`) hoặc **Non-Negative Ridge** (`lower.limits = 0` trên các rubric chất lượng đơn điệu).
+3. **Kiểm soát biến giả theo khối & hiệu chỉnh Domain Shift:** Luôn dùng Partial F-test và Type III SS để kiểm định khối biến giả, đồng thời áp dụng mean-centering trước khi thêm tương tác. Kết quả cho thấy `Clef-9B` chấm thấp có hệ thống nhóm `Coding` ($\hat{\beta} = +0.373, p = 6.23 \times 10^{-7}$ so với `General_QA`), vì vậy cần giữ biến hiệu chỉnh `Task_Domain` trong mô hình Reward.
