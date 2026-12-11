@@ -256,6 +256,17 @@ fmt_kable(inter_cmp, sprintf("Hiệu quả của Mean-Centering (X4_depth - %.3f
 ```
 :::
 
+## Phân tích Thặng dư & Tính hợp lệ của Suy diễn (Faraway, Chương 6 & 12)
+
+Kiểm tra 4 giả định cổ điển của mô hình hồi quy tuyến tính (tuyến tính, đồng nhất phương sai, phân phối chuẩn và độc lập của sai số) trên mô hình OLS toàn phần (`n_train = 1,598`) cho thấy hai đặc điểm trọng yếu:
+
+1. **Cấu trúc rời rạc của biến mục tiêu:** Vì `Y_true = helpfulness` chỉ nhận 5 giá trị nguyên rời rạc $\{0, 1, 2, 3, 4\}$, biểu đồ *Residuals vs. Fitted* xuất hiện đúng **5 vạch chéo song song** và đồ thị *Normal Q-Q Plot* có đuôi nhẹ (không thể đạt phân phối chuẩn tuyệt đối hay đồng nhất phương sai hoàn hảo).
+2. **Định lý Giới hạn Trung tâm (CLT) & Lý do dùng Pairs Bootstrap:** Với cỡ mẫu lớn ($n_{\text{train}} = `r n_train`$), theo CLT các kiểm định $t$ và $F$ ở RQ1 vẫn đủ vững vàng về mặt tiệm cận; đồng thời **chính vì đặc điểm phần dư rời rạc phi chuẩn này** mà ở RQ3B ta sử dụng **Non-parametric Pairs Bootstrap ($R = 1{,}000$)** — phương pháp xây dựng khoảng tin cậy 95% cho $\hat{\beta}$ hoàn toàn không phụ thuộc vào giả định phần dư phân phối chuẩn hay đồng nhất phương sai.
+
+```{r fig-residuals, fig.width=9.2, fig.height=4.0, out.width="98%", fig.cap="Chẩn đoán thặng dư OLS (Faraway, Chương 6): 5 vạch chéo song song phản ánh thang điểm rời rạc Y thuộc {0..4}, củng cố việc sử dụng Pairs Bootstrap phi tham số ở RQ3B."}
+print(res01$p_residuals)
+```
+
 ---
 
 # RQ2: Chẩn đoán Đa cộng tuyến — Tự nhiên (Human) vs. Do Giám khảo AI (Halo Effect)

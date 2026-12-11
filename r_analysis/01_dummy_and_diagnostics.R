@@ -19,8 +19,8 @@ if (!exists("load_and_split_data", mode = "function")) {
   source(if (file.exists("r_analysis/00_data_prep.R")) "r_analysis/00_data_prep.R" else "00_data_prep.R")
 }
 
-save_corr_heatmap <- function(cor_mat, out_path, title = "Pairwise Pearson Correlations Among Clef-9B Rubrics (X1..X10)") {
-  png(out_path, width = 1800, height = 1600, res = 220)
+save_corr_heatmap <- function(cor_mat, out_path, title = "Clef-9B Rubric Correlations (X1..X10)") {
+  png(out_path, width = 1800, height = 1650, res = 220)
   corrplot::corrplot(
     cor_mat,
     method = "color",
@@ -32,7 +32,8 @@ save_corr_heatmap <- function(cor_mat, out_path, title = "Pairwise Pearson Corre
     tl.srt = 45,
     col = colorRampPalette(c("#2166AC", "#F7F7F7", "#B2182B"))(200),
     title = title,
-    mar = c(0, 0, 2, 0)
+    mar = c(0, 0, 3, 0),
+    cex.main = 1.1
   )
   dev.off()
 }
@@ -104,7 +105,7 @@ plot_discriminant_matrix <- function(cross_cor_mat) {
     ) +
     labs(
       title = "4x4 Discriminant Validity: Human vs. Clef-9B",
-      subtitle = "Diagonal boxes = intended pairs (complexity & verbosity are bell-shaped traits)",
+      subtitle = "Diagonal boxes = intended pairs (complexity & verbosity are bell-shaped)",
       x = "Clef-9B Rubric Score",
       y = "HelpSteer2 Human Attribute"
     ) +
@@ -112,10 +113,53 @@ plot_discriminant_matrix <- function(cross_cor_mat) {
     theme(
       axis.text.x = element_text(angle = 20, hjust = 1),
       panel.grid = element_blank(),
-      plot.title = element_text(face = "bold", size = 12.5),
-      plot.subtitle = element_text(size = 9.5, color = "#4B5563"),
-      plot.margin = margin(8, 12, 8, 8)
+      plot.title = element_text(face = "bold", size = 11.5, margin = margin(b = 4)),
+      plot.subtitle = element_text(size = 9.0, color = "#4B5563", margin = margin(b = 8)),
+      plot.margin = margin(16, 12, 8, 8)
     )
+}
+
+plot_residual_diagnostics <- function(mod_full) {
+  resid_df <- tibble(
+    Fitted = fitted(mod_full),
+    Residual = resid(mod_full),
+    Std_Resid = rstandard(mod_full)
+  )
+
+  p1 <- ggplot(resid_df, aes(x = Fitted, y = Residual)) +
+    geom_point(alpha = 0.35, size = 1.3, color = "#1E3A8A") +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "#B91C1C", linewidth = 0.8) +
+    geom_smooth(method = "loess", se = FALSE, color = "#D97706", linewidth = 0.9) +
+    labs(
+      title = "Residuals vs. Fitted",
+      subtitle = "5 diagonal bands from discrete Y in {0,1,2,3,4}",
+      x = "Fitted Values",
+      y = "OLS Residuals"
+    ) +
+    theme_minimal(base_size = 10.5) +
+    theme(
+      plot.title = element_text(face = "bold", size = 11),
+      plot.subtitle = element_text(size = 8.8, color = "#4B5563"),
+      plot.margin = margin(10, 10, 6, 6)
+    )
+
+  p2 <- ggplot(resid_df, aes(sample = Std_Resid)) +
+    stat_qq(alpha = 0.35, size = 1.3, color = "#1E3A8A") +
+    stat_qq_line(color = "#B91C1C", linetype = "dashed", linewidth = 0.8) +
+    labs(
+      title = "Normal Q-Q Plot",
+      subtitle = "Light-tailed discrete departure; CLT applies (n=1598)",
+      x = "Theoretical Quantiles",
+      y = "Standardized Residuals"
+    ) +
+    theme_minimal(base_size = 10.5) +
+    theme(
+      plot.title = element_text(face = "bold", size = 11),
+      plot.subtitle = element_text(size = 8.8, color = "#4B5563"),
+      plot.margin = margin(10, 6, 6, 10)
+    )
+
+  patchwork::wrap_plots(p1, p2, ncol = 2)
 }
 
 run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir()) {
@@ -230,6 +274,7 @@ run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir(
     Diagonal_Dominance_Gap = mean(diag_vals) - mean(off_diag_vals)
   )
   p_discriminant <- plot_discriminant_matrix(cross_cor_mat)
+  p_residuals <- plot_residual_diagnostics(mod_full)
 
   if (save_outputs) {
     save_corr_heatmap(cor_mat, file.path(out_dir, "fig01_corr_heatmap.png"))
@@ -239,6 +284,7 @@ run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir(
   list(
     trap = list(det = det_trap, rank = rank_trap, ncol = ncol_trap, coef = coef(mod_trap)),
     mod_full = mod_full,
+    p_residuals = p_residuals,
     tidy_full = tidy_full,
     glance_full = glance_full,
     partial_f_domain = partial_f_domain,
