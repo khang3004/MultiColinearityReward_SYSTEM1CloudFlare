@@ -1,0 +1,242 @@
+% Projection layouts for the project setup and the mathematical argument.
+\newcommand{\brand}[2][.52cm]{\includegraphics[width=#1,height=#1,keepaspectratio]{assets/brands/#2.png}}
+\newcommand{\studyproof}[7]{%
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[heading,font=\displaytype{25}] at (8,1.25) {#1};
+    \node[copy,text=teal,font=\displaytype{27}] at (1.25,2.73) {#2};
+    \node[copy,font=\smalltype,text=muted] at (1.25,3.50) {#3};
+    \node[copy,text=teal,font=\displaytype{27}] at (1.25,4.51) {#4};
+    \node[copy,font=\smalltype,text=muted] at (1.25,5.29) {#5};
+    \fill[pale,rounded corners=8pt] (1.10,5.95) rectangle (14.88,7.99);
+    \node[copy,text=teal,font=\displaytype{25}] at (1.38,6.67) {#6};
+    \node[copy,font=\smalltype,text=muted] at (1.38,7.49) {#7};
+  \end{keyframe}
+  \end{frame}
+}
+
+\newcommand{\RankHookFrame}{%
+  {\darkstage
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[heading,text=chalk,font=\displaytype{27}] at (8,1.25) {Same training fit. Opposite winner.};
+    \node[copy,text=dim,font=\smalltype] at (1.26,2.61)
+      {If both rubrics always agree, the training data only identify the sum of their weights.};
+    \foreach \x/\head in {1.46/New answer,4.57/Rubric scores,7.60/{Weights (1, 1)},11.20/{Weights (3, −1)}} {
+      \node[copy,text=dim,font=\smalltype] at (\x,3.85) {\head};
+    }
+    \foreach \y in {4.28,5.48,6.68} \draw[dim!40!graphite] (1.26,\y)--(14.75,\y);
+    \node[lightcopy,font=\tier] at (1.46,4.88) {A};
+    \node[lightcopy,font=\tier] at (1.46,6.08) {B};
+    \node[lightcopy,font=\tier] at (4.57,4.88) {(3, 4)};
+    \node[lightcopy,font=\tier] at (4.57,6.08) {(4, 2)};
+    \node[copy,text=mint,font=\displaytype{18}] at (7.60,4.88) {7};
+    \node[lightcopy,font=\tier] at (7.60,6.08) {6};
+    \node[lightcopy,font=\tier] at (11.20,4.88) {5};
+    \node[copy,text=gold,font=\displaytype{18}] at (11.20,6.08) {10};
+    \node[copy,text=mint,font=\displaytype{16}] at (1.26,7.56) {Which answer will training reinforce?};
+    \node[source,text=dim] at (1.26,8.57) {Illustrative example · Two rubric scores on a 0–4 scale};
+  \end{keyframe}
+  \end{frame}}
+}
+
+\newcommand{\RewardSignalFrame}{%
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[heading] at (8,1.25) {A reward is a training signal};
+    \node[copy,font=\displaytype{18}] at (1.27,2.83) {One prompt};
+    \node[copy,font=\displaytype{18}] at (6.17,2.83) {Rubric scores};
+    \node[copy,font=\displaytype{18}] at (11.07,2.83) {Scalar reward};
+    \node[copy,font=\smalltype,text=muted] at (1.27,3.59) {Sample several responses};
+    \node[copy,font=\smalltype,text=muted] at (6.17,3.59) {Judge each response};
+    \node[copy,font=\smalltype,text=muted] at (11.07,3.59) {Rank within the group};
+    \draw[teal,-{Latex}] (4.69,2.87)--(5.75,2.87);
+    \draw[teal,-{Latex}] (9.62,2.87)--(10.66,2.87);
+    \draw[rulecolor] (1.27,4.53)--(14.73,4.53);
+    \node[copy,text=teal,font=\displaytype{26}] at (1.27,5.69) {$R_i = \beta_0+x_i^T\beta$};
+    \node[copy,text=teal,font=\displaytype{26}] at (7.97,5.69) {$A_i = (R_i-\mu_R)/(\sigma_R+\varepsilon)$};
+    \node[copy,font=\smalltype,text=muted] at (1.27,6.71) {Fit rubric weights to human helpfulness.};
+    \node[copy,font=\smalltype,text=muted] at (7.97,6.71) {Group normalization preserves reward order.};
+    \provenance{Reward-model audit · \href{https://arxiv.org/abs/2402.03300}{GRPO paper $\nearrow$}}
+  \end{keyframe}
+  \end{frame}
+}
+
+\newcommand{\scorebar}[3]{%
+  \pgfmathsetmacro{\barTop}{6.95-3.20*(#3)/max(\HelpZero,\HelpOne,\HelpTwo,\HelpThree,\HelpFour)}
+  \fill[teal,rounded corners=1.5pt] ({#1-.37},\barTop) rectangle ({#1+.37},6.95);
+  \node[text=ink,font=\tagtype] at (#1,{\barTop-.29}) {#3};
+  \node[text=muted,font=\tagtype] at (#1,7.29) {#2};
+}
+
+\newcommand{\HelpSteerFrame}{%
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[heading] at (8,1.25) {What is in HelpSteer2?};
+    \node[copy] at (1.28,2.87) {\brand{nvidia}\hspace{.18cm}\brand{huggingface}};
+    \node[copy,font=\displaytype{17}] at (2.88,2.87) {nvidia/HelpSteer2};
+    \node[copy,font=\smalltype] at (1.28,4.03) {One row · prompt + assistant response};
+    \node[copy,font=\smalltype] at (1.28,4.85) {\textbf{Target} · Human helpfulness, 0–4};
+    \node[copy,font=\smalltype] at (1.28,5.95) {\textbf{Audit labels} · Correctness, coherence,\\complexity, verbosity};
+    \node[copy,font=\smalltype] at (8.28,2.87) {Human helpfulness in our \SampleSize{} rows};
+    \draw[rulecolor] (8.25,6.95)--(14.67,6.95);
+    \scorebar{8.90}{0}{\HelpZero}
+    \scorebar{10.18}{1}{\HelpOne}
+    \scorebar{11.46}{2}{\HelpTwo}
+    \scorebar{12.74}{3}{\HelpThree}
+    \scorebar{14.02}{4}{\HelpFour}
+    \provenance{Public training split · Stratified sample · Seed 42 ·
+      \href{https://huggingface.co/datasets/nvidia/HelpSteer2}{Dataset card $\nearrow$}}
+  \end{keyframe}
+  \end{frame}
+}
+
+\newcommand{\JudgePipelineFrame}{%
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[heading,font=\displaytype{27}] at (8,1.25) {How a judge becomes a data pipeline};
+    \node[copy] at (1.27,3.27) {\brand[.64cm]{huggingface}};
+    \node[copy] at (6.09,3.27) {\brand[.64cm]{python}\hspace{.16cm}\brand[.64cm]{googlecloud}\hspace{.16cm}\brand[.64cm]{nvidia}};
+    \node[copy] at (11.03,3.27) {\brand[.64cm]{r}};
+    \node[copy,font=\displaytype{19}] at (1.27,4.31) {Source};
+    \node[copy,font=\displaytype{19}] at (6.09,4.31) {Score on Colab};
+    \node[copy,font=\displaytype{19}] at (11.03,4.31) {Analyze in R};
+    \node[copy,font=\smalltype,text=muted] at (1.27,5.08) {Prompt, response, human labels};
+    \node[copy,font=\smalltype,text=muted] at (6.09,5.08) {NVIDIA A100 · 80 GB VRAM};
+    \node[copy,font=\smalltype,text=muted] at (11.03,5.08) {\TrainSize{} train · \TestSize{} test};
+    \draw[teal,-{Latex}] (4.45,4.34)--(5.68,4.34);
+    \draw[teal,-{Latex}] (9.50,4.34)--(10.64,4.34);
+    \node[copy,font=\displaytype{16},text=teal] at (1.27,6.73)
+      {CSV handoff · 10 AI rubrics + domain + length $\rightarrow$ human helpfulness};
+    \provenance{Sequential GPU inference · Domain-stratified R split · \href{https://research.google.com/colaboratory/faq.html}{Colab FAQ $\nearrow$}}
+  \end{keyframe}
+  \end{frame}
+}
+
+\newcommand{\DecisionModelsFrame}{%
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[heading] at (8,1.25) {From Jev to Clef};
+    \node[copy,font=\tier,text=muted] at (1.27,2.53) {System One decision models answer typed questions about an input.};
+    \draw[rulecolor] (1.27,3.25)--(5.97,3.25);
+    \fill[pale,rounded corners=8pt] (6.32,3.23) rectangle (14.74,6.92);
+    \node[copy,font=\smalltype] at (1.34,3.89) {\brand{typesafe}\quad TypeSafe AI};
+    \node[copy,font=\smalltype] at (6.65,3.89) {\brand{cloudflare}\quad Cloudflare};
+    \node[copy,font=\displaytype{24}] at (1.34,4.79) {Jev};
+    \node[copy,font=\displaytype{19}] at (6.65,4.79) {Clef-flash 9B · Clef 27B};
+    \node[copy,font=\smalltype,text=muted] at (1.34,5.66) {Introduced the decision interface};
+    \node[copy,font=\smalltype,text=muted] at (6.65,5.66) {Open-weight judges used in this study};
+    \node[copy,font=\tagtype,text=teal] at (1.34,6.39)
+      {\href{https://typesafe.ai/blog/introducing-system-one-models-and-jev}{TypeSafe announcement $\nearrow$}};
+    \node[copy,font=\tagtype,text=teal] at (6.65,6.39)
+      {\href{https://blog.cloudflare.com/clef-decision-models/}{Cloudflare announcement $\nearrow$}};
+    \node[anchor=east,inner sep=0] at (14.44,5.53)
+      {\includegraphics[width=2.28cm]{assets/brands/clef.png}};
+    \node[copy,font=\displaytype{16},text=teal] at (1.27,7.91)
+      {One response × 10 typed scoring questions $\rightarrow$ 10 rubric features};
+  \end{keyframe}
+  \end{frame}
+}
+
+\newcommand{\CodeFrame}[6]{%
+  {\darkstage
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[heading,text=chalk,font=\displaytype{27}] at (8,1.24) {#1};
+    \fill[stagepanel,rounded corners=8pt] (1.12,2.31) rectangle (10.50,7.70);
+    \node[copy,text=dim,font=\tagtype] at (1.44,2.96) {\brand{#2}\quad #3};
+    \node[anchor=north west,align=left,text=chalk,inner sep=0,font=\fontsize{12.3}{18}\selectfont\ttfamily]
+      at (1.44,3.54) {#4};
+    \node[copy,text=mint,font=\smalltype] at (10.88,3.42) {#5};
+    \node[copy,text=dim,font=\smalltype] at (10.88,5.64) {#6};
+  \end{keyframe}
+  \end{frame}}
+}
+
+\newcommand{\PythonScoresFrame}{%
+  \CodeFrame{Python extracts the scores}{python}{extract\_features.py · abridged}
+    {request = \{\\
+      \strut\hspace{.2cm}"state": \{"prompt": prompt, "response": response\},\\
+      \strut\hspace{.2cm}"questions": questions, "model": request\_model\_name,\\
+      \strut\}\\
+      \strut answers = systemone(model, processor, request)["answers"]\\
+      \strut\textcolor{mint}{scores = \{k: answers[k]["score"] for k in RUBRIC\_COLS\}}}
+    {9B first · 27B second\\bfloat16 on NVIDIA A100}
+    {Checkpoint every 25 rows\\\texttt{real\_clef\_reward.csv}}
+}
+
+\newcommand{\RAuditFrame}{%
+  \CodeFrame{R fits and audits the weights}{r}{R analysis · abridged}
+    {\strut dat <- load\_and\_split\_data(seed = 42)\\
+      \strut fit <- lm(dat\$form\_full, data = dat\$train\_df)\\
+      \strut car::vif(fit)\\
+      \strut svd(scale(dat\$X\_train))\$d\\
+      \strut\textcolor{mint}{run\_beta\_stability\_bootstrap(dat, R\_boot = 1000)}}
+    {Fit 10 rubric weights\\+ factor controls}
+    {Reserve human attributes\\for the audit\\[.3cm]Evaluate on held-out rows}
+}
+
+\newcommand{\ExactDependenceFrame}{%
+  \studyproof{Exact dependence makes weights non-unique}
+    {$Xv=0,\quad v\ne 0$}{A nonzero direction disappears in the design matrix.}
+    {$X(\beta+tv)=X\beta$}{Move along that direction. Predictions and RSS stay fixed.}
+    {$\mathbf{1}=D_1+D_2+D_3+D_4$}{Keep an intercept and omit one domain level.}
+}
+
+\newcommand{\SingularValuesFrame}{%
+  \studyproof{Small singular values amplify noise}
+    {$X=U\Sigma V^T$}{The singular value $s_k$ measures how much $X$ stretches direction $v_k$.}
+    {$v_k^T\hat\beta=(u_k^Ty)/s_k$}{The least-squares estimate divides the response projection by $s_k$.}
+    {$\operatorname{Var}(v_k^T\hat\beta\mid X)=\sigma^2/s_k^2$}
+    {Ten times smaller $s_k$ gives 100 times more variance under homoskedastic errors.}
+}
+
+\newcommand{\UniqueVariationFrame}{%
+  \studyproof{A coefficient needs its own variation}
+    {$z_j=x_j-\hat{x}_j$}{Regress $x_j$ on the other columns. Keep what they cannot explain.}
+    {$\lVert z_j\rVert^2=S_{xx,j}(1-R_j^2)$}{The auxiliary $R_j^2$ is the share of $x_j$ explained by the other predictors.}
+    {$\operatorname{Var}(\hat\beta_j\mid X)=\sigma^2\cdot\mathrm{VIF}_j/S_{xx,j}$}
+    {$\mathrm{VIF}_j=1/(1-R_j^2)$ · At $R_j^2=0.90$, the variance multiplier is 10.}
+}
+
+\newcommand{\SharedImpressionFrame}{%
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[heading,font=\displaytype{24}] at (8,1.25) {A shared impression can drive several scores};
+    \node[copy,text=teal,font=\displaytype{27}] at (1.27,2.87) {$x_j=\lambda_j h+e_j$};
+    \node[copy,font=\smalltype,text=muted] at (1.27,3.63) {A common impression $h$ can pull rubrics together.};
+    \node[copy,font=\displaytype{16}] at (1.27,4.68) {Same rows, two rating sources};
+    \node[copy,font=\smalltype,text=muted] at (1.27,5.34) {Compare overlap within each four-score design.};
+    \node[copy,font=\displaytype{16}] at (1.27,6.31) {Compare across sources};
+    \node[copy,font=\smalltype,text=muted] at (1.27,7.12) {Do matched attributes correlate more\\than off-diagonal pairs?};
+    \node[copy,text=teal,font=\displaytype{15}] at (9.07,2.68) {Human};
+    \node[copy,text=teal,font=\displaytype{15}] at (11.99,2.68) {Clef 9B};
+    \foreach \y/\human/\judge in {3.59/Correctness/Correctness,4.44/Coherence/Coherence,
+        5.29/Complexity/Depth*,6.14/Verbosity/Conciseness*} {
+      \fill[pale,rounded corners=1.5pt] (8.89,{\y-.33}) rectangle (14.66,{\y+.33});
+      \node[copy,font=\smalltype] at (9.07,\y) {\human};
+      \node[copy,font=\smalltype] at (11.99,\y) {\judge};
+    }
+    \provenance{Illustrative shared-factor model · *Approximate matches}
+  \end{keyframe}
+  \end{frame}
+}
+
+\newcommand{\remedybox}[5]{%
+  \fill[pale,rounded corners=7pt] (#1,#2) rectangle ({#1+6.72},{#2+2.36});
+  \node[copy,font=\displaytype{15}] at ({#1+.28},{#2+.46}) {#3};
+  \node[copy,text=teal,font=\displaytype{23}] at ({#1+.28},{#2+1.16}) {#4};
+  \node[copy,font=\smalltype,text=muted] at ({#1+.28},{#2+1.94}) {#5};
+}
+\newcommand{\RemedyTheoryFrame}{%
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[heading] at (8,1.25) {How each remedy changes the fit};
+    \remedybox{1.21}{2.53}{Ridge}{$\lambda\lVert\beta\rVert_2^2$}{Shrinks weak directions smoothly.}
+    \remedybox{8.07}{2.53}{Lasso}{$\lambda\lVert\beta\rVert_1$}{Can set redundant weights to zero.}
+    \remedybox{1.21}{5.03}{Elastic Net}{$L_1+L_2$}{Balances selection and shrinkage.}
+    \remedybox{8.07}{5.03}{PCR}{$\hat\beta=V_k\hat\alpha$}{Fits retained PCs, then maps weights back.}
+    \provenance{Compare held-out fit and coefficient stability · Same training folds}
+  \end{keyframe}
+  \end{frame}
+}

@@ -1,0 +1,19 @@
+# Heavy generated media & local runtime dependencies (rebuildable via film/render.mjs)
+film/node_modules/
+assets/videos/
+assets/posters/
+assets/slides/
+assets/reading/
+
+# Compiled Beamer PDF & LaTeX build artifacts (rebuildable via ./build_slides.sh)
+seminar_deck.pdf
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.fdb_latexmk
+*.fls
+*.synctex.gz

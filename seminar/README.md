@@ -1,0 +1,69 @@
+# Statistical Modeling Seminar — *When AI Judges Agree Too Much*
+
+Interactive 26-slide web presenter, XeLaTeX Beamer handout, and Three.js 1080p animation pipeline for **Diagnosing and Remedying Judge-Induced Multicollinearity (Halo Effect) in Linear Rubric Aggregation for GRPO/RLVR Reward Modeling**.
+
+## Quick Start
+
+```sh
+cd seminar
+./build_slides.sh        # Verify 26-slide parity & compile seminar_deck.pdf
+./present.sh             # Start local offline server (127.0.0.1:48765) & open Chrome
+```
+
+- **Arrow keys** advance/rewind builds · **Page Down / Page Up** jump slides · **Home / End** jump to first/last slide.
+- **Click poster or press Space** on a video slide to play inline · **Escape** returns to poster · **Narration** toggles English voiceover.
+- `seminar_deck.pdf` is the static Beamer handout; while `./present.sh` is running, every video poster opens the matching slide in Chrome.
+- Read the [26-slide English presenter notes](presenter_notes.md).
+
+## Architecture
+
+```text
+seminar/
+├── build_slides.sh       # Verifies web/deck parity & compiles seminar_deck.pdf in /tmp
+├── present.sh            # Launches web/serve.mjs on 127.0.0.1:48765 & opens Chrome
+├── deck/                 # XeLaTeX Beamer source (seminar_deck.tex, context_frames.tex)
+├── web/                  # 26-slide browser presenter (present.html, player.*, slides.js, slide-data.js, serve.mjs)
+├── film/                 # R data exporter (export_data.R) + Three.js/Playwright/FFmpeg renderer
+└── assets/
+    ├── brands/           # Checked-in partner/tool marks (Cloudflare, Clef, TypeSafeAI, NVIDIA, HF, GCP, Python, R)
+    ├── charts/           # Vector PDFs exported by film/export_data.R
+    ├── videos/           # (gitignored) 1920x1080 MP4 clips + 60 s 9:16 teaser
+    ├── posters/          # (gitignored) Poster PNG frames for Beamer & web player
+    └── reading/          # (gitignored) Local copy of ../r_analysis/final_report.pdf
+```
+
+## Video Clips (26-Slide Deck)
+
+| Clip | Slide | Duration | Source File (generated in `assets/videos/`) |
+|---|---:|---:|---|
+| One weight changes the ranking | 4 | 36 s | `02_grpo_reward_hacking_threejs.mp4` |
+| The loss valley flattens | 13 | 32 s | `01_multicollinearity_geometry_threejs.mp4` |
+| Judge scores move together | 18 | 44 s | `03_halo_vs_human_threejs.mp4` |
+| Three ways to stabilize weights | 21 | 50 s | `04_regularization_geometry_pcr_threejs.mp4` |
+| A larger judge, similar collinearity | 23 | 34 s | `05_scaling_paradox_9b_27b_threejs.mp4` |
+| 60 s portrait recap | 25 | 60 s | `teaser_reward_ranking_9x16.mp4` |
+
+## Full Reproduction (From Scratch)
+
+Heavy media (`assets/videos/`, `assets/posters/`, `film/node_modules/`, `seminar_deck.pdf`) are gitignored. To regenerate everything from `data/real_clef_reward.csv`:
+
+```sh
+# 1. Export verified R aggregates (results.json, results.tex, web/slide-data.js, charts)
+Rscript seminar/film/export_data.R
+
+# 2. Render 1080p Three.js clips + posters + English narration
+cd seminar
+npm --prefix film ci
+npm --prefix film run render       # Set SEMINAR_H264=h264_videotoolbox on macOS for faster export
+node film/narrate.mjs              # Optional: muxes local macOS Samantha voiceover
+
+# 3. Compile Beamer PDF & launch presenter
+./build_slides.sh                  # Add --previews to also rasterize assets/slides/slide-*.png
+./present.sh
+```
+
+**Requirements:** R (with `r_analysis/` packages), Node.js, Google Chrome, FFmpeg/ffprobe, XeLaTeX (`CMU Serif`, `Avenir Next`, `IBM Plex Mono` via `SEMINAR_PLEX_DIR` if outside `~/Library/Fonts`), and Poppler (`pdfinfo`, `pdftoppm`).
+
+## Design Reference
+
+Large visual anchors and the asymmetric recap were informed by Ricky Zhang’s [Apple Summary Slides](https://apple-summary-slides.rickyzhang.me/all). The slide review used [Unslop by Damir Sokolovsky](https://heydamir.design/unslop).

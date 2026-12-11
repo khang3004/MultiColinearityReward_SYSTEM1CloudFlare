@@ -1,0 +1,271 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage{fontspec,amsmath,graphicx,tikz}
+\usetikzlibrary{arrows.meta}
+\usefonttheme{professionalfonts}
+\defaultfontfeatures{Ligatures=TeX}
+\input{font-paths.tex}
+\setmainfont{cmunrm.otf}[
+  Path=\SeminarCMUPath,BoldFont=cmunbx.otf,ItalicFont=cmunti.otf,BoldItalicFont=cmunbi.otf]
+\setsansfont{Avenir Next}
+\setmonofont{IBMPlexMono-Regular.otf}[
+  Path=\SeminarPlexPath,BoldFont=IBMPlexMono-Bold.otf,ItalicFont=IBMPlexMono-Italic.otf,Scale=.84]
+\input{film/results.tex}
+
+\definecolor{paper}{HTML}{F8F7F2}
+\definecolor{ink}{HTML}{142321}
+\definecolor{muted}{HTML}{4C605B}
+\definecolor{rulecolor}{HTML}{C0CEC6}
+\definecolor{teal}{HTML}{006557}
+\definecolor{pale}{HTML}{E8EFE8}
+\definecolor{mist}{HTML}{DCEBE3}
+\definecolor{graphite}{HTML}{101820}
+\definecolor{stagepanel}{HTML}{172630}
+\definecolor{chalk}{HTML}{F4F6F0}
+\definecolor{dim}{HTML}{AFBFC3}
+\definecolor{mint}{HTML}{A1E3CB}
+\definecolor{gold}{HTML}{F1BC7D}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=paper}
+\setbeamercolor{normal text}{fg=ink}
+\hypersetup{hidelinks,pdftitle={When AI judges agree too much},
+  pdfauthor={HCMUS Statistical Modeling Seminar}}
+
+\newcommand{\darkstage}{\setbeamercolor{background canvas}{bg=graphite}}
+\newcommand{\displaytype}[1]{\fontsize{#1}{#1}\selectfont\bfseries}
+\newcommand{\tier}{\fontsize{16}{19}\selectfont}
+\newcommand{\smalltype}{\fontsize{11}{13}\selectfont}
+\newcommand{\tagtype}{\fontsize{9}{11}\selectfont\ttfamily}
+\newenvironment{keyframe}{%
+  \begin{tikzpicture}[remember picture,overlay]
+  \begin{scope}[shift={(current page.north west)},x=1cm,y=-1cm]
+  \tikzset{copy/.style={inner sep=0pt,align=left,anchor=west,text=ink},
+    heading/.style={inner sep=0pt,align=center,text=ink,font=\displaytype{29}},
+    support/.style={inner sep=0pt,align=center,text=muted,font=\smalltype},
+    source/.style={inner sep=0pt,anchor=west,text=muted,font=\tagtype},
+    lightcopy/.style={copy,text=chalk},
+    reveal/.style={copy,text=teal,font=\displaytype{77}}}
+}{\end{scope}\end{tikzpicture}}
+
+\newcommand{\provenance}[1]{\node[source] at (1.1,8.55) {#1};}
+
+
+% The video links open the matching slide in the local HTML presenter.
+% Top-left (1.90 cm, 1.52 cm), width 12.20 cm, native 16:9.
+\newcommand{\clipframe}[3]{%
+  {\darkstage
+    \begin{frame}[plain]
+      \begin{keyframe}
+        \node[heading,text=chalk,font=\displaytype{24}] at (8,.79) {#1};
+        \fill[stagepanel,rounded corners=4pt] (1.84,1.46) rectangle (14.16,8.44);
+        \node[anchor=north west,inner sep=0pt] at (1.90,1.52) {%
+          \href{\SeminarURL/present.html?play=1\#slide-\insertframenumber}{\includegraphics[width=12.20cm]{assets/posters/#2.png}}};
+        \node[copy,text=mint,font=\tagtype] at (1.90,8.65) {%
+          \href{\SeminarURL/present.html?play=1\#slide-\insertframenumber}{$\triangleright$\enspace Play clip · #3 s}};
+      \end{keyframe}
+    \end{frame}}
+}
+
+\input{context_frames.tex}
+
+\begin{document}
+
+% 1 — The two fitted coefficients are this deck's visual motif.
+{\darkstage
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[copy,text=mint,font=\tagtype] at (1.15,1.11) {HCMUS · Statistical Modeling Seminar};
+  \node[lightcopy,font=\fontsize{39}{43}\selectfont\bfseries] at (1.10,3.66)
+    {When AI\\judges agree\\too much};
+  \node[copy,text=dim,font=\tier] at (1.15,6.57)
+    {Multicollinearity in\\GRPO reward models};
+  \node[copy,text=dim,font=\smalltype] at (1.16,7.94)
+    {\SampleSize{} HelpSteer2 responses};
+  \begin{scope}[shift={(12.06,4.35)},scale=.88]
+    \draw[dim!55!graphite,-{Latex[length=1.65mm]}] (-2.45,0)--(2.75,0);
+    \draw[dim!55!graphite,-{Latex[length=1.65mm]}] (0,2.22)--(0,-2.29);
+    \foreach \r in {.51,.80,1.10,1.40,1.70,2.00,2.29,2.58} {
+      \draw[mint!55!graphite,line width=.61pt,rotate=-39] (0,0) ellipse ({\r} and {.19*\r});
+    }
+    \draw[gold,line width=.65pt] (-1.03,-.83)--(.91,.73);
+    \fill[mint] (-.84,-.68) circle (.10);
+    \fill[gold] (.83,.66) circle (.10);
+    \node[text=dim,font=\smalltype] at (2.65,.28) {$\beta_1$};
+    \node[text=dim,font=\smalltype] at (.28,-2.16) {$\beta_2$};
+  \end{scope}
+\end{keyframe}
+\end{frame}}
+
+\RankHookFrame
+\RewardSignalFrame
+\clipframe{One weight changes the ranking}
+  {02_grpo_reward_hacking_threejs}{36}
+\HelpSteerFrame
+\JudgePipelineFrame
+\DecisionModelsFrame
+\PythonScoresFrame
+\RAuditFrame
+
+% Start with the geometric intuition before revealing the loss surface.
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[heading] at (8,1.30) {Same fit. Different weights.};
+  \begin{scope}[shift={(2.1,6.70)}]
+    \draw[rulecolor,line width=.65pt] (0,0)--(6.3,0);
+    \draw[rulecolor,line width=.65pt] (0,.08)--(0,-3.5);
+    \draw[teal,line width=2.65pt,-{Latex[length=3.2mm]}] (0,0)--(5.9,0);
+    \draw[teal!52!muted,line width=2.65pt,-{Latex[length=3.2mm]}] (0,0)--(5.48,-2.18);
+    \draw[teal,line width=1.0pt] (2.05,0) arc[start angle=0,end angle=-21.7,radius=2.05];
+    \node[copy,font=\tier] at (6.05,-.03) {$x_1$};
+    \node[copy,font=\tier] at (5.61,-2.31) {$x_2$};
+    \node[copy,font=\tier,text=teal] at (2.42,-.42) {$\theta$};
+  \end{scope}
+  \node[copy,font=\displaytype{44},text=teal] at (9.14,4.58) {$r=\cos\theta$};
+  \node[copy,font=\tier,text=muted] at (9.20,5.81) {Centered columns\\Unit length};
+\end{keyframe}
+\end{frame}
+
+\ExactDependenceFrame
+\SingularValuesFrame
+\clipframe{The loss valley flattens}
+  {01_multicollinearity_geometry_threejs}{32}
+
+\UniqueVariationFrame
+
+% A single row of diagnostic instruments, with room between them.
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[heading] at (8,1.41) {Three checks for stability};
+  \draw[rulecolor] (5.59,3.15)--(5.59,6.32);
+  \draw[rulecolor] (10.36,3.15)--(10.36,6.32);
+  \node[font=\displaytype{27},text=teal] at (3.20,4.31) {Adj. GVIF};
+  \node[text=teal] at (7.99,4.31) {\scalebox{3.9}{$\kappa$}};
+  \node[font=\displaytype{24},text=teal] at (12.75,4.31) {Bootstrap};
+  \node[support] at (3.20,5.73) {Term overlap\\$\mathrm{GVIF}^{1/(2df)}$};
+  \node[support] at (7.99,5.73) {Weakest direction\\$s_{\max}/s_{\min}$};
+  \node[support] at (12.75,5.73) {Refit on resampled\\training rows};
+\end{keyframe}
+\end{frame}
+
+% Lead with the finding. Dummy coding and both tests are in the notes.
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[heading] at (8,1.30) {Task domain still matters};
+  \node[font=\displaytype{106},text=teal] at (8,4.49) {\DomainF};
+  \node[support,font=\tier] at (8,6.45) {Partial $F$ statistic for the domain block};
+  \node[support] at (8,7.15) {After controlling for rubric scores and response length};
+  \provenance{RQ1 · HelpSteer2 training split}
+\end{keyframe}
+\end{frame}
+
+\SharedImpressionFrame
+\clipframe{Judge scores move together}
+  {03_halo_vs_human_threejs}{44}
+
+% Same scale, starting at zero, for both sets of ratings.
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[heading] at (8,1.20) {More overlap in Clef scores};
+  \node[reveal] at (1.16,4.48) {\VifRatio{}×};
+  \node[copy,font=\displaytype{20}] at (1.27,6.16) {Max VIF};
+  \node[copy,font=\smalltype,text=muted] at (1.30,6.87) {Clef 9B vs. human ratings};
+  \draw[rulecolor] (8.30,2.76)--(8.30,6.35);
+  \node[copy,font=\tier] at (8.62,3.16) {Human ratings};
+  \node[copy,font=\tier] at (8.62,5.10) {Clef 9B};
+  \pgfmathsetmacro{\humanbar}{5.14*\MatchHumanVif/8}
+  \pgfmathsetmacro{\judgebar}{5.14*\MatchJudgeVif/8}
+  \fill[rulecolor,rounded corners=2pt] (8.63,3.64) rectangle ({8.63+\humanbar},3.91);
+  \fill[teal,rounded corners=2pt] (8.63,5.59) rectangle ({8.63+\judgebar},5.86);
+  \node[copy,font=\displaytype{17}] at ({8.84+\humanbar},3.79) {\MatchHumanVif};
+  \node[copy,font=\displaytype{17},text=teal] at ({8.84+\judgebar},5.73) {\MatchJudgeVif};
+  \provenance{RQ2 · Four matched attributes · Same responses}
+\end{keyframe}
+\end{frame}
+
+\RemedyTheoryFrame
+\clipframe{Three ways to stabilize weights}
+  {04_regularization_geometry_pcr_threejs}{50}
+
+% Compare the same rate across the models on one percent scale.
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[heading] at (8,1.15) {Lasso cuts sign reversals};
+  \draw[rulecolor] (4.02,2.59)--(4.02,6.62);
+  \foreach \model/\value/\y/\accent in {OLS/\OlsFlip/2.85/rulecolor,Ridge/\RidgeFlip/4.25/rulecolor,Lasso/\LassoFlip/5.65/teal} {
+    \node[copy,font=\displaytype{19}] at (1.69,{\y+.30}) {\model};
+    \pgfmathsetmacro{\endbar}{4.02+8.38*\value/40}
+    \fill[\accent,rounded corners=3pt] (4.02,\y) rectangle (\endbar,{\y+.57});
+    \node[copy,font=\displaytype{22}] at ({\endbar+.26},{\y+.30}) {\value\%};
+  }
+  \node[support,font=\tier] at (8,7.22) {Mean opposite-sign rate across 1,000 bootstrap resamples};
+  \provenance{RQ3 · Reference sign from each marginal correlation}
+\end{keyframe}
+\end{frame}
+
+\clipframe{A larger judge, similar collinearity}
+  {05_scaling_paradox_9b_27b_threejs}{34}
+
+% Keep interval width and conditioning visually distinct.
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[heading] at (8,1.16) {Narrower intervals at 27B};
+  \node[reveal,font=\displaytype{82}] at (1.10,4.44) {\IntervalDrop\%};
+  \node[copy,font=\displaytype{16}] at (1.25,6.19) {Narrower OLS CIs};
+  \draw[rulecolor] (7.79,2.72)--(7.79,6.80);
+  \node[copy,font=\smalltype,text=muted] at (8.27,2.96) {Mean interval width};
+  \node[copy,font=\displaytype{24}] at (8.27,3.70) {\SmallCI{} $\to$ \LargeCI};
+  \draw[rulecolor] (8.27,4.49)--(14.78,4.49);
+  \node[copy,font=\smalltype,text=muted] at (8.27,5.08) {Condition number};
+  \node[copy,font=\displaytype{24}] at (8.27,5.86) {\SmallKappa{} $\to$ \LargeKappa};
+  \node[copy,font=\tier,text=teal] at (8.27,6.70) {Mean $S_{xx}$: \SpreadRatio$\times$};
+  \provenance{RQ4 · Clef 9B → 27B · Same training rows}
+\end{keyframe}
+\end{frame}
+
+% The only tiled recap. Each surface holds one finding.
+{\darkstage
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[heading,text=chalk,font=\displaytype{27}] at (8,1.01) {Before you use the weights};
+  \fill[stagepanel,rounded corners=8pt] (1.11,2.04) rectangle (6.40,7.77);
+  \fill[stagepanel,rounded corners=8pt] (6.57,2.04) rectangle (14.89,4.47);
+  \fill[stagepanel,rounded corners=8pt] (6.57,4.64) rectangle (10.99,7.77);
+  \fill[stagepanel,rounded corners=8pt] (11.16,4.64) rectangle (14.89,7.77);
+  \node[copy,font=\displaytype{16},text=chalk] at (1.52,2.77) {Check the design};
+  \node[copy,font=\displaytype{37},text=mint] at (1.55,4.64) {$1=\sum D_j$};
+  \node[copy,font=\smalltype,text=dim] at (1.56,6.92) {Use one reference level};
+  \node[copy,font=\displaytype{32},text=mint] at (7.04,3.25) {\VifRatio{}×};
+  \node[copy,font=\displaytype{16},text=chalk] at (9.69,3.07) {Measure overlap};
+  \node[copy,font=\smalltype,text=dim] at (9.70,3.78) {Matched max VIF};
+  \node[copy,font=\displaytype{27},text=mint] at (7.02,5.72) {\LassoFlip\%};
+  \node[copy,font=\displaytype{16},text=chalk] at (7.03,6.57) {Check signs};
+  \node[copy,font=\smalltype,text=dim] at (7.03,7.16) {Lasso opposite signs};
+  \node[copy,font=\displaytype{27},text=mint] at (11.58,5.72) {−\IntervalDrop\%};
+  \node[copy,font=\displaytype{14},text=chalk] at (11.58,6.57) {Audit scale};
+  \node[copy,font=\smalltype,text=dim] at (11.58,7.16) {OLS interval width};
+  \node[copy,text=mint,font=\tagtype] at (1.13,8.49) {%
+    \href{\SeminarURL/present.html?play=1\#slide-\insertframenumber}{$\triangleright$\enspace Play 60 s recap}};
+\end{keyframe}
+\end{frame}}
+
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[heading] at (8,1.30) {Evidence and methods};
+  \node[copy,font=\displaytype{23}] at (1.22,3.17) {Full study};
+  \node[copy,text=teal,font=\smalltype] at (7.10,3.17)
+    {\href{\SeminarURL/assets/reading/statistical_modeling_report.pdf}{Quarto report $\nearrow$}};
+  \draw[rulecolor] (1.23,3.90)--(14.76,3.90);
+  \node[copy,font=\displaytype{22}] at (1.22,4.81) {Plots};
+  \node[copy,text=teal,font=\smalltype] at (7.10,4.81) {%
+    \href{\SeminarURL/assets/charts/seminar_cross_method.pdf}{Matched heatmap $\nearrow$}\quad
+    \href{\SeminarURL/assets/charts/seminar_bootstrap.pdf}{Bootstrap intervals $\nearrow$}};
+  \draw[rulecolor] (1.23,5.54)--(14.76,5.54);
+  \node[copy,font=\displaytype{19}] at (1.22,6.47) {Data \& models};
+  \node[copy,text=teal,font=\smalltype] at (7.10,6.47) {%
+    \href{https://huggingface.co/datasets/nvidia/HelpSteer2}{HelpSteer2 $\nearrow$}\quad
+    \href{https://huggingface.co/Cloudflare}{Cloudflare Clef $\nearrow$}};
+  \node[source] at (1.1,8.55) {Start the local presenter with \texttt{./present.sh} to use offline links};
+\end{keyframe}
+\end{frame}
+
+\end{document}
