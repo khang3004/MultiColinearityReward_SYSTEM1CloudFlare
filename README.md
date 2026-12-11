@@ -1,177 +1,154 @@
 <div align="center">
 
-# 🎯 Multicollinearity & Calibration Audit for LLM Reward Models
+# 🎯 Judge-Induced Multicollinearity (Halo Effect) in GRPO/RLVR Reward Modeling
 
-### *Do System One LLM Estimators Get Overconfident Under Collinear Rubrics?*
+### *Why Naive OLS Linear Rubric Aggregation Causes Reward Hacking — and How Ridge, Lasso & Pairs Bootstrap Fix It*
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![R 4.4+](https://img.shields.io/badge/R-4.4%2B-276DC3?logo=r&logoColor=white)](https://www.r-project.org/)
-[![Cloudflare System One](https://img.shields.io/badge/Cloudflare-Clef%20%26%20Clairic-F38020?logo=cloudflare&logoColor=white)](https://huggingface.co/Cloudflare)
-[![Dataset: HelpSteer2](https://img.shields.io/badge/Dataset-nvidia%2FHelpSteer2-76B900?logo=nvidia&logoColor=white)](https://huggingface.co/datasets/nvidia/HelpSteer2)
+[![Quarto](https://img.shields.io/badge/Quarto-HTML%20%2B%20PDF-75AADB?logo=quarto&logoColor=white)](https://quarto.org/)
+[![Cloudflare System One](https://img.shields.io/badge/Cloudflare-Clef%209B%20%26%2027B-F38020?logo=cloudflare&logoColor=white)](https://huggingface.co/Cloudflare)
+[![Dataset: HelpSteer2](https://img.shields.io/badge/Dataset-nvidia%2FHelpSteer2%20(N%3D2000)-76B900?logo=nvidia&logoColor=white)](https://huggingface.co/datasets/nvidia/HelpSteer2)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 <br/>
 
-<img src="assets/demo_calibration.gif" alt="80% Prediction Interval Calibration Showdown" width="95%"/>
+<img src="r_analysis/outputs/fig06_bootstrap_forest.png" alt="95% Pairs Bootstrap CIs for GRPO Rubric Weights" width="92%"/>
 
 <br/>
 
-**An open-source empirical benchmark & reproducible R/Python toolkit** stress-testing [`Cloudflare/clef-flash`](https://huggingface.co/Cloudflare/clef-flash) and [`Cloudflare/clairic-flash`](https://huggingface.co/Cloudflare/clairic-flash) against classical statistical remedies (**OLS, Ridge, Lasso, Elastic Net, Back-Projected PCR, and Bootstrap Prediction Intervals**) on **800 real human-rated LLM responses** from `nvidia/HelpSteer2`.
+**An open-source empirical benchmark & reproducible Python/R/Quarto toolkit** auditing **Judge-Induced Multicollinearity (Halo Effect)** in [`Cloudflare/clef-flash`](https://huggingface.co/Cloudflare/clef-flash) (9B) and [`Cloudflare/clef`](https://huggingface.co/Cloudflare/clef) (27B) on **2,000 real human-rated LLM responses** from `nvidia/HelpSteer2`.
 
-[Key Findings](#-key-findings-n--800-real-helpsteer2) • [Visual Gallery](#-visual-results-gallery) • [Architecture](#-architecture) • [30-Second Quickstart](#-30-second-quickstart) • [Full Report](r_analysis/final_report.pdf)
+[Key Findings](#-key-findings-n--2000-real-helpsteer2) • [Visual Gallery](#-visual-results-gallery) • [5-Model Benchmark](#-5-model-remedy-benchmark-shared-10-fold-cv-seed--42) • [30-Second Quickstart](#-30-second-quickstart) • [Full Quarto Report](r_analysis/final_report.pdf)
 
 </div>
 
 ---
 
-## 🔥 Key Findings (`N = 800` Real HelpSteer2)
+## 🔥 Key Findings (`N = 2,000` Real HelpSteer2)
 
-> **TL;DR:** On an **80% nominal prediction interval** target (`α = 0.20`), classical **Ridge & PCR Bootstrap** hit **80.2% empirical coverage** (`p = 1.000`), while **`Cloudflare/clairic-flash`** suffers from **severe overconfidence** (**30.9%–35.2% coverage**, `p < 1e-34`) — yet injecting 10 collinear rubric features unexpectedly **improves** Clairic's point RMSE from **`1.24 → 1.07`** and widens its intervals (`p = 9.59e-7`).
+> **Why Multicollinearity Breaks GRPO:** In Group Relative Policy Optimization, group-relative Advantage $A_i = (R_i - \mu_R)/(\sigma_R + \varepsilon)$ is invariant to positive affine scaling of $R$, but is **destroyed by sign flips and unstable weight ratios in $\hat{\beta}$** — causing direct **Reward Hacking** (e.g. penalizing clarity when $\hat{\beta}_{\text{clarity}} < 0$).
 
-| Method (Held-Out Test Set, `n = 160`) | Test RMSE ↓ | 80% Coverage (ECR) | Mean Width (MIW) | Winkler Score ↓ | Binomial `p`-value (`H₀: 80%`) | Calibrated? |
+### 1. Smoking Gun: Natural (Human) vs. Judge-Induced (Clef-9B) Halo Effect
+
+Comparing matched 4-attribute OLS models on the exact same `Train = 1,598` / `Test = 402` split proves that the LLM judge **amplifies collinearity far beyond natural human label correlation**:
+
+| Source (4 Matched Attributes) | Mean Pairwise `\|r\|` | Max Pairwise `\|r\|` | Max VIF | Condition Number $\kappa$ | OLS Sign Flips | Train $R^2$ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **OLS Analytical 80% PI** | 1.16 | **82.1%** | 3.03 | 4.03 | `0.556` | ✅ Pass |
-| **Ridge Bootstrap 80% PI** (`R=1000`) | 1.16 | **80.2%** | 3.04 | 3.92 | **`1.000`** | ✅ Pass |
-| **PCR Bootstrap 80% PI** (`R=1000`) | 1.16 | **80.2%** | 3.07 | 3.96 | **`1.000`** | ✅ Pass |
-| **Clairic-flash (Clean Context)** | 1.24 | 30.9% | 1.84 | 3.08 | `1.71e-41` | ❌ Overconfident |
-| **Clairic-flash (Collinear Context)** | **1.07** | 35.2% | 2.01 | **3.07** | `3.93e-35` | ❌ Overconfident |
+| **Human Baseline (`HelpSteer2`)** | `0.195` | `0.465` | **`1.34`** | `1.76` | **`0 / 4`** | `0.893` |
+| **Matched `Clef-flash` (9B)** | **`0.627`** *(3.2×)* | **`0.891`** | **`7.34`** *(5.5×)* | **`5.64`** | **`1 / 4`** | `0.245` |
 
-### What Else Happens Under Collinear LLM Rubrics?
-- **Severe Rubric Collinearity:** Pairwise correlations among `Clef-flash`'s 10 rubric dimensions (`X1_correctness` … `X10_tone`) reach **`max |r| = 0.934`**, with **7/10 predictors** exceeding $\text{GVIF}_{\text{adj}} \ge \sqrt{5}$ ($\max = 4.23$, Condition Number $\kappa = 13.59$).
-- **Classic OLS Paradox in the Wild:** Global OLS $F = 13.18$ ($p = 5.08 \times 10^{-29}$), yet **4 strongly positively correlated rubric predictors flip sign** in OLS due to variance inflation.
-- **Regularization Wins Cleanly:** **Ridge** achieves the highest Test $R^2$ (`0.281`), lowest AIC (`209`), and lowest Mallows' $C_p$ (`13.5`); **Lasso** shrinks 11 redundant features to exact zero ($df_{\text{eff}} = 5$), winning 10-Fold CV-RMSE (`1.18`) and BIC (`232` vs. OLS `283`).
+- Across all **10 Clef-9B rubrics** (`X1_correctness` … `X10_tone`), collinearity reaches $\text{Max GVIF}_{\text{adj}} = 4.01$ ($\text{VIF}_{\text{eq}} \approx 16.1$), $\kappa = 12.98$, and **3/10 rubrics flip sign in OLS**.
+- **Domain Shift Confirmed (RQ1):** Controlling for all 10 rubrics, `Task_Domain` remains highly significant via Partial F-test ($F = 10.45, p = 8.32 \times 10^{-7}$), while `Response_Length_Tier` is borderline ($F = 2.74, p = 0.065$).
+
+### 2. GRPO Weight Stability Under Non-Parametric Pairs Bootstrap (`R = 1,000`)
+
+| Estimator (10 Rubrics, `R = 1,000`) | Mean Boot SE ↓ | Mean 95% CI Width ↓ | Mean Sign-Flip Rate ↓ | Max Sign-Flip Rate ↓ |
+| :--- | :---: | :---: | :---: | :---: |
+| **OLS (Full)** | `0.173` | `0.691` | `36.4%` | `97.1%` |
+| **Ridge** ($\lambda_{\min}$) | `0.102` *(-41.0%)* | `0.406` *(-41.2%)* | `28.8%` | `90.8%` |
+| **Lasso** ($\lambda_{\min}$) | **`0.091`** *(-47.6%)* | **`0.326`** *(-52.8%)* | **`4.62%`** *(-87.3%)* | **`20.7%`** |
+
+- **Ridge** shrinks 95% CI width by up to **-57.6%** (`X2_relevance`: `0.898 → 0.381`; `X3_coherence`: `-52.3%`) while retaining all 10 rubrics.
+- **Lasso** prunes **5/10 redundant rubrics** (`X4_depth`, `X5_clarity`, `X7_completeness`, `X8_conciseness`, `X10_tone`) to exact zero, cutting mean Reward-Hacking Sign-Flip Rate from **`36.4%` → `4.62%`**.
 
 ---
 
 ## 📊 Visual Results Gallery
 
-### 1. Prediction Interval Calibration Audit (Caterpillar & Sharpness Trade-off)
-
-<table>
-  <tr>
-    <td width="52%" align="center">
-      <img src="r_analysis/outputs/fig06_caterpillar_pi.png" alt="Calibration Caterpillar Plot"/><br/>
-      <sub><b>80% PI Caterpillar Plot:</b> Green bars cover ground-truth human helpfulness; red bars miss.</sub>
-    </td>
-    <td width="48%" align="center">
-      <img src="r_analysis/outputs/fig07_ecr_vs_miw.png" alt="ECR vs MIW Trade-off"/><br/>
-      <sub><b>Calibration vs. Sharpness:</b> Classical Bootstrap nails 80% target; Clairic clusters at 31–35%.</sub>
-    </td>
-  </tr>
-</table>
-
-### 2. Rubric Multicollinearity & 5-Model Coefficient Stabilization
+### 1. Judge-Induced Halo Effect & 4×4 Discriminant Validity
 
 <table>
   <tr>
     <td width="48%" align="center">
-      <img src="r_analysis/outputs/fig01_corr_heatmap.png" alt="Correlation Heatmap"/><br/>
-      <sub><b>Pairwise Correlations (X1..X10):</b> Natural collinearity up to <code>|r| = 0.934</code>.</sub>
+      <img src="r_analysis/outputs/fig01_corr_heatmap.png" alt="10x10 Clef-9B Correlation Heatmap"/><br/>
+      <sub><b>10×10 Rubric Correlations:</b> Strong judge-induced collinearity across <code>X1..X10</code>.</sub>
     </td>
     <td width="52%" align="center">
-      <img src="r_analysis/outputs/fig05_coef_comparison.png" alt="5-Model Coefficient Comparison"/><br/>
-      <sub><b>OLS vs. Ridge, Lasso, Elastic Net & Back-Projected PCR:</b> Eliminating OLS sign-flips.</sub>
+      <img src="r_analysis/outputs/fig02_discriminant_validity.png" alt="4x4 Discriminant Validity Matrix"/><br/>
+      <sub><b>4×4 Discriminant Validity:</b> Human attributes vs. matched Clef-9B rubrics (diagonal gap <code>+0.104</code>).</sub>
     </td>
   </tr>
 </table>
 
 <details>
-<summary><b>🔎 Click to expand: Ridge Shrinkage Path, Lasso Path & PCR Scree Plot</b></summary>
+<summary><b>🔎 Click to expand: Ridge Shrinkage Path, Lasso Sparsity Path & PCR Scree Plot</b></summary>
 <br/>
 <table>
   <tr>
-    <td width="33%" align="center"><img src="r_analysis/outputs/fig02_ridge_path.png" alt="Ridge Path"/><br/><sub>Ridge L2 Path & 10-Fold CV</sub></td>
-    <td width="33%" align="center"><img src="r_analysis/outputs/fig03_lasso_path.png" alt="Lasso Path"/><br/><sub>Lasso L1 Sparsity Path</sub></td>
-    <td width="33%" align="center"><img src="r_analysis/outputs/fig04_pcr_scree.png" alt="PCR Scree"/><br/><sub>PCR CV-RMSEP & Variance Explained</sub></td>
+    <td width="33%" align="center"><img src="r_analysis/outputs/fig03_ridge_path.png" alt="Ridge Path"/><br/><sub>Ridge L2 Shrinkage Path & 10-Fold CV</sub></td>
+    <td width="33%" align="center"><img src="r_analysis/outputs/fig04_lasso_path.png" alt="Lasso Path"/><br/><sub>Lasso L1 Pruning Path (5 Rubrics Zeroed)</sub></td>
+    <td width="33%" align="center"><img src="r_analysis/outputs/fig05_pcr_scree.png" alt="PCR Scree"/><br/><sub>PCR CV-RMSEP (Unsupervised l* = 13/15)</sub></td>
   </tr>
 </table>
 </details>
 
 ---
 
-## 🏗 Architecture
+## 🏆 5-Model Remedy Benchmark (Shared 10-Fold CV, `seed = 42`)
 
-A strict **two-stage language boundary** keeps GPU inference isolated from statistical modeling:
-
-<p align="center">
-  <img src="assets/architecture.svg" alt="Two-Stage Python/R Multicollinearity & Calibration Architecture" width="100%"/>
-</p>
-
-### 5-Model Remedy Benchmark (Shared 10-Fold CV, `seed = 42`)
-
-| Model | $df_{\text{eff}}$ | Train RMSE | 10-Fold CV RMSE | Test RMSE | Test $R^2$ | AIC | BIC | Mallows' $C_p$ |
+| Model (`Train = 1,598`, `Test = 402`) | $df_{\text{eff}}$ | Train RMSE | 10-Fold CV RMSE | Test RMSE | Test $R^2$ ↑ | AIC ↓ | BIC ↓ | Mallows' $C_p$ ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **OLS (Full)** | 16.0 | 1.15 | 1.19 | 1.16 | 0.275 | 211 | 283 | 16.0 |
-| **Ridge** ($\lambda = 0.0589$) | 12.8 | 1.15 | 1.19 | **1.16** | **0.281** | **209** | 266 | **13.5** |
-| **Lasso** ($\lambda = 0.0478$) | **5.0** | 1.17 | **1.18** | 1.17 | 0.268 | **209** | **232** | 13.7 |
-| **Elastic Net** ($\alpha = 0.5$) | 6.3 | 1.17 | 1.19 | 1.17 | 0.267 | 213 | 241 | 17.0 |
-| **PCR** ($l = 15$, back-projected) | 16.0 | 1.15 | 1.19 | 1.16 | 0.275 | 211 | 283 | 16.0 |
+| **OLS (Full)** | 16.0 | 1.11 | 1.12 | 1.21 | 0.210 | 367 | 453 | 16.0 |
+| **Ridge** ($\lambda_{\min}$) | 12.2 | 1.11 | 1.12 | 1.21 | 0.213 | **363** | 428 | **12.0** |
+| **Lasso** ($\lambda_{\min}$) | 11.0 | 1.11 | 1.12 | 1.21 | **0.217** | 368 | 427 | 17.7 |
+| **Elastic Net** ($\alpha = 0.5$) | **10.3** | 1.11 | 1.12 | 1.21 | 0.216 | 367 | **423** | 16.7 |
+| **PCR** ($l^* = 13$, back-projected) | 14.0 | 1.11 | 1.12 | 1.21 | 0.212 | **363** | 438 | 12.3 |
 
 ---
 
 ## ⚡ 30-Second Quickstart
 
-The full **800-row real dataset** (`data/ai_eval_multicollinearity.csv`) is already included — you can reproduce every model, test, figure, and report locally **without a GPU**:
+The full **2,000-row real dataset** (`data/real_clef_reward.csv`, zero NaNs) is included — reproduce every model, bootstrap test, figure, and Quarto HTML/PDF report locally **without a GPU**:
 
 ```bash
 # 1. Clone the repository
 git clone https://github.com/khang3004/MultiColinearityReward_SYSTEM1CloudFlare.git
 cd MultiColinearityReward_SYSTEM1CloudFlare
 
-# 2. Install required R packages (one-time)
+# 2. Install CRAN packages (one-time)
 Rscript r_analysis/install_packages.R
 
-# 3. Run all 3 statistical modules + knit HTML & PDF reports
-Rscript r_analysis/01_dummy_and_diagnostics.R
-Rscript r_analysis/02_models_and_pcr.R
-Rscript r_analysis/03_interval_calibration.R
-Rscript -e 'pandoc::pandoc_activate(); rmarkdown::render("r_analysis/final_report.Rmd", output_format = "all")'
+# 3. Run all 4 Research Question modules
+Rscript r_analysis/01_dummy_and_diagnostics.R data/real_clef_reward.csv
+Rscript r_analysis/02_models_and_pcr.R data/real_clef_reward.csv
+Rscript r_analysis/03_beta_stability_bootstrap.R data/real_clef_reward.csv
+Rscript r_analysis/04_scaling_halo_effect.R data/real_clef_reward.csv
+
+# 4. Render publication-grade Quarto report (HTML + XeLaTeX PDF)
+quarto render r_analysis/final_report.qmd --to html,pdf
 ```
 
-### Re-Running GPU Extraction on Google Colab (L4 / A100 / G4 Blackwell)
-
-`python_preprocess/extract_features.py` includes:
-- Sequential GPU loading (`Clef-flash` → free VRAM → `Clairic-flash`) with 25-row `.jsonl` checkpoints (`--resume`).
-- Universal cuBLAS BF16 matmul patch for **L4 (`sm_89`)**, **A100 (`sm_80`)**, and **G4 Blackwell (`sm_120`)**.
-- Thin 5-cell [colab_runner.ipynb](python_preprocess/colab_runner.ipynb) with live log streaming + automatic `google.colab.runtime.unassign()` to save Colab Compute Units (CCU).
-
+### Optional: Re-Run GPU Extraction on Google Colab (9B + 27B)
 ```bash
-cp .env.example .env   # add your HF_TOKEN (optional, avoids HF rate limits)
-# Open python_preprocess/colab_runner.ipynb in Colab or IDE -> select GPU -> Run All
+# Push preprocessing script to Google Drive, then Run All in python_preprocess/colab_runner.ipynb
+./python_preprocess/sync_drive.sh push
+# Pull finished CSV back locally
+./python_preprocess/sync_drive.sh pull
 ```
 
 ---
 
-## 📂 Repository Structure
+## 📁 Repository Structure
 
 ```text
-├── assets/
-│   └── demo_calibration.gif              # Animated 80% calibration benchmark
-├── data/
-│   ├── ai_eval_multicollinearity.csv     # Real 800-row extracted dataset (0 NaNs)
-│   ├── clef_stage1_n800_s42.jsonl        # Stage 1 Clef-flash checkpoint
-│   └── clairic_stage2_n800_s42.jsonl     # Stage 2 Clairic-flash checkpoint
 ├── python_preprocess/
-│   ├── extract_features.py               # Sequential Clef + Clairic GPU extractor
-│   ├── colab_runner.ipynb                # Thin Drive-synced Colab runner (auto-kill CCU)
-│   ├── sync_drive.sh                     # 1-command gdrive push/pull helper
-│   └── generate_mock_csv.py              # Synthetic dataset generator for offline unit tests
-├── r_analysis/
-│   ├── install_packages.R                # 1-command CRAN package installer
-│   ├── 00_data_prep.R                    # Factor reference levels & 80/20 stratified split
-│   ├── 01_dummy_and_diagnostics.R        # Dummy trap, Partial F, Type I/III SS, GVIF, Kappa
-│   ├── 02_models_and_pcr.R               # OLS, Ridge, Lasso, Elastic Net, Back-Projected PCR
-│   ├── 03_interval_calibration.R         # Analytical & Bootstrap 80% PI, Winkler, McNemar
-│   ├── final_report.Rmd                  # Full reproducible report (HTML + XeLaTeX PDF)
-│   └── outputs/fig01..fig07.png          # Publication-ready figures
-├── .env.example
-├── CONTRIBUTING.md
-└── LICENSE
+│   ├── extract_features.py           # Sequential Clef 9B + optional 27B extractor (25-row JSONL ckpt)
+│   ├── colab_runner.ipynb            # Thin 5-cell Drive-synced Colab runner + auto-kill CCU
+│   ├── sync_drive.sh                 # 1-command gdrive CLI push/pull helper
+│   └── generate_mock_csv.py          # Offline mock schema generator (is_mock=True)
+├── data/
+│   ├── real_clef_reward.csv          # Real 2,000 x 19 HelpSteer2 + Clef-9B dataset (0 NaNs)
+│   └── clef_stage1_n800_s42.jsonl    # Archived 800-row Stage 1 backup
+└── r_analysis/
+    ├── 00_data_prep.R                # Anti-leakage guard, factor encoding, 80/20 split, mock guard
+    ├── 01_dummy_and_diagnostics.R    # RQ1 (Dummy Trap, Partial F, Centering) + RQ2A/2B (Halo Audit)
+    ├── 02_models_and_pcr.R           # RQ3A: 5-Model CV Benchmark, Back-Projected PCR, PC1-PC3 Loadings
+    ├── 03_beta_stability_bootstrap.R # RQ3B: Pairs Bootstrap (R=1000) SE, CI Width & Sign-Flip Rate
+    ├── 04_scaling_halo_effect.R      # RQ4: Clef 9B vs. 27B Scaling Halo Audit (auto-enabled)
+    └── final_report.qmd              # Quarto report -> final_report.html & final_report.pdf
 ```
 
----
+## 📄 License
 
-## 🤝 Contributing & License
-
-Contributions (new reward models, Conformal Prediction wrappers, additional calibration benchmarks) are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-Released under the [MIT License](LICENSE). If you find this benchmark useful, consider giving the repo a ⭐!
+Released under the [MIT License](LICENSE).
