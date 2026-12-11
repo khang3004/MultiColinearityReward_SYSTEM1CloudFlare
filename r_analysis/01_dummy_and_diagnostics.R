@@ -1,8 +1,11 @@
 # ==============================================================================
 # 01_dummy_and_diagnostics.R
-# Pure diagnostics module (accepts in-memory `dat` bundle from 00_data_prep.R):
-# Dummy Variable Trap, Proper J-1 Encoding, Partial F-Tests, Type I vs III SS,
-# Interaction Mean-Centering, GVIF, Condition Number, and Paradox Check.
+# Pure diagnostics module (RQ1, RQ2A, RQ2B):
+#   - RQ1  : Dummy Variable Trap, J-1 OLS, Partial F-Tests (Domain Shift &
+#            Length Bias), Type I vs III SS, Interaction Mean-Centering.
+#   - RQ2A : 10x10 Correlation Heatmap, GVIF, SVD Condition Number, Sign Flips.
+#   - RQ2B : Natural (Human) vs. Judge-Induced (Clef) Multicollinearity &
+#            4x4 Cross-Correlation Matrix (Discriminant Validity).
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -16,7 +19,7 @@ if (!exists("load_and_split_data", mode = "function")) {
   source(if (file.exists("r_analysis/00_data_prep.R")) "r_analysis/00_data_prep.R" else "00_data_prep.R")
 }
 
-save_corr_heatmap <- function(cor_mat, out_path) {
+save_corr_heatmap <- function(cor_mat, out_path, title = "Pairwise Pearson Correlations Among Clef-9B Rubrics (X1..X10)") {
   png(out_path, width = 1800, height = 1600, res = 220)
   corrplot::corrplot(
     cor_mat,
@@ -28,19 +31,99 @@ save_corr_heatmap <- function(cor_mat, out_path) {
     tl.col = "black",
     tl.srt = 45,
     col = colorRampPalette(c("#2166AC", "#F7F7F7", "#B2182B"))(200),
-    title = "Pairwise Pearson Correlations Among Rubric Predictors (X1..X10)",
+    title = title,
     mar = c(0, 0, 2, 0)
   )
   dev.off()
+}
+
+compute_collinearity_profile <- function(train_df, test_df, vars, label) {
+  form_sub <- as.formula(paste("Y_true ~", paste(vars, collapse = " + ")))
+  mod <- lm(form_sub, data = train_df)
+
+  cor_m <- cor(train_df[, vars])
+  off_diag <- abs(cor_m[upper.tri(cor_m)])
+
+  vifs <- car::vif(mod)
+  X_mat <- scale(as.matrix(train_df[, vars]))
+  sv <- svd(X_mat)$d
+  eig <- (sv^2) / (nrow(X_mat) - 1)
+  kappa_val <- sqrt(max(eig) / min(eig))
+
+  r_y <- sapply(vars, function(v) cor(train_df[[v]], train_df$Y_true))
+  betas <- coef(mod)[vars]
+  sign_flips <- sum(sign(r_y) != sign(betas))
+
+  pred_train <- predict(mod, newdata = train_df)
+  pred_test  <- predict(mod, newdata = test_df)
+  r2_train <- 1 - sum((train_df$Y_true - pred_train)^2) / sum((train_df$Y_true - mean(train_df$Y_true))^2)
+  r2_test  <- 1 - sum((test_df$Y_true - pred_test)^2) / sum((test_df$Y_true - mean(test_df$Y_true))^2)
+
+  list(
+    model = mod,
+    summary_row = tibble(
+      Source = label,
+      Mean_Abs_r = mean(off_diag),
+      Max_Abs_r = max(off_diag),
+      Max_VIF = max(vifs),
+      Condition_Number = kappa_val,
+      Sign_Flips = sign_flips,
+      Train_R2 = r2_train,
+      Test_R2 = r2_test
+    ),
+    detail_tbl = tibble(
+      Predictor = vars,
+      Marginal_r_Y = as.numeric(r_y),
+      OLS_Beta = as.numeric(betas),
+      VIF = as.numeric(vifs[vars]),
+      Sign_Flip = sign(r_y) != sign(betas)
+    )
+  )
+}
+
+plot_discriminant_matrix <- function(cross_cor_mat) {
+  df_long <- as.data.frame(as.table(cross_cor_mat)) %>%
+    rename(Human_Attr = Var1, Clef_Rubric = Var2, r = Freq) %>%
+    mutate(
+      Human_Attr = factor(Human_Attr, levels = rev(rownames(cross_cor_mat))),
+      Clef_Rubric = factor(Clef_Rubric, levels = colnames(cross_cor_mat)),
+      Is_Diag = as.integer(match(as.character(Human_Attr), rownames(cross_cor_mat))) ==
+                as.integer(match(as.character(Clef_Rubric), colnames(cross_cor_mat)))
+    )
+
+  ggplot(df_long, aes(x = Clef_Rubric, y = Human_Attr, fill = r)) +
+    geom_tile(color = "white", linewidth = 0.8) +
+    geom_tile(
+      data = df_long %>% filter(Is_Diag),
+      color = "#111827", linewidth = 1.2, fill = NA
+    ) +
+    geom_text(aes(label = sprintf("%.2f", r)), size = 4.2, fontface = "bold") +
+    scale_fill_gradient2(
+      low = "#2166AC", mid = "#F7F7F7", high = "#B2182B",
+      midpoint = 0, limits = c(-1, 1), name = "Pearson r"
+    ) +
+    labs(
+      title = "4x4 Discriminant Validity Matrix: Human Attributes vs. Matched Clef-9B Rubrics",
+      subtitle = "Diagonal boxes mark intended construct pairs (note: complexity & verbosity are bell-shaped style traits)",
+      x = "Clef-9B Rubric Score",
+      y = "HelpSteer2 Human Attribute"
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(
+      axis.text.x = element_text(angle = 20, hjust = 1),
+      panel.grid = element_blank(),
+      plot.title = element_text(face = "bold")
+    )
 }
 
 run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir()) {
   train_df <- dat$train_df
   test_df  <- dat$test_df
   rubric_vars <- dat$rubric_vars
+  human_vars <- dat$human_vars
   form_full <- dat$form_full
 
-  # 1. Dummy Variable Trap (Intercept + ALL J domain dummies, derived dynamically)
+  # --- RQ1: Dummy Variable Trap & Bias Audit (Domain Shift + Length Bias) ---
   domain_levels <- levels(train_df$Task_Domain)
   dummy_mat <- sapply(domain_levels, function(lvl) as.integer(train_df$Task_Domain == lvl))
   colnames(dummy_mat) <- paste0("D_", domain_levels)
@@ -52,12 +135,10 @@ run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir(
   ncol_trap <- ncol(X_trap)
   mod_trap <- lm(Y_true ~ ., data = train_trap)
 
-  # 2. Proper (J-1) Encoding Full OLS Model
   mod_full <- lm(form_full, data = train_df)
   tidy_full <- broom::tidy(mod_full, conf.int = TRUE)
   glance_full <- broom::glance(mod_full)
 
-  # 3. Joint Block Significance: Partial F-Tests & Type I vs Type III SS
   partial_f_domain <- anova(update(mod_full, . ~ . - Task_Domain), mod_full)
   partial_f_length <- anova(update(mod_full, . ~ . - Response_Length_Tier), mod_full)
 
@@ -70,7 +151,7 @@ run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir(
   ))
   anova_type1_reordered <- anova(lm(form_domain_first, data = train_df))
 
-  # 4. Interaction Term (X4_depth * Task_Domain) & Mean-Centering Fix
+  # Interaction X4_depth * Task_Domain & Mean-Centering Fix
   mod_inter_raw <- lm(update(form_full, . ~ . + X4_depth:Task_Domain), data = train_df)
   gvif_inter_raw <- as.data.frame(suppressMessages(car::vif(mod_inter_raw))) %>%
     rownames_to_column("Term") %>%
@@ -90,7 +171,7 @@ run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir(
 
   partial_f_inter <- anova(mod_full, mod_inter_raw)
 
-  # 5. Multicollinearity Diagnostics: Correlation, GVIF, SVD Kappa, Paradox
+  # --- RQ2A: Collinearity Diagnostics & Classic Paradox ---
   cor_mat <- cor(train_df[, rubric_vars])
   gvif_full <- as.data.frame(car::vif(mod_full)) %>%
     rownames_to_column("Predictor") %>%
@@ -118,22 +199,43 @@ run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir(
     Condition_Index = cond_indices
   )
 
-  bivar_r <- map_dbl(rubric_vars, ~ cor(train_df[[.x]], train_df$Y_true))
-  paradox_tbl <- tidy_full %>%
+  marg_cor <- sapply(rubric_vars, function(v) cor(train_df[[v]], train_df$Y_true))
+  paradox_table <- tidy_full %>%
     filter(term %in% rubric_vars) %>%
     mutate(
-      Bivariate_r_with_Y = bivar_r[match(term, rubric_vars)],
-      Sign_Flip = (Bivariate_r_with_Y > 0.2 & estimate < 0) |
-        (Bivariate_r_with_Y < -0.2 & estimate > 0),
-      Paradox_Insignificant = (p.value > 0.05) & (abs(Bivariate_r_with_Y) > 0.4)
+      Marginal_r_with_Y = marg_cor[term],
+      Sign_Flip = sign(estimate) != sign(Marginal_r_with_Y),
+      Insignificant_t = p.value > 0.05
     ) %>%
-    select(term, Bivariate_r_with_Y, estimate, std.error, statistic, p.value,
-           Sign_Flip, Paradox_Insignificant)
+    select(term, Marginal_r_with_Y, estimate, std.error, statistic, p.value, Sign_Flip, Insignificant_t)
 
-  results <- list(
-    train_n = nrow(train_df),
-    test_n = nrow(test_df),
-    trap = list(ncol = ncol_trap, rank = rank_trap, det_XtX = det_trap, coefs = coef(mod_trap)),
+  # --- RQ2B: Natural (Human) vs. Judge-Induced (Clef) Halo & Discriminant Validity ---
+  matched_clef_vars <- c("X1_correctness", "X3_coherence", "X4_depth", "X8_conciseness")
+  human_profile <- compute_collinearity_profile(train_df, test_df, human_vars, "Human Baseline (HelpSteer2)")
+  clef_matched_profile <- compute_collinearity_profile(train_df, test_df, matched_clef_vars, "Matched Clef-9B (4 Rubrics)")
+
+  halo_comparison_tbl <- bind_rows(
+    human_profile$summary_row,
+    clef_matched_profile$summary_row
+  )
+
+  cross_cor_mat <- cor(train_df[, human_vars], train_df[, matched_clef_vars])
+  diag_vals <- abs(diag(cross_cor_mat))
+  off_diag_vals <- abs(cross_cor_mat[row(cross_cor_mat) != col(cross_cor_mat)])
+  discriminant_summary <- tibble(
+    Mean_Abs_Diagonal_r = mean(diag_vals),
+    Mean_Abs_OffDiag_r = mean(off_diag_vals),
+    Diagonal_Dominance_Gap = mean(diag_vals) - mean(off_diag_vals)
+  )
+  p_discriminant <- plot_discriminant_matrix(cross_cor_mat)
+
+  if (save_outputs) {
+    save_corr_heatmap(cor_mat, file.path(out_dir, "fig01_corr_heatmap.png"))
+    ggsave(file.path(out_dir, "fig02_discriminant_validity.png"), p_discriminant, width = 8.2, height = 6.0, dpi = 220)
+  }
+
+  list(
+    trap = list(det = det_trap, rank = rank_trap, ncol = ncol_trap, coef = coef(mod_trap)),
     mod_full = mod_full,
     tidy_full = tidy_full,
     glance_full = glance_full,
@@ -150,24 +252,36 @@ run_diagnostics <- function(dat, save_outputs = FALSE, out_dir = get_output_dir(
     gvif_full = gvif_full,
     svd_table = svd_table,
     kappa = kappa_val,
-    paradox_tbl = paradox_tbl
+    paradox_table = paradox_table,
+    halo_comparison_tbl = halo_comparison_tbl,
+    human_detail = human_profile$detail_tbl,
+    clef_matched_detail = clef_matched_profile$detail_tbl,
+    cross_cor_mat = cross_cor_mat,
+    discriminant_summary = discriminant_summary,
+    p_discriminant = p_discriminant
   )
-
-  if (save_outputs) {
-    save_corr_heatmap(cor_mat, file.path(out_dir, "fig01_corr_heatmap.png"))
-    saveRDS(results, file.path(out_dir, "01_diagnostics_results.rds"))
-  }
-
-  results
 }
 
-# Thin CLI adapter when invoked standalone
+# Thin CLI adapter
 if (sys.nframe() == 0) {
-  dat <- load_and_split_data()
+  args <- commandArgs(trailingOnly = TRUE)
+  csv_path <- if (length(args) >= 1) args[1] else "data/real_clef_reward.csv"
+  dat <- load_and_split_data(csv_path)
   res <- run_diagnostics(dat, save_outputs = TRUE)
-  cat(sprintf(
-    "[01_diagnostics] N=%d (Train=%d, Test=%d) | R2=%.4f | F=%.2f (p=%.2e) | kappa=%.2f | det(trap)=%.2e\n",
-    nrow(dat$full_df), res$train_n, res$test_n, res$glance_full$r.squared,
-    res$glance_full$statistic, res$glance_full$p.value, res$kappa, res$trap$det_XtX
-  ))
+
+  cat("========================================================================\n")
+  cat("01_dummy_and_diagnostics.R — RQ1 & RQ2 Summary\n")
+  cat("========================================================================\n")
+  cat(sprintf("Train n = %d | Test n = %d | Trap rank = %d/%d (det = %.3e)\n",
+              nrow(dat$train_df), nrow(dat$test_df), res$trap$rank, res$trap$ncol, res$trap$det))
+  cat(sprintf("RQ1 Partial F (Task_Domain)         : F = %.3f, p = %.4g\n",
+              res$partial_f_domain$F[2], res$partial_f_domain$`Pr(>F)`[2]))
+  cat(sprintf("RQ1 Partial F (Response_Length_Tier): F = %.3f, p = %.4g\n",
+              res$partial_f_length$F[2], res$partial_f_length$`Pr(>F)`[2]))
+  cat(sprintf("RQ2A Max GVIF_adj = %.3f | Kappa = %.2f | Sign flips = %d/10\n",
+              max(res$gvif_full$GVIF_adj), res$kappa, sum(res$paradox_table$Sign_Flip)))
+  cat("\nRQ2B Natural (Human) vs. Judge-Induced (Clef-9B) Halo Comparison:\n")
+  print(res$halo_comparison_tbl)
+  cat("\nRQ2B 4x4 Discriminant Validity Summary:\n")
+  print(res$discriminant_summary)
 }

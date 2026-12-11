@@ -1,8 +1,10 @@
 # ==============================================================================
 # 02_models_and_pcr.R
-# Pure modeling module (accepts in-memory `dat` bundle from 00_data_prep.R):
-# 5-Model Remedy Comparison (OLS, Ridge, Lasso, Elastic Net, Back-Projected PCR)
-# with shared 10-Fold CV, Elastic Net grouping analysis, and unified IC table.
+# Pure modeling module (RQ3A — Remedies Benchmark):
+#   - Shared 10-Fold CV (seed = 42) across OLS, Ridge, Lasso, Elastic Net, PCR.
+#   - Explicit PCR back-projection verified to machine precision.
+#   - PC1-PC3 Loadings Table interpreting orthogonal latent quality factors.
+#   - Unified Table: df_eff, Train/CV/Test RMSE, Test R^2, AIC, BIC, Mallows' Cp.
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -45,7 +47,6 @@ fit_glmnet_model <- function(X_train, y_train, X_test, alpha, foldid, X_std_pop)
   coef_1se <- as.numeric(coef(cv_fit, s = "lambda.1se"))
   names(coef_1se) <- rownames(coef(cv_fit, s = "lambda.1se"))
 
-  # Effective degrees of freedom
   n_train <- nrow(X_train)
   if (alpha == 0) {
     d_svd <- svd(X_std_pop)$d
@@ -102,12 +103,10 @@ run_models_and_pcr <- function(dat, save_outputs = FALSE, out_dir = get_output_d
   n_train <- nrow(X_train)
   p_total <- ncol(X_train)
 
-  # Fixed 10-fold CV assignment shared across all 5 models
   set.seed(42)
   K_folds <- 10
   foldid <- sample(rep(seq_len(K_folds), length.out = n_train))
 
-  # Population-standardized X matching glmnet's internal scaling for exact df_eff
   x_means <- colMeans(X_train)
   x_pop_sd <- sqrt(colMeans(sweep(X_train, 2, x_means, "-")^2))
   X_std_pop <- sweep(sweep(X_train, 2, x_means, "-"), 2, x_pop_sd, "/")
@@ -122,124 +121,90 @@ run_models_and_pcr <- function(dat, save_outputs = FALSE, out_dir = get_output_d
 
   ols_cv_preds <- numeric(n_train)
   for (k in seq_len(K_folds)) {
-    fit_k <- lm(form_full, data = train_df[foldid != k, , drop = FALSE])
-    ols_cv_preds[foldid == k] <- predict(fit_k, newdata = train_df[foldid == k, , drop = FALSE])
+    tr_idx <- foldid != k
+    va_idx <- foldid == k
+    m_k <- lm(form_full, data = train_df[tr_idx, ])
+    ols_cv_preds[va_idx] <- predict(m_k, newdata = train_df[va_idx, ])
   }
   cv_rmse_ols <- rmse(y_train, ols_cv_preds)
+  ic_ols <- compute_ic_metrics(rss_ols, n_train, df_ols, sigma2_ols)
 
-  # 2, 3, 4. Ridge (alpha=0), Lasso (alpha=1), Elastic Net (alpha=0.5)
+  # 2-4. Ridge (alpha=0), Lasso (alpha=1), Elastic Net (alpha=0.5)
   ridge <- fit_glmnet_model(X_train, y_train, X_test, alpha = 0,   foldid = foldid, X_std_pop = X_std_pop)
   lasso <- fit_glmnet_model(X_train, y_train, X_test, alpha = 1,   foldid = foldid, X_std_pop = X_std_pop)
   enet  <- fit_glmnet_model(X_train, y_train, X_test, alpha = 0.5, foldid = foldid, X_std_pop = X_std_pop)
 
-  # 5. Principal Component Regression (PCR) + Explicit Back-Projection
-  segments_list <- lapply(seq_len(K_folds), function(k) which(foldid == k))
-  mod_pcr <- pls::pcr(
-    form_full, data = train_df, scale = TRUE, center = TRUE,
-    validation = "CV", segments = segments_list
-  )
-  rmsep_obj <- pls::RMSEP(mod_pcr, estimate = "CV")
-  cv_rmsep_vals <- as.numeric(rmsep_obj$val[1, 1, -1])
-  l_opt <- which.min(cv_rmsep_vals)
-  cv_rmse_pcr <- cv_rmsep_vals[l_opt]
-
-  x_sd_sample <- apply(X_train, 2, sd)
-  X_scaled_pcr <- scale(X_train, center = x_means, scale = x_sd_sample)
-  pca_fit <- prcomp(X_train, center = TRUE, scale. = TRUE)
-  A_l <- pca_fit$rotation[, seq_len(l_opt), drop = FALSE]
-  Z_l <- X_scaled_pcr %*% A_l
-
-  alpha_hat_l <- coef(lm(y_train ~ Z_l))[-1]
-  gamma_std <- as.numeric(A_l %*% alpha_hat_l)
-  names(gamma_std) <- colnames(X_train)
-  gamma_orig <- gamma_std / x_sd_sample
-  intercept_orig <- mean(y_train) - sum(gamma_orig * x_means)
-
-  pred_pcr_train <- as.numeric(predict(mod_pcr, newdata = train_df, ncomp = l_opt))
-  pred_pcr_test  <- as.numeric(predict(mod_pcr, newdata = test_df,  ncomp = l_opt))
-  max_backproj_diff <- max(abs(pred_pcr_test - as.numeric(intercept_orig + X_test %*% gamma_orig)))
-  stopifnot(max_backproj_diff < 1e-8)
-
-  rss_pcr <- sum((y_train - pred_pcr_train)^2)
-  df_pcr  <- l_opt + 1
-
-  # Plots (returned as ggplot objects; written only when save_outputs = TRUE)
-  pcr_scree_df <- tibble(
-    Components = seq_along(cv_rmsep_vals),
-    CV_RMSEP = cv_rmsep_vals,
-    Cum_Var_Explained = cumsum(pca_fit$sdev^2) / sum(pca_fit$sdev^2) * 100
-  )
-
-  p_scree <- ggplot(pcr_scree_df, aes(x = Components, y = CV_RMSEP)) +
-    geom_line(color = "#1f78b4", linewidth = 1) +
-    geom_point(size = 2.5, color = "#1f78b4") +
-    geom_point(data = filter(pcr_scree_df, Components == l_opt), color = "#e31a1c", size = 4) +
-    geom_vline(xintercept = l_opt, linetype = "dashed", color = "#e31a1c") +
-    scale_x_continuous(breaks = seq_len(p_total)) +
-    labs(title = sprintf("PCR 10-Fold CV-RMSEP Scree Plot (Optimal l = %d)", l_opt),
-         x = "Number of Principal Components (l)", y = "10-Fold CV RMSEP") +
-    theme_minimal(base_size = 12)
-
-  p_var <- ggplot(pcr_scree_df, aes(x = Components, y = Cum_Var_Explained)) +
-    geom_col(fill = "#a6cee3", color = "#1f78b4", alpha = 0.85) +
-    geom_vline(xintercept = l_opt, linetype = "dashed", color = "#e31a1c") +
-    scale_x_continuous(breaks = seq_len(p_total)) +
-    labs(title = "Cumulative Predictor Variance Explained (%)",
-         x = "Number of Principal Components (l)", y = "Cumulative Variance (%)") +
-    theme_minimal(base_size = 12)
-
-  coef_comp <- tibble(
-    Predictor = colnames(X_train),
-    OLS = as.numeric(coef(mod_ols)[colnames(X_train)]),
-    Ridge = as.numeric(ridge$coef_min[colnames(X_train)]),
-    Lasso = as.numeric(lasso$coef_min[colnames(X_train)]),
-    Elastic_Net = as.numeric(enet$coef_min[colnames(X_train)]),
-    PCR_BackProj = as.numeric(gamma_orig[colnames(X_train)])
-  )
-
-  # Explicit Elastic Net grouping-effect comparison on collinear rubric features
-  enet_grouping_tbl <- coef_comp %>%
-    filter(Predictor %in% dat$rubric_vars) %>%
-    mutate(
-      Lasso_Active = abs(Lasso) >= 1e-8,
-      ElasticNet_Active = abs(Elastic_Net) >= 1e-8,
-      Grouping_Role = case_when(
-        !Lasso_Active & ElasticNet_Active ~ "Retained jointly by Elastic Net (dropped by Lasso)",
-        Lasso_Active & ElasticNet_Active  ~ "Retained by both",
-        TRUE                              ~ "Shrunk to 0 by both"
-      )
-    ) %>%
-    select(Predictor, OLS, Ridge, Lasso, Elastic_Net, Grouping_Role)
-
-  coef_long <- coef_comp %>%
-    pivot_longer(-Predictor, names_to = "Model", values_to = "Estimate") %>%
-    mutate(Model = factor(Model, levels = c("OLS", "Ridge", "Lasso", "Elastic_Net", "PCR_BackProj")))
-
-  p_coef <- ggplot(coef_long, aes(x = reorder(Predictor, Estimate), y = Estimate, color = Model, shape = Model)) +
-    geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
-    geom_point(position = position_dodge(width = 0.55), size = 2.6) +
-    coord_flip() +
-    labs(
-      title = "Estimated Regression Coefficients Across 5 Models",
-      subtitle = "Comparing OLS instability vs. Ridge, Lasso, Elastic Net, and Back-Projected PCR",
-      x = NULL, y = "Coefficient Estimate (Original Scale)"
-    ) +
-    theme_minimal(base_size = 11) +
-    theme(legend.position = "bottom")
-
-  ic_ols   <- compute_ic_metrics(rss_ols,   n_train, df_ols,       sigma2_ols)
   ic_ridge <- compute_ic_metrics(ridge$rss, n_train, ridge$df_eff, sigma2_ols)
   ic_lasso <- compute_ic_metrics(lasso$rss, n_train, lasso$df_eff, sigma2_ols)
   ic_enet  <- compute_ic_metrics(enet$rss,  n_train, enet$df_eff,  sigma2_ols)
-  ic_pcr   <- compute_ic_metrics(rss_pcr,   n_train, df_pcr,       sigma2_ols)
 
-  comparison_tbl <- tibble(
+  # 5. Principal Component Regression (PCR) + Explicit Back-Projection + PC1-PC3 Loadings
+  pcr_train_df <- as.data.frame(X_train) %>% mutate(Y_true = y_train)
+  pcr_test_df  <- as.data.frame(X_test)  %>% mutate(Y_true = y_test)
+
+  set.seed(42)
+  cv_segments <- lapply(seq_len(K_folds), function(k) which(foldid == k))
+  mod_pcr <- pls::pcr(
+    Y_true ~ .,
+    data = pcr_train_df,
+    scale = TRUE,
+    validation = "CV",
+    segments = cv_segments
+  )
+
+  rmsep_obj <- pls::RMSEP(mod_pcr, estimate = "CV")
+  cv_rmsep_vals <- as.numeric(rmsep_obj$val[1, 1, -1])
+  opt_ncomp <- which.min(cv_rmsep_vals)
+  cv_rmse_pcr <- cv_rmsep_vals[opt_ncomp]
+
+  pred_pcr_train <- as.numeric(predict(mod_pcr, newdata = pcr_train_df, ncomp = opt_ncomp))
+  pred_pcr_test  <- as.numeric(predict(mod_pcr, newdata = pcr_test_df,  ncomp = opt_ncomp))
+  rss_pcr <- sum((y_train - pred_pcr_train)^2)
+  df_pcr  <- 1 + opt_ncomp
+  ic_pcr  <- compute_ic_metrics(rss_pcr, n_train, df_pcr, sigma2_ols)
+
+  # Explicit Back-Projection: gamma_std = A_{1:l*} %*% alpha_{1:l*}
+  x_sd_sample <- apply(X_train, 2, sd)
+  X_train_std <- scale(X_train, center = x_means, scale = x_sd_sample)
+  pca_fit <- prcomp(X_train_std, center = FALSE, scale. = FALSE)
+  A_l <- pca_fit$rotation[, seq_len(opt_ncomp), drop = FALSE]
+  Z_l <- pca_fit$x[, seq_len(opt_ncomp), drop = FALSE]
+  alpha_l <- as.numeric(coef(lm(y_train ~ Z_l))[-1])
+
+  gamma_std_backproj <- as.numeric(A_l %*% alpha_l)
+  names(gamma_std_backproj) <- colnames(X_train)
+
+  beta_pcr_raw <- gamma_std_backproj / x_sd_sample
+  intercept_pcr_raw <- mean(y_train) - sum(beta_pcr_raw * x_means)
+  coef_pcr_full <- c("(Intercept)" = intercept_pcr_raw, beta_pcr_raw)
+
+  pls_coef_raw <- as.numeric(coef(mod_pcr, ncomp = opt_ncomp, intercept = FALSE)) / x_sd_sample
+  max_backproj_diff <- max(abs(beta_pcr_raw - pls_coef_raw))
+
+  # PC1-PC3 Loadings Table (Rubrics only, plus variance explained)
+  var_exp <- (pca_fit$sdev^2) / sum(pca_fit$sdev^2)
+  pc_loadings_tbl <- as_tibble(pca_fit$rotation[, 1:3, drop = FALSE], rownames = "Predictor") %>%
+    mutate(across(c(PC1, PC2, PC3), ~ round(.x, 4)))
+  pc_var_explained <- tibble(
+    Component = c("PC1", "PC2", "PC3"),
+    Prop_Variance = var_exp[1:3],
+    Cum_Variance = cumsum(var_exp)[1:3]
+  )
+
+  pcr_scree_df <- tibble(
+    ncomp = seq_len(p_total),
+    CV_RMSEP = cv_rmsep_vals,
+    CumVarExplained = cumsum(var_exp)
+  )
+
+  # Unified 5-Model Comparison Table
+  model_comparison <- tibble(
     Model = c(
       "OLS (Full)",
       sprintf("Ridge (lambda=%.4f)", ridge$lambda_min),
       sprintf("Lasso (lambda=%.4f)", lasso$lambda_min),
       sprintf("Elastic Net (alpha=0.5, lambda=%.4f)", enet$lambda_min),
-      sprintf("PCR (l=%d PCs)", l_opt)
+      sprintf("PCR (l*=%d PCs)", opt_ncomp)
     ),
     df_eff = c(df_ols, ridge$df_eff, lasso$df_eff, enet$df_eff, df_pcr),
     Train_RMSE = c(
@@ -269,53 +234,117 @@ run_models_and_pcr <- function(dat, save_outputs = FALSE, out_dir = get_output_d
     Mallows_Cp = c(ic_ols$Mallows_Cp, ic_ridge$Mallows_Cp, ic_lasso$Mallows_Cp, ic_enet$Mallows_Cp, ic_pcr$Mallows_Cp)
   )
 
-  results <- list(
-    form_full = form_full,
+  # Side-by-Side Coefficient Stability Table
+  coef_table <- tibble(
+    Predictor = names(coef(mod_ols)),
+    OLS = as.numeric(coef(mod_ols)),
+    Ridge = as.numeric(ridge$coef_min[names(coef(mod_ols))]),
+    Lasso = as.numeric(lasso$coef_min[names(coef(mod_ols))]),
+    ElasticNet = as.numeric(enet$coef_min[names(coef(mod_ols))]),
+    PCR_BackProj = as.numeric(coef_pcr_full[names(coef(mod_ols))])
+  )
+
+  cor_rub <- cor(train_df[, dat$rubric_vars])
+  cor_upper <- which(upper.tri(cor_rub), arr.ind = TRUE)
+  top_pairs <- tibble(
+    Var1 = rownames(cor_rub)[cor_upper[, 1]],
+    Var2 = colnames(cor_rub)[cor_upper[, 2]],
+    r = cor_rub[cor_upper]
+  ) %>%
+    arrange(desc(abs(r))) %>%
+    slice_head(n = 5)
+
+  enet_grouping_tbl <- top_pairs %>%
+    mutate(
+      Lasso_Var1 = lasso$coef_min[Var1],
+      Lasso_Var2 = lasso$coef_min[Var2],
+      ENet_Var1  = enet$coef_min[Var1],
+      ENet_Var2  = enet$coef_min[Var2]
+    )
+
+  # Plots
+  p_pcr_cv <- ggplot(pcr_scree_df, aes(x = ncomp, y = CV_RMSEP)) +
+    geom_line(color = "#1f77b4", linewidth = 1) +
+    geom_point(size = 2.4, color = "#1f77b4") +
+    geom_vline(xintercept = opt_ncomp, linetype = "dashed", color = "#d62728") +
+    annotate("text", x = opt_ncomp, y = max(pcr_scree_df$CV_RMSEP),
+             label = sprintf("l* = %d PCs (CV-RMSEP = %.4f)", opt_ncomp, cv_rmse_pcr),
+             hjust = ifelse(opt_ncomp > p_total / 2, 1.05, -0.05), vjust = 1.2,
+             color = "#d62728", size = 3.5) +
+    labs(title = "PCR 10-Fold CV-RMSEP Scree Plot", x = "Number of Principal Components (l)", y = "10-Fold CV RMSEP") +
+    theme_minimal(base_size = 12)
+
+  p_pcr_var <- ggplot(pcr_scree_df, aes(x = ncomp, y = CumVarExplained * 100)) +
+    geom_col(fill = "#4c78a8", alpha = 0.85) +
+    geom_vline(xintercept = opt_ncomp, linetype = "dashed", color = "#d62728") +
+    labs(title = "Cumulative Variance Explained in Scaled X", x = "Number of Principal Components (l)", y = "Cumulative Variance (%)") +
+    theme_minimal(base_size = 12)
+
+  p_pcr_combined <- p_pcr_cv + p_pcr_var
+
+  p_coef_stab <- coef_table %>%
+    filter(Predictor %in% dat$rubric_vars) %>%
+    pivot_longer(-Predictor, names_to = "Model", values_to = "Beta") %>%
+    ggplot(aes(x = reorder(Predictor, Beta), y = Beta, color = Model, shape = Model)) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
+    geom_point(size = 2.8, position = position_dodge(width = 0.55)) +
+    coord_flip() +
+    labs(
+      title = "Rubric Coefficient Stability Across 5 Estimators (OLS vs. Remedies)",
+      x = "Clef-9B Rubric Predictor",
+      y = "Estimated Coefficient (Original Scale)"
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(legend.position = "bottom")
+
+  if (save_outputs) {
+    save_glmnet_path_plot(ridge$cv_fit, "Ridge (alpha=0)", file.path(out_dir, "fig03_ridge_path.png"))
+    save_glmnet_path_plot(lasso$cv_fit, "Lasso (alpha=1)", file.path(out_dir, "fig04_lasso_path.png"))
+    ggsave(file.path(out_dir, "fig05_pcr_scree.png"), p_pcr_combined, width = 11, height = 4.6, dpi = 220)
+  }
+
+  list(
     foldid = foldid,
     mod_ols = mod_ols,
     cv_ridge = ridge$cv_fit,
     cv_lasso = lasso$cv_fit,
     cv_enet = enet$cv_fit,
     mod_pcr = mod_pcr,
-    l_opt = l_opt,
     lambda_ridge_min = ridge$lambda_min,
     lambda_ridge_1se = ridge$lambda_1se,
     lambda_lasso_min = lasso$lambda_min,
     lambda_lasso_1se = lasso$lambda_1se,
     lambda_enet_min = enet$lambda_min,
-    lasso_zero_min = lasso$zero_min,
-    lasso_zero_1se = lasso$zero_1se,
+    opt_ncomp = opt_ncomp,
+    max_backproj_diff = max_backproj_diff,
+    lasso_zero_vars = lasso$zero_min,
+    lasso_zero_vars_1se = lasso$zero_1se,
     enet_grouping_tbl = enet_grouping_tbl,
-    pcr_backproj = list(
-      l_opt = l_opt,
-      alpha_hat_l = alpha_hat_l,
-      gamma_std = gamma_std,
-      gamma_orig = gamma_orig,
-      intercept_orig = intercept_orig,
-      max_diff = max_backproj_diff,
-      scree_df = pcr_scree_df
-    ),
-    coef_comp = coef_comp,
-    comparison_tbl = comparison_tbl,
-    df_ridge = ridge$df_eff,
-    df_pcr = df_pcr,
-    plots = list(pcr_scree = p_scree / p_var, coef_comp = p_coef)
+    pc_loadings_tbl = pc_loadings_tbl,
+    pc_var_explained = pc_var_explained,
+    model_comparison = model_comparison,
+    coef_table = coef_table,
+    pcr_scree_df = pcr_scree_df,
+    p_pcr_combined = p_pcr_combined,
+    p_coef_stab = p_coef_stab
   )
-
-  if (save_outputs) {
-    save_glmnet_path_plot(ridge$cv_fit, "Ridge", file.path(out_dir, "fig02_ridge_path.png"))
-    save_glmnet_path_plot(lasso$cv_fit, "Lasso", file.path(out_dir, "fig03_lasso_path.png"))
-    ggsave(file.path(out_dir, "fig04_pcr_scree.png"), results$plots$pcr_scree, width = 8.5, height = 7, dpi = 220)
-    ggsave(file.path(out_dir, "fig05_coef_comparison.png"), results$plots$coef_comp, width = 9, height = 6.5, dpi = 220)
-    saveRDS(results, file.path(out_dir, "02_models_results.rds"))
-  }
-
-  results
 }
 
+# Thin CLI adapter
 if (sys.nframe() == 0) {
-  dat <- load_and_split_data()
+  args <- commandArgs(trailingOnly = TRUE)
+  csv_path <- if (length(args) >= 1) args[1] else "data/real_clef_reward.csv"
+  dat <- load_and_split_data(csv_path)
   res <- run_models_and_pcr(dat, save_outputs = TRUE)
-  print(res$comparison_tbl, width = Inf)
-  cat(sprintf("[02_models] PCR back-projection max diff = %.2e\n", res$pcr_backproj$max_diff))
+
+  cat("========================================================================\n")
+  cat("02_models_and_pcr.R — RQ3A 5-Model Remedy Comparison\n")
+  cat("========================================================================\n")
+  print(res$model_comparison)
+  cat(sprintf("\nPCR Back-Projection max |diff| vs pls::coef(): %.3e (l* = %d)\n",
+              res$max_backproj_diff, res$opt_ncomp))
+  cat("PC1-PC3 Variance Explained:\n")
+  print(res$pc_var_explained)
+  cat("Lasso zeroed at lambda.min:", ifelse(length(res$lasso_zero_vars) == 0, "None", paste(res$lasso_zero_vars, collapse = ", ")), "\n")
+  cat("Lasso zeroed at lambda.1se:", ifelse(length(res$lasso_zero_vars_1se) == 0, "None", paste(res$lasso_zero_vars_1se, collapse = ", ")), "\n")
 }

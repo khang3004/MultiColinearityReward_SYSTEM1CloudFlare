@@ -1,13 +1,21 @@
 # ==============================================================================
 # 00_data_prep.R
-# Deep data-preparation module: validates schema, encodes reference factors,
-# performs deterministic stratified 80/20 split (seed = 42), and builds the
-# shared model formula & design matrices ONCE for all downstream R modules.
+# Deep data-preparation module: validates schema, enforces strict anti-leakage
+# (human_* NEVER enters AI Reward Model X), encodes reference factors,
+# performs stratified 80/20 Train/Test split (seed = 42), and provides
+# `assert_real_data()` to prevent knitting reports on mock data.
 # ==============================================================================
 
 suppressPackageStartupMessages({
   library(tidyverse)
 })
+
+HUMAN_VARS <- c(
+  "human_correctness",
+  "human_coherence",
+  "human_complexity",
+  "human_verbosity"
+)
 
 RUBRIC_VARS <- c(
   "X1_correctness",
@@ -22,19 +30,52 @@ RUBRIC_VARS <- c(
   "X10_tone"
 )
 
+CLEF27B_VARS <- paste0("clef27b_", RUBRIC_VARS)
+
 TASK_DOMAIN_LEVELS <- c("General_QA", "Coding", "Math_Reasoning", "Creative_Writing")
 LENGTH_TIER_LEVELS <- c("Short", "Medium", "Verbose")
 
-REQUIRED_COLUMNS <- c(
-  "sample_id", "Y_true", "Task_Domain", "Response_Length_Tier", "word_count",
-  RUBRIC_VARS,
-  "clairic_clean_p50", "clairic_clean_p10", "clairic_clean_p90",
-  "clairic_collinear_p50", "clairic_collinear_p10", "clairic_collinear_p90",
-  "clairic_clean_truncated", "clairic_collinear_truncated"
+REQUIRED_BASE_COLUMNS <- c(
+  "sample_id", "Y_true",
+  HUMAN_VARS,
+  "Task_Domain", "Response_Length_Tier", "word_count",
+  RUBRIC_VARS
 )
 
+build_design_bundle <- function(train_df, test_df, predictor_cols) {
+  # Strict Anti-Leakage Guard: human_* columns must NEVER enter AI Reward Model X
+  leaked_human <- intersect(predictor_cols, HUMAN_VARS)
+  if (length(leaked_human) > 0) {
+    stop("ANTI-LEAKAGE VIOLATION: human_* columns detected in predictors: ",
+         paste(leaked_human, collapse = ", "))
+  }
+
+  form_full <- as.formula(paste(
+    "Y_true ~", paste(predictor_cols, collapse = " + "),
+    "+ Task_Domain + Response_Length_Tier"
+  ))
+
+  X_train <- model.matrix(form_full, data = train_df)[, -1, drop = FALSE]
+  y_train <- train_df$Y_true
+  X_test  <- model.matrix(form_full, data = test_df)[, -1, drop = FALSE]
+  y_test  <- test_df$Y_true
+
+  if (any(colnames(X_train) %in% HUMAN_VARS)) {
+    stop("ANTI-LEAKAGE VIOLATION: human_* column found inside X_train design matrix!")
+  }
+
+  list(
+    predictor_cols = predictor_cols,
+    form_full = form_full,
+    X_train = X_train,
+    y_train = y_train,
+    X_test = X_test,
+    y_test = y_test
+  )
+}
+
 load_and_split_data <- function(
-    csv_path = "data/ai_eval_multicollinearity.csv",
+    csv_path = "data/real_clef_reward.csv",
     train_frac = 0.80,
     seed = 42
 ) {
@@ -49,16 +90,17 @@ load_and_split_data <- function(
 
   df <- readr::read_csv(csv_path, show_col_types = FALSE)
 
-  # Fail-fast schema & missing-value validation at the Python -> R seam
-  missing_cols <- setdiff(REQUIRED_COLUMNS, names(df))
+  missing_cols <- setdiff(REQUIRED_BASE_COLUMNS, names(df))
   if (length(missing_cols) > 0) {
     stop("Dataset missing required columns: ", paste(missing_cols, collapse = ", "))
   }
-  if (anyNA(df[, REQUIRED_COLUMNS])) {
-    stop("Dataset contains NA values in required columns.")
+  if (anyNA(df[, REQUIRED_BASE_COLUMNS])) {
+    stop("Dataset contains NA values in required base columns.")
   }
 
-  # Exact factor encoding & reference levels
+  has_clef27b <- all(CLEF27B_VARS %in% names(df)) && !anyNA(df[, CLEF27B_VARS])
+  is_mock <- ("is_mock" %in% names(df)) && any(as.logical(df$is_mock), na.rm = TRUE)
+
   df <- df %>%
     mutate(
       Task_Domain = factor(Task_Domain, levels = TASK_DOMAIN_LEVELS),
@@ -81,29 +123,40 @@ load_and_split_data <- function(
   train_df <- df %>% filter(sample_id %in% train_ids) %>% arrange(sample_id)
   test_df  <- df %>% filter(!sample_id %in% train_ids) %>% arrange(sample_id)
 
-  # Single source of truth for full regression formula & design matrices
-  form_full <- as.formula(paste(
-    "Y_true ~", paste(RUBRIC_VARS, collapse = " + "),
-    "+ Task_Domain + Response_Length_Tier"
-  ))
-
-  X_train <- model.matrix(form_full, data = train_df)[, -1, drop = FALSE]
-  y_train <- train_df$Y_true
-  X_test  <- model.matrix(form_full, data = test_df)[, -1, drop = FALSE]
-  y_test  <- test_df$Y_true
+  design_9b <- build_design_bundle(train_df, test_df, RUBRIC_VARS)
 
   list(
     csv_path = csv_path,
+    is_mock = is_mock,
+    has_clef27b = has_clef27b,
     full_df = df,
     train_df = train_df,
     test_df = test_df,
+    human_vars = HUMAN_VARS,
     rubric_vars = RUBRIC_VARS,
-    form_full = form_full,
-    X_train = X_train,
-    y_train = y_train,
-    X_test = X_test,
-    y_test = y_test
+    clef27b_vars = CLEF27B_VARS,
+    form_full = design_9b$form_full,
+    X_train = design_9b$X_train,
+    y_train = design_9b$y_train,
+    X_test = design_9b$X_test,
+    y_test = design_9b$y_test
   )
+}
+
+assert_real_data <- function(dat) {
+  if (isTRUE(dat$is_mock)) {
+    stop(
+      "REFUSING TO KNIT REPORT ON MOCK DATA (`is_mock == TRUE`). ",
+      "Run Colab extraction to produce `data/real_clef_reward.csv` first."
+    )
+  }
+  if (!grepl("real_clef_reward\\.csv$", basename(dat$csv_path))) {
+    stop(
+      "REFUSING TO KNIT REPORT: expected `real_clef_reward.csv`, got `",
+      basename(dat$csv_path), "`."
+    )
+  }
+  invisible(TRUE)
 }
 
 get_output_dir <- function(base = "r_analysis/outputs") {
