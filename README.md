@@ -97,6 +97,21 @@ Comparing matched 4-attribute OLS models on the exact same `Train = 1,598` / `Te
 
 ---
 
+## 🔬 RQ4: Judge Scaling Paradox — Clef-flash (9B) vs. Clef Flagship (27B)
+
+*Does 3× judge parameter scaling eliminate the Halo Effect?* **No.** Scaling boosts predictive $R^2$ (**+34.5%**) and discriminant validity (**+41.4%**), but structural collinearity remains just as severe — **judge scaling is NOT a substitute for statistical regularization**:
+
+| Judge Scale (`N = 2,000`) | Mean $\|r\|$ | Max $\text{GVIF}_{\text{adj}}$ | $\kappa(\tilde{X})$ | OLS Sign Flips | OLS 95% CI Width | Ridge 95% CI Width | 4×4 Discriminant Gap ↑ | Ridge Test $R^2$ ↑ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Clef-flash (9B)** | 0.694 | 4.008 | 12.98 | 3 / 10 | 0.698 | 0.412 | +0.104 | 0.213 |
+| **Clef Flagship (27B)** | **0.710** (+2.4%) | **4.127** (+3.0%) | **13.39** (+3.1%) | **3 / 10** | **0.472** (-32.4%) | **0.305** (-56.3% vs 9B OLS) | **+0.148** (+41.4%) | **0.286** (+34.5%) |
+
+<p align="center">
+  <img src="r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png" alt="Clef 9B vs 27B Scaling Audit" width="90%"/>
+</p>
+
+---
+
 ## ⚡ 30-Second Quickstart
 
 The full **2,000-row real dataset** (`data/real_clef_reward.csv`, zero NaNs) is included — reproduce every model, bootstrap test, figure, and Quarto HTML/PDF report locally **without a GPU**:
@@ -138,7 +153,7 @@ quarto render r_analysis/final_report.qmd --to html,pdf
 │   ├── sync_drive.sh                 # 1-command gdrive CLI push/pull helper
 │   └── generate_mock_csv.py          # Offline mock schema generator (is_mock=True)
 ├── data/
-│   ├── real_clef_reward.csv          # Real 2,000 x 19 HelpSteer2 + Clef-9B dataset (0 NaNs)
+│   ├── real_clef_reward.csv          # Real 2,000 x 29 HelpSteer2 + Clef-9B + Clef-27B dataset (0 NaNs)
 │   └── clef_stage1_n800_s42.jsonl    # Archived 800-row Stage 1 backup
 └── r_analysis/
     ├── 00_data_prep.R                # Anti-leakage guard, factor encoding, 80/20 split, mock guard

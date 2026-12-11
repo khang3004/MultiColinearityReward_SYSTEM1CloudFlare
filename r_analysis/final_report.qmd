@@ -470,12 +470,31 @@ if (!isTRUE(res04$available)) {
 ```
 
 ```{r scaling-table, eval=isTRUE(res04$available)}
-fmt_kable(res04$scaling_tbl, "So sánh toàn diện Halo Effect, đa cộng tuyến, độ ổn định Bootstrap và Discriminant Validity giữa Clef-flash (9B) và Clef Flagship (27B).")
+scaling_clean <- res04$scaling_tbl %>%
+  rename(
+    `Quy mô Giám khảo` = Judge_Scale,
+    `Mean |r|` = Mean_Abs_r,
+    `Max |r|` = Max_Abs_r,
+    `Max GVIF_adj` = Max_GVIF_adj,
+    `Kappa` = Condition_Number,
+    `OLS Flips` = OLS_Sign_Flips,
+    `OLS CI Width` = OLS_Mean_CI_Width,
+    `Ridge CI Width` = Ridge_Mean_CI_Width,
+    `4x4 Gap` = Diag_Validity_Gap,
+    `Ridge Test R2` = Ridge_Test_R2
+  )
+fmt_kable(scaling_clean, "So sánh toàn diện Halo Effect, đa cộng tuyến, độ ổn định Bootstrap (R = 500) và Discriminant Validity giữa Clef-flash (9B) và Clef Flagship (27B).")
 ```
 
-```{r scaling-fig, eval=isTRUE(res04$available), fig.width=9.5, fig.height=5.6, out.width="96%", fig.cap="So sánh trực quan 6 chỉ số Halo Effect và chất lượng dự báo giữa Clef 9B và Clef 27B."}
+```{r scaling-fig, eval=isTRUE(res04$available), fig.width=9.5, fig.height=5.6, out.width="96%", fig.cap="So sánh trực quan 6 chỉ số Halo Effect và chất lượng dự báo giữa Clef-flash (9B) và Clef Flagship (27B) trên cùng N = 2,000 mẫu HelpSteer2."}
 print(res04$p_scaling)
 ```
+
+**Phát hiện thực nghiệm cốt lõi (RQ4 — Scaling Paradox):**
+
+1. **Tăng quy mô 3× KHÔNG triệt tiêu Halo Effect:** Khi nâng từ `Clef-flash` (9B) lên `Clef Flagship` (27B), cộng tuyến cấu trúc giữa 10 rubrics không hề giảm mà còn tăng nhẹ: Mean $|r|$ tăng từ `0.694` lên **`0.710`**, Max $\text{GVIF}_{\text{adj}}$ tăng từ `4.008` lên **`4.127`** ($\text{VIF}_{\text{eq}} = 17.03$), chỉ số điều kiện $\kappa$ tăng từ `12.98` lên **`13.39`**, và OLS vẫn bị **`3/10` hệ số đổi dấu**.
+2. **Nhưng 27B cải thiện mạnh độ chính xác dự báo và độ phân biệt tiêu chí:** `Ridge Test R²` nhảy vọt **+34.5%** (từ `0.213` lên **`0.286`**) và khoảng cách phân biệt $4\times 4$ (`Diag_Validity_Gap`) tăng **+41.4%** (từ `+0.104` lên **`+0.148`**). Nhờ phương sai phần dư $\hat{\sigma}^2$ giảm mạnh, độ rộng khoảng tin cậy 95% của OLS thu hẹp **$-32.4\%$** (`0.698` $\to$ `0.472`) và của Ridge thu hẹp xuống chỉ còn **`0.305`** (giảm **$-56.3\%$** so với 9B OLS).
+3. **Hàm ý cho GRPO/RLVR:** **Scaling mô hình giám khảo không thể thay thế điều chuẩn thống kê.** Ngay cả với mô hình giám khảo 27B đầu bảng, Halo Effect vẫn đủ mạnh để gây đổi dấu OLS; cấu hình tối ưu là kết hợp giám khảo mạnh hơn (27B) **cùng với** điều chuẩn Ridge/Lasso để đạt đồng thời $R^2$ cao nhất và phương sai trọng số thấp nhất.
 
 ---
 
@@ -484,3 +503,4 @@ print(res04$p_scaling)
 1. **Không dùng OLS thô để tổng hợp điểm rubric cho GRPO:** Dưới Halo Effect của giám khảo AI ($\max |r| = `r sprintf("%.3f", max(cor_vals))`$, $\kappa = `r sprintf("%.2f", res01$kappa)`$), OLS tạo ra các hệ số đổi dấu với tỷ lệ đổi dấu bootstrap trung bình `36.4%` (cực đại `97.1%`), trực tiếp gây **Reward Hacking** trong hàm lợi thế $A_i$.
 2. **Chiến lược điều chuẩn chống đổi dấu (Lasso hoặc Non-Negative Ridge):** **Ridge** ($\lambda_{\min} = `r sprintf("%.4f", res02$lambda_ridge_min)`$) rất hiệu quả trong việc thu hẹp phương sai ước lượng (giảm trung bình **$-41.2\%$** độ rộng CI 95%, mạnh nhất `X2_relevance`: **$-57.6\%$**), nhưng một mình Ridge vẫn giữ tỷ lệ đổi dấu cao ở `X5_clarity` (`90.8%`) và `X4_depth` (`82.2%`). Để triệt tiêu Reward Hacking trong GRPO, khuyến nghị triển khai **Lasso** (cắt 5/10 biến dư thừa `X4_depth`, `X5_clarity`, `X7_completeness`, `X8_conciseness`, `X10_tone` về đúng 0, đưa Mean Sign-Flip Rate xuống chỉ còn **`4.62%`**, đồng thời đạt Test $R^2$ cao nhất `0.217`) hoặc **Non-Negative Ridge** (`lower.limits = 0` trên các rubric chất lượng đơn điệu).
 3. **Kiểm soát biến giả theo khối & hiệu chỉnh Domain Shift:** Luôn dùng Partial F-test và Type III SS để kiểm định khối biến giả, đồng thời áp dụng mean-centering trước khi thêm tương tác. Kết quả cho thấy `Clef-9B` chấm thấp có hệ thống nhóm `Coding` ($\hat{\beta} = +0.373, p = 6.23 \times 10^{-7}$ so với `General_QA`), vì vậy cần giữ biến hiệu chỉnh `Task_Domain` trong mô hình Reward.
+4. **Tăng quy mô giám khảo (9B $\to$ 27B) không thay thế được điều chuẩn thống kê:** Nâng cấp lên `Clef Flagship (27B)` cải thiện mạnh `Ridge Test R²` (**+34.5%**, `0.213` $\to$ `0.286`) và `Discriminant Validity Gap` (**+41.4%**, `+0.104` $\to$ `+0.148`), nhưng không làm giảm Halo Effect ($\text{Max GVIF}_{\text{adj}}$ tăng `4.01` $\to$ `4.13`, $\kappa$ tăng `12.98` $\to$ `13.39`, OLS vẫn đổi dấu `3/10` biến). Kết hợp giám khảo 27B với điều chuẩn Ridge/Lasso là thiết kế tối ưu (thu hẹp 95% CI xuống `0.305`, giảm **$-56.3\%$** so với 9B OLS).

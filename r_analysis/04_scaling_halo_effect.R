@@ -79,6 +79,7 @@ run_scaling_halo_effect <- function(dat, R_boot = 500, save_outputs = FALSE, out
     select(Judge_Scale, Mean_Abs_r, Max_GVIF_adj, Condition_Number, OLS_Mean_CI_Width, Diag_Validity_Gap, Ridge_Test_R2) %>%
     pivot_longer(-Judge_Scale, names_to = "Metric", values_to = "Value") %>%
     mutate(
+      Judge_Scale = factor(Judge_Scale, levels = c("Clef-flash (9B)", "Clef Flagship (27B)")),
       Metric = dplyr::recode(
         Metric,
         Mean_Abs_r = "Mean Pairwise |r|",
