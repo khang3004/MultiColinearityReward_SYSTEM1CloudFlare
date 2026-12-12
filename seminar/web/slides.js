@@ -53,7 +53,11 @@
     widths: ['Mean OLS interval width', 'assets/charts/seminar_scaling_width.png', 'Mean width of the 95% OLS bootstrap intervals on the same training responses.', '../r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png'],
     halo: ['The halo hypothesis', '../r_analysis/tikz/tikz_02_dag_halo.png', 'Project diagram of a possible mechanism. Causal identification would require a separate design.', '../r_analysis/tikz/tikz_02_dag_halo.pdf'],
     grpo: ['PPO and GRPO · DeepSeekMath', 'assets/sources/grpo-figure.png', 'Figure 4, cropped to the diagram. The group of rewards supplies the baseline in GRPO.', reference.grpoFigure],
+    helpsteerViewer: ['Hugging Face Data Studio · Row 68', 'assets/sources/helpsteer2-viewer.png', 'Actual Hugging Face Data Studio view of nvidia/HelpSteer2 highlighting training row 68 (write a joke · Helpfulness 3, Correctness 4).', reference.datasetRow],
+    preprocessedCsv: ['Preprocessed Dataset · real_clef_reward.csv', 'assets/sources/real-csv-preview.png', 'First 6 of 2,000 preprocessed rows (29 columns, 0 NaNs): target Y_true, Task_Domain, Response_Length_Tier, Clef-9B & Clef-27B rubrics.'],
+    colabCsv: ['Verified Colab DataFrame Output', 'assets/sources/preprocessed-csv-colab.jpg', 'Colab verification cell confirming shape=(2000, 29), NaNs=0, and all 29 exported columns on Google Drive.'],
     colabLog: ['Colab A100-80GB · Clef 27B run log', 'assets/sources/colab-27b-run.jpg', 'Recorded Colab A100-80GB terminal output: 2,000/2,000 rows in 2,458.6 s, 0 NaNs.'],
+    farawayBook: ['Linear Models with R · Faraway (2014)', 'assets/sources/faraway.png', 'Reference text for collinearity diagnostics (Ch. 7), variance decomposition Var(β̂ⱼ) = σ²·VIFⱼ / Sₓₓ,ⱼ, and residual diagnostics.', reference.faraway],
   };
   window.seminarCharts = charts;
   const chartButton = (key, label = charts[key][0]) =>
@@ -149,7 +153,7 @@
             <div><span>Response</span><p>What did the janitor say when he jumped out of the closet?<br>Supplies!</p></div>
             <div class="record-scores" data-build="2"><b>Helpfulness 3 / 4</b><span>Correctness 4 · Coherence 4 · Complexity 1 · Verbosity 0</span></div>
           </article>
-          <div class="dataset-link">${external(reference.datasetRow, 'Public training row 68')}</div>
+          <div class="dataset-link">${chartButton('helpsteerViewer', 'View HF Data Studio')} · ${external(reference.datasetRow, 'Public training row 68')}</div>
         </div>
         <div aria-label="Helpfulness distribution for the project sample">
           <b class="chart-label">Human helpfulness in our ${data.SampleSize} rows</b>
@@ -177,7 +181,7 @@
           <p><b>Python</b> scores the responses. <b>R</b> fits the weights.</p>
           <div class="field-brands" aria-hidden="true">${mark('python')}${mark('colab')}${mark('nvidia')}<span class="brand-sep">→</span>${mark('r')}${mark('positron')}${mark('quarto')}</div>
         </div>
-      </div>`,
+      </div><p class="slide-foot">${chartButton('preprocessedCsv', 'Preprocessed CSV (2,000 × 29)')} · ${chartButton('colabCsv', 'Verified Colab DataFrame')}</p>`,
     },
     {
       title: 'From Jev to Clef', theme: 'explanation decision',
@@ -220,7 +224,7 @@ answers = result["answers"]</code></pre>
           <div data-build="2"><b>27B inference</b><code>${run.completed} rows in ${run.duration} s<br>${run.perRow} s per row in this run</code></div>
           <div data-build="3"><b>Verified CSV</b><code>${run.rows} × ${run.columns} · ${run.missing} NaNs</code></div>
         </div>
-      </div><p class="slide-foot">colab_runner.ipynb · Recorded run · Output fields abridged · ${chartButton('colabLog', 'View Colab log')}</p>`,
+      </div><p class="slide-foot">colab_runner.ipynb · Recorded run · ${chartButton('colabLog', 'View Colab log')} · ${chartButton('preprocessedCsv', 'Preview tidy CSV')}</p>`,
     },
     {
       title: 'What comes out of R', theme: 'dark proof-output',
@@ -254,7 +258,7 @@ boot$summary_by_model</code></pre>
         <div data-build="2"><strong class="math">X(β + tv) = Xβ</strong><p>Move along that direction. Predictions and RSS stay fixed.</p></div>
         <div class="example-band" data-build="3"><span>Dummy-variable trap</span>
           <b class="math">1 = D₁ + D₂ + D₃ + D₄</b><p>Keep an intercept and omit one domain level.</p></div>
-      </div>`,
+      </div><p class="slide-foot">Exact rank deficiency · ${chartButton('farawayBook', 'Faraway (2014) Ch. 7')}</p>`,
     },
     {
       title: 'Small singular values amplify noise', theme: 'explanation',
@@ -263,7 +267,7 @@ boot$summary_by_model</code></pre>
         <div data-build="2"><strong class="math">vₖᵀβ̂ = (uₖᵀy) / sₖ</strong><p>The least-squares estimate divides the response projection by sₖ.</p></div>
         <div class="example-band" data-build="3"><b class="math">Var(vₖᵀβ̂ ∣ X) = σ² / sₖ²</b>
           <p>Ten times smaller sₖ gives 100 times more variance.</p></div>
-      </div><p class="slide-foot">Full column rank · Centered design · Homoskedastic errors</p>`,
+      </div><p class="slide-foot">Full column rank · Centered design · Homoskedastic errors · ${chartButton('correlation', 'Observed 10×10 heatmap')} · ${chartButton('farawayBook', 'Faraway Ch. 7')}</p>`,
     },
   ];
 
@@ -435,6 +439,7 @@ boot$summary_by_model</code></pre>
         ${cover('deepseek-r1.png', 'DeepSeek-R1', reference.r1)}
         ${cover('helpsteer2.png', 'HelpSteer2', reference.datasetPaper)}
         ${cover('faraway.png', 'Linear Models with R', reference.faraway)}
+        ${cover('quarto-report.png', 'Quarto Report', report)}
       </div>
       <div class="reading source-links">
         ${external(report, 'Full study PDF')}
