@@ -744,3 +744,92 @@ h1, h2, figure, p { margin: 0; }
   .domain-axis { margin-left: 0; font-size: 11px; }
   .domain-verdict strong { font-size: 38px; }
 }
+
+/* Translucent controls share a single surface. Evidence stays sharp. */
+.glass-dock {
+  position: relative; isolation: isolate; z-index: 2;
+  padding: 5px 9px; border: 1px solid #a8e2de43; border-radius: 24px;
+  background: #151f27;
+  background: radial-gradient(130px 60px at var(--glint-x, 50%) 0%, #bdfbef25, transparent 100%), #142027d9;
+  backdrop-filter: blur(18px) saturate(1.18);
+  box-shadow: inset 0 1px 0 #f0ffff22, 0 12px 28px #0005;
+}
+.glass-dock :is(button, a) {
+  border-radius: 18px; border-color: transparent; background: transparent;
+  transition: background-color .22s ease, transform .36s cubic-bezier(.2,.75,.25,1), border-color .22s ease;
+}
+.glass-dock :is(button, a):hover { background: #dceff31a; border-color: #dceff337; }
+.glass-dock :is(button, a):active { transform: scale(.96); }
+.glass-dock #audio[aria-pressed=true] { color: #d8fff0; background: #0d5b50; }
+.glass-dock :is(#previous, #next) { background: #c8e3df12; min-inline-size: 2.4em; }
+
+.segmented.glass-group { position: relative; isolation: isolate; }
+.glass-group::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  top: 0; left: 0; width: var(--glass-width, 0px); height: var(--glass-height, 0px);
+  transform: translate(var(--glass-x, 0px), var(--glass-y, 0px)); opacity: var(--glass-opacity, 0);
+  border-radius: 999px; border: 1px solid #eafff8aa;
+  background: linear-gradient(150deg, #dcf7ed, #8dd0bd);
+  box-shadow: inset 0 1px 2px #fff7, 0 4px 12px #88b9a23b;
+  transition: transform .54s cubic-bezier(.2,.76,.25,1), width .54s cubic-bezier(.2,.76,.25,1),
+    height .36s ease, opacity .24s ease;
+}
+.segmented.glass-group button[aria-pressed=true] { background: transparent; color: #0c211c; border-color: transparent; }
+.segmented.glass-group button:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .glass-dock { background: #151f27; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .glass-dock { background: #142027; backdrop-filter: none; }
+  .glass-group::before { display: none; }
+  .segmented.glass-group button[aria-pressed=true] { background: var(--mint); color: var(--ink); }
+}
+
+.field-slide .slide-title, .proof-output .slide-title { text-align: left; inset-inline: 7%; }
+.field-photo, .field-runtime { position: absolute; top: 24%; bottom: 11%; }
+.field-photo { left: 7%; right: 48%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .75cqw; overflow: hidden; }
+.field-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 55% 40%; border-radius: .9cqw; }
+.field-photo figcaption, .module-photo figcaption { font: 1.05cqw "IBM Plex Mono", Menlo, monospace; color: var(--dim); }
+.field-runtime { left: 56%; right: 7%; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 1.3cqw; }
+.module-photo { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .55cqw; overflow: hidden; }
+.module-photo img { width: 100%; height: 100%; object-fit: contain; object-position: center; border-radius: .75cqw; }
+.field-photo img, .module-photo.revealed img { animation: optical-entry 1.25s cubic-bezier(.18,.64,.23,1) both; }
+@keyframes optical-entry { from { opacity: .48; transform: scale(1.035); } }
+.field-spec { display: grid; gap: .28cqw; }
+.field-spec strong { color: var(--mint); font-size: 4.3cqw; line-height: .97; letter-spacing: -.06em; }
+.field-spec span, .field-handoff { color: var(--dim); font-size: 1.42cqw; }
+.field-handoff { border-top: 1px solid #53656e; padding-top: .7cqw; }
+
+.proof-layout {
+  position: absolute; inset: 26% 7% 12%; display: grid;
+  grid-template-columns: minmax(0, 1.37fr) minmax(0, 1fr); gap: 3cqw; align-items: stretch;
+}
+.proof-source { padding: 1.8cqw; background: #101b25; border-radius: .8cqw; display: grid; align-content: start; gap: 1cqw; min-width: 0; }
+.proof-source .brand-line { font-size: 1.2cqw; color: var(--dim); }
+.proof-source pre { margin: 0; font: 1.42cqw/1.47 "IBM Plex Mono", Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.proof-source p { font-size: 1.24cqw; color: var(--dim); }
+.proof-record { display: grid; align-content: center; gap: .5cqw; min-width: 0; }
+.proof-record > p { font-size: 1.38cqw; color: var(--dim); margin-bottom: .4cqw; }
+.proof-record > div { display: grid; align-items: baseline; grid-template-columns: minmax(0,.8fr) minmax(0,1fr); gap: 1cqw; border-top: 1px solid #52666e; padding: .86cqw 0; }
+.proof-record b { font-size: 1.55cqw; }
+.proof-record code { font: 1.58cqw/1.33 "IBM Plex Mono", Menlo, monospace; color: var(--mint); }
+.proof-output .slide-foot { color: var(--dim); }
+
+@media (max-width: 640px) {
+  .glass-dock { font-size: 12px; line-height: 1.2; padding: 4px 6px; }
+  .slide:is(.field-slide, .proof-output) { width: 100%; aspect-ratio: auto; min-height: min(80dvh, 585px); }
+  :is(.field-slide, .proof-output) .slide-content:not(.outgoing) { position: relative; display: grid; gap: 12px; padding: 18px 14px; min-height: inherit; align-content: center; }
+  :is(.field-slide, .proof-output) :is(.slide-title, .field-photo, .field-runtime, .proof-layout, .slide-foot) { position: static; }
+  :is(.field-slide, .proof-output) .slide-title { font-size: clamp(25px, 7cqw, 39px); }
+  .field-photo { gap: 4px; }
+  .field-photo img { max-height: 185px; }
+  .module-photo img { max-height: 116px; object-position: left center; }
+  .field-photo figcaption, .module-photo figcaption, .proof-output .slide-foot { font-size: 10px; line-height: 1.35; }
+  .field-runtime { gap: 8px; }
+  .field-spec strong { font-size: 24px; }
+  .field-spec span, .field-handoff, .proof-source p, .proof-source .brand-line, .proof-record > p { font-size: 12px; }
+  .proof-layout { grid-template-columns: 1fr; gap: 11px; }
+  .proof-source { padding: 10px; }
+  .proof-source pre { font-size: 11px; }
+  .proof-record b, .proof-record code { font-size: 13px; }
+}

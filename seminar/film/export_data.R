@@ -100,6 +100,8 @@ commands <- c(
   LengthF = sprintf("%.2f", diag$partial_f_length$F[2]),
   OlsFlip = sprintf("%.1f", bs$Mean_Sign_Flip_Pct[1]),
   RidgeFlip = sprintf("%.1f", bs$Mean_Sign_Flip_Pct[2]),
+  OlsFlipExact = sprintf("%.2f", bs$Mean_Sign_Flip_Pct[1]),
+  RidgeFlipExact = sprintf("%.2f", bs$Mean_Sign_Flip_Pct[2]),
   LassoFlip = sprintf("%.2f", bs$Mean_Sign_Flip_Pct[3]),
   SmallKappa = sprintf("%.2f", s$Condition_Number[1]),
   LargeKappa = sprintf("%.2f", s$Condition_Number[2]),

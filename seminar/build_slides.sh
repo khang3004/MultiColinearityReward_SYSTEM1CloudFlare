@@ -40,12 +40,17 @@ if [[ ! -r film/results.tex || ! -r web/slide-data.js ]]; then
   echo 'Run Rscript seminar/film/export_data.R first to generate verified results.' >&2
   exit 1
 fi
+if [[ ! -r film/run-evidence.tex || ! -r assets/sources/colab-run.js ]]; then
+  echo 'Run node seminar/film/export-run.mjs to extract the saved Colab evidence.' >&2
+  exit 1
+fi
 
 # Verify slide count and clip-order parity across web/slides.js and deck/seminar_deck.tex.
 expected_pages=$(node -e '
 const fs = require("node:fs");
 global.window = global;
 require("./web/slide-data.js");
+require("./assets/sources/colab-run.js");
 require("./web/slides.js");
 const slides = window.seminarSlides;
 const webClips = slides

@@ -2,7 +2,8 @@
   'use strict';
 
   const data = window.seminarData;
-  if (!data) return;
+  const run = globalThis.seminarRun;
+  if (!data || !run) return;
   const contour = Array.from({ length: 7 }, (_, n) =>
     `<i class="ring" style="--ring:${n}"></i>`).join('');
   const number = (value, suffix = '', places = 0) =>
@@ -28,6 +29,8 @@
     jev: 'https://typesafe.ai/blog/introducing-system-one-models-and-jev',
     clef: 'https://blog.cloudflare.com/clef-decision-models/',
     colab: 'https://research.google.com/colaboratory/faq.html',
+    nvidiaPhoto: 'https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/nvidia-ampere-architecture-whitepaper.pdf#page=12',
+    googlePhoto: 'https://datacenters.google/discover-more/photo-gallery/',
     grpo: 'https://arxiv.org/abs/2402.03300',
   };
   const reference = {
@@ -158,17 +161,19 @@
       </div><p class="slide-foot">Stratified sample from the public training split · Seed 42 · ${external(sources.data, 'Dataset card')}</p>`,
     },
     {
-      title: 'How a judge becomes a data pipeline', theme: 'explanation pipeline',
-      content: `<div class="explain-body">
-        <div class="path-flow">
-          <div><div class="brand-line">${mark('huggingface')}<strong>Source</strong></div><span>Prompt, response, human labels</span></div><i aria-hidden="true">→</i>
-          <div data-build="1"><div class="brand-line">${mark('python')}${mark('googlecloud')}${mark('nvidia')}</div>
-            <strong>Score on Colab</strong><span>NVIDIA A100 · 80 GB VRAM</span></div><i aria-hidden="true">→</i>
-          <div data-build="2"><div class="brand-line">${mark('r')}<strong>Analyze in R</strong></div>
-            <span>${data.TrainSize} train · ${data.TestSize} test</span></div>
-        </div>
-        <p class="takeaway" data-build="3">CSV handoff · 10 AI rubrics + domain + length → human helpfulness</p>
-      </div><p class="slide-foot">Sequential GPU inference · Domain-stratified R split · ${external(sources.colab, 'Colab FAQ')}</p>`,
+      title: 'From a GPU run to an R dataset', theme: 'dark field-slide',
+      content: `<figure class="field-photo">
+        <img src="assets/sources/datacenter-team.jpg" alt="Google data center staff at an infrastructure site">
+        <figcaption>Infrastructure context · ${external(sources.googlePhoto, 'Google Data Centers')}</figcaption>
+      </figure>
+      <div class="field-runtime">
+        <figure class="module-photo" data-build="1">
+          <img src="assets/sources/a100-sxm4.jpg" alt="NVIDIA A100 chip mounted on an SXM4 circuit board">
+          <figcaption>A100 hardware family · ${external(sources.nvidiaPhoto, 'NVIDIA product photo')}</figcaption>
+        </figure>
+        <div class="field-spec" data-build="2"><strong>A100 · 80 GB</strong><span>GPU recorded by Colab</span></div>
+        <p class="field-handoff" data-build="3"><b>Python</b> scores the responses. <b>R</b> fits the weights.</p>
+      </div>`,
     },
     {
       title: 'From Jev to Clef', theme: 'explanation decision',
@@ -191,43 +196,49 @@
       </div>`,
     },
     {
-      title: 'Python extracts the scores', theme: 'dark explanation code-slide',
-      content: `<div class="explain-body code-layout">
-        <div class="code-panel">
-          <p class="brand-line">${mark('python')} <span>extract_features.py · abridged</span></p>
-          <pre><code><span>request = {</span>
-  <span class="code-key">"state"</span>: {<span class="code-key">"prompt"</span>: prompt, <span class="code-key">"response"</span>: response},
-  <span class="code-key">"questions"</span>: questions,
-  <span class="code-key">"model"</span>: request_model_name,
+      title: 'A run you can trace', theme: 'dark proof-output',
+      content: `<div class="proof-layout">
+        <section class="proof-source" aria-label="Python source">
+          <div class="brand-line">${mark('python')} <span>extract_features.py · abridged</span></div>
+          <pre><code>request = {
+    "state": {"prompt": prompt,
+              "response": response},
+    "questions": questions,
+    "model": request_model_name,
 }
-answers = systemone(model, processor, request)[<span class="code-key">"answers"</span>]
-<span class="code-emphasis" data-build="2">scores = {key: answers[key]["score"] for key in RUBRIC_COLS}</span></code></pre>
+result = systemone(model, processor, request)
+answers = result["answers"]</code></pre>
+          <p>Resume from checkpoints every 25 rows.</p>
+        </section>
+        <div class="proof-record">
+          <p>Saved Colab output · selected fields</p>
+          <div data-build="1"><b>9B checkpoint</b><code>${run.restored} rows restored</code></div>
+          <div data-build="2"><b>27B inference</b><code>${run.completed} rows in ${run.duration} s<br>${run.perRow} s per row in this run</code></div>
+          <div data-build="3"><b>Verified CSV</b><code>${run.rows} × ${run.columns} · ${run.missing} NaNs</code></div>
         </div>
-        <div class="code-notes">
-          <p>9B first · 27B second</p>
-          <p data-build="1">bfloat16 on NVIDIA A100</p>
-          <p data-build="2">Checkpoint every 25 rows</p>
-          <p data-build="3">Export <code>real_clef_reward.csv</code></p>
-        </div>
-      </div>`,
+      </div><p class="slide-foot">colab_runner.ipynb · Recorded run · Output fields abridged</p>`,
     },
     {
-      title: 'R fits and audits the weights', theme: 'dark explanation code-slide',
-      content: `<div class="explain-body code-layout">
-        <div class="code-panel">
-          <p class="brand-line">${mark('r')} <span>R analysis · abridged</span></p>
-          <pre><code>dat <span class="code-key">&lt;-</span> load_and_split_data(seed = 42)
-fit <span class="code-key">&lt;-</span> lm(dat$form_full, data = dat$train_df)
-<span data-build="2">car::vif(fit)
-svd(scale(dat$X_train))$d</span>
-<span class="code-emphasis" data-build="3">run_beta_stability_bootstrap(dat, R_boot = 1000)</span></code></pre>
+      title: 'What comes out of R', theme: 'dark proof-output',
+      content: `<div class="proof-layout">
+        <section class="proof-source" aria-label="R source">
+          <div class="brand-line">${mark('r')} <span>03_beta_stability_bootstrap.R · abridged</span></div>
+          <pre><code>dat &lt;- load_and_split_data(seed = 42)
+fits &lt;- run_models_and_pcr(dat)
+
+boot &lt;- run_beta_stability_bootstrap(
+    dat, fits, R_boot = 1000, seed = 42
+)
+boot$summary_by_model</code></pre>
+          <p>${data.TrainSize} training · ${data.TestSize} held-out rows</p>
+        </section>
+        <div class="proof-record">
+          <p>R output · mean opposite-sign rate</p>
+          <div data-build="1"><b>OLS</b><code>${data.OlsFlipExact}%</code></div>
+          <div data-build="2"><b>Ridge</b><code>${data.RidgeFlipExact}%</code></div>
+          <div data-build="3"><b>Lasso</b><code>${data.LassoFlip}%</code></div>
         </div>
-        <div class="code-notes">
-          <p>Fit 10 rubric weights + factor controls</p>
-          <p data-build="1">Four auxiliary human labels stay in the audit</p>
-          <p data-build="3">Evaluate on held-out rows</p>
-        </div>
-      </div>`,
+      </div><p class="slide-foot">Results from 1,000 pairs bootstraps · Sign reference from the training marginal correlation</p>`,
     },
   ];
 

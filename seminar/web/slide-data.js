@@ -22,6 +22,8 @@ window.seminarData = {
   "LengthF": "2.74",
   "OlsFlip": "36.4",
   "RidgeFlip": "28.8",
+  "OlsFlipExact": "36.39",
+  "RidgeFlipExact": "28.82",
   "LassoFlip": "4.62",
   "SmallKappa": "12.98",
   "LargeKappa": "13.39",

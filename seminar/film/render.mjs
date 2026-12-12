@@ -11,14 +11,22 @@ const root = dirname(fileURLToPath(import.meta.url));
 const seminar = resolve(root, '..');
 const output = resolve(seminar, 'assets/videos');
 const posters = resolve(seminar, 'assets/posters');
-const type = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+const type = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const renderAssets = new Map([
+  ['/deepseek.png', 'assets/brands/deepseek.png'],
+  ['/grpo-figure.png', 'assets/sources/grpo-figure.png'],
+  ['/colab-run.js', 'assets/sources/colab-run.js'],
+  ['/datacenter-team.jpg', 'assets/sources/datacenter-team.jpg'],
+  ['/a100-sxm4.jpg', 'assets/sources/a100-sxm4.jpg'],
+  ['/bootstrap.png', 'assets/charts/seminar_bootstrap.png'],
+  ['/scaling.png', 'assets/charts/seminar_scaling_width.png'],
+]);
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    const brandPath = '/deepseek.png';
-    const file = url.pathname === brandPath ? resolve(seminar, 'assets/brands/deepseek.png') :
-      resolve(root, '.' + decodeURIComponent(url.pathname));
-    if (url.pathname !== brandPath && !file.startsWith(root + sep)) throw new Error('Outside render directory');
+    const asset = renderAssets.get(url.pathname);
+    const file = asset ? resolve(seminar, asset) : resolve(root, '.' + decodeURIComponent(url.pathname));
+    if (!asset && !file.startsWith(root + sep)) throw new Error('Outside render directory');
     const body = await readFile(file);
     res.writeHead(200, { 'content-type': type[extname(file)] ?? 'application/octet-stream' });
     res.end(body);

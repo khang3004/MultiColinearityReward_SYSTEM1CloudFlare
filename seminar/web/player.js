@@ -253,10 +253,25 @@
       if (visible && !wasVisible) build.querySelectorAll('[data-count]').forEach(animateNumber);
     }
     applyDemoStep();
+    syncGlassGroups();
     status.textContent = buildCount ? `Build ${step} / ${buildCount}` :
       slides[page - 1].clip ? 'Space · play / pause' : '';
     byId('previous').disabled = page === 1 && step <= firstStep();
     byId('next').disabled = page === slides.length && step === buildCount;
+  }
+
+  function syncGlassGroups() {
+    for (const group of stage.querySelectorAll('.slide-content:not(.outgoing) .segmented')) {
+      if (!group.getClientRects().length) continue;
+      group.classList.add('glass-group');
+      const selected = group.querySelector('button[aria-pressed=true]');
+      group.style.setProperty('--glass-opacity', selected ? '1' : '0');
+      if (!selected) continue;
+      group.style.setProperty('--glass-x', selected.offsetLeft + 'px');
+      group.style.setProperty('--glass-y', selected.offsetTop + 'px');
+      group.style.setProperty('--glass-width', selected.offsetWidth + 'px');
+      group.style.setProperty('--glass-height', selected.offsetHeight + 'px');
+    }
   }
 
   function stopMedia(restoreFocus = false) {
@@ -392,6 +407,14 @@
 
   byId('previous').addEventListener('click', () => advance(-1));
   byId('next').addEventListener('click', () => advance(1));
+  addEventListener('resize', syncGlassGroups);
+  document.fonts.ready.then(syncGlassGroups);
+  const dock = document.querySelector('.glass-dock');
+  dock.addEventListener('pointermove', event => {
+    if (reducedMotion.matches || event.pointerType !== 'mouse') return;
+    dock.style.setProperty('--glint-x', event.clientX - dock.getBoundingClientRect().left + 'px');
+  });
+  dock.addEventListener('pointerleave', () => dock.style.removeProperty('--glint-x'));
   byId('close-recap').addEventListener('click', () => stopMedia(true));
   byId('fullscreen').addEventListener('click', async () => {
     try {

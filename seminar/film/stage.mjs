@@ -1,3 +1,4 @@
+import './colab-run.js';
 import { makeWorld } from './world.mjs';
 import { fps, videos } from './timeline.mjs';
 
@@ -11,9 +12,15 @@ if (data.source !== 'data/real_clef_reward.csv' || data.scaling?.length !== 2) {
 const canvas = document.querySelector('#film');
 const ctx = canvas.getContext('2d', { alpha: false });
 const world = makeWorld();
-const deepseek = new Image();
-deepseek.src = './deepseek.png';
-await deepseek.decode();
+const run = globalThis.seminarRun;
+async function loadImage(file) {
+  const asset = new Image();
+  asset.src = './' + file;
+  await asset.decode();
+  return asset;
+}
+const [deepseek, grpoFigure, infrastructure, a100, forest, scalingWidth] = await Promise.all(
+  ['deepseek.png', 'grpo-figure.png', 'datacenter-team.jpg', 'a100-sxm4.jpg', 'bootstrap.png', 'scaling.png'].map(loadImage));
 const graphite = {
   bg: '#08090d', panel: '#08090d', ink: '#f6f8f7', muted: '#c0c9cf',
   quiet: '#a4b1bc', line: '#33454f', cyan: '#82e2eb', gold: '#ffc878', coral: '#f89683',
@@ -490,9 +497,61 @@ function questions(p) {
   });
 }
 
+function photograph(img, rect, p, fullBleed) {
+  const [x, y, w, h] = rect;
+  const zoom = (fullBleed ? 1.06 : 1) + .07 * smooth(p);
+  const scale = Math.max(w / img.width, h / img.height) * zoom;
+  const drawnW = img.width * scale;
+  const drawnH = img.height * scale;
+  const horizontal = fullBleed ? .54 - .06 * smooth(p) : .5;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.drawImage(img, x - (drawnW - w) * horizontal, y - (drawnH - h) * .48, drawnW, drawnH);
+  ctx.restore();
+}
+
+function proofImage(img, rect, p) {
+  const [x, y, w, h] = rect;
+  const scale = Math.min((w - 40) / img.width, (h - 30) / img.height);
+  const drawnW = img.width * scale, drawnH = img.height * scale;
+  const lift = 27 * (1 - smooth(p * 5));
+  ctx.drawImage(img, x + (w - drawnW) / 2, y + (h - drawnH) / 2 + lift, drawnW, drawnH);
+}
+
+function runProof(p) {
+  graphTitle('colab_runner.ipynb · output excerpt');
+  const lines = [
+    ['9B CHECKPOINT', run.restored + ' rows restored'],
+    ['27B INFERENCE', run.completed + ' rows · ' + run.perRow + ' s / row'],
+    ['CSV VERIFIED', run.rows + ' × ' + run.columns + ' · ' + run.missing + ' NaNs'],
+  ];
+  lines.forEach(([label, result], i) => {
+    const visibility = smooth((p - .04 - i * .13) * 5);
+    ctx.save();
+    ctx.globalAlpha = visibility;
+    const y = 180 + i * 143 + (1 - visibility) * 19;
+    line(55, y - 37, 936, y - 37, C.line);
+    text(label, 57, y, 24, C.quiet, { mono: true });
+    text(result, 57, y + 59, 45, i === 2 ? C.gold : C.cyan, { weight: 660, mono: true });
+    ctx.restore();
+  });
+}
+
 function drawViz(kind, time, p, rect, vertical, wide) {
   const [x, y, width, height] = rect;
-  if (cinematic.has(kind)) {
+  if (kind === 'field') {
+    photograph(infrastructure, [130, y + 12, 1660, height - 16], p, true);
+  } else if (kind === 'module') {
+    photograph(a100, [x, y + 66, width, height - 132], p, false);
+  } else if (kind === 'paperFigure') {
+    proofImage(grpoFigure, rect, p);
+  } else if (kind === 'intervals' && p > .22) {
+    proofImage(forest, rect, (p - .22) / .78);
+  } else if (kind === 'scale' && p > .18) {
+    proofImage(scalingWidth, rect, (p - .18) / .82);
+  } else if (cinematic.has(kind)) {
     const r = kind === 'valley' ? mix(.05, rmax, smooth((p - .10) / .65)) : rmax;
     ctx.drawImage(world.capture(kind, width, height, time, p, { vertical, r, wide }), x, y, width, height);
     const band = ctx.createLinearGradient(0, y + height - 155, 0, y + height);
@@ -514,7 +573,7 @@ function drawViz(kind, time, p, rect, vertical, wide) {
     ctx.beginPath(); ctx.rect(0, 0, 1000, 600); ctx.clip();
     block(0, 0, 1000, 600, C.panel);
     const graphs = {
-      vectors: () => equality(p), sign: () => coefficients(p, kind), vif: () => vif(p),
+      runProof: () => runProof(p), vectors: () => equality(p), sign: () => coefficients(p, kind), vif: () => vif(p),
       trainingTie: () => trainingTie(p), advantage: () => groupAdvantage(p),
       weight: () => rewardMorph(p, false), rank: () => rewardMorph(p, true),
       labels: () => pairedLabels(p), matched: () => matched(p), audit: () => signAudit(p),
@@ -551,6 +610,8 @@ function highlight(kind, p) {
     case 'back': return [String(data.pcs), 'Components selected in R'];
     case 'intervals': return ['95%', 'Percentile bootstrap intervals'];
     case 'stability': return [`${dec(data.boot[0].Mean_Sign_Flip_Pct, 1)}% → ${dec(data.boot[2].Mean_Sign_Flip_Pct, 2)}%`, 'Mean opposite-sign rate · OLS → Lasso'];
+    case 'module': return ['80 GB', 'Recorded in the project notebook'];
+    case 'runProof': return ['2,000', 'Responses in the verified export'];
     case 'judges': return ['9B / 27B', 'Same train and test rows'];
     case 'scale': return [`${Math.round(100 * (1 - large.OLS_Mean_CI_Width / small.OLS_Mean_CI_Width))}%`, 'Narrower mean OLS bootstrap intervals'];
     case 'spread': return [`× ${dec(data.sxx_ratio, 2)}`, 'Ratio of mean Sₓₓ'];
@@ -579,14 +640,20 @@ function renderFrame(clipId, requestedFrame, { poster = false, width, height } =
     canvas.height = height;
   }
   ctx.setTransform(width / logicalW, 0, 0, height / logicalH, 0, 0);
-  const wide = !portrait && cinematic.has(shot.scene);
-  const light = ['vectors', 'vif', 'trainingTie', 'advantage', 'matched', 'stability', 'scale'].includes(shot.scene);
+  const wide = !portrait && (cinematic.has(shot.scene) || shot.scene === 'field' || shot.scene === 'paperFigure');
+  const light = ['vectors', 'vif', 'trainingTie', 'advantage', 'matched', 'stability', 'scale', 'paperFigure', 'intervals'].includes(shot.scene);
   C = light ? paper : graphite;
   block(0, 0, logicalW, logicalH, C.bg);
   const [value, note] = highlight(shot.scene, p);
   const margin = portrait ? 84 : 108;
-  const source = evidence.has(shot.scene) ? 'HelpSteer2 · Results from R' :
-    shot.scene === 'judges' || shot.scene === 'branches' ? 'Study design' : 'Illustration';
+  const credits = {
+    field: 'Google Data Centers photo gallery · Infrastructure context',
+    module: 'NVIDIA Ampere white paper · A100 SXM4 module',
+    runProof: 'Project notebook · Selected Colab log fields',
+    paperFigure: 'DeepSeekMath · Figure 4 (cropped)',
+  };
+  const source = credits[shot.scene] || (evidence.has(shot.scene) ? 'HelpSteer2 · Results from R' :
+    shot.scene === 'judges' || shot.scene === 'branches' ? 'Study design' : 'Illustration');
   const heading = poster ? clip.title : shot.scene === 'sparse' && p >= .64 ? 'Elastic Net combines penalties' : shot.heading;
   const titleReveal = poster ? 1 : smooth(t / .42);
   const shift = (1 - titleReveal) * 24;
