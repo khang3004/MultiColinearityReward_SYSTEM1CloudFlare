@@ -24,23 +24,18 @@
   {\darkstage
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading,text=chalk,font=\displaytype{27}] at (8,1.25) {\fitline{Same training fit. Opposite winner.}};
-    \node[copy,text=dim,font=\smalltype] at (1.26,2.61)
-      {If both rubrics always agree, the training data only identify the sum of their weights.};
-    \foreach \x/\head in {1.46/New answer,4.57/Rubric scores,7.60/{Weights (1, 1)},11.20/{Weights (3, −1)}} {
-      \node[copy,text=dim,font=\smalltype] at (\x,3.85) {\head};
-    }
-    \foreach \y in {4.28,5.48,6.68} \draw[dim!40!graphite] (1.26,\y)--(14.75,\y);
-    \node[lightcopy,font=\tier] at (1.46,4.88) {A};
-    \node[lightcopy,font=\tier] at (1.46,6.08) {B};
-    \node[lightcopy,font=\tier] at (4.57,4.88) {(3, 4)};
-    \node[lightcopy,font=\tier] at (4.57,6.08) {(4, 2)};
-    \node[copy,text=mint,font=\displaytype{18}] at (7.60,4.88) {7};
-    \node[lightcopy,font=\tier] at (7.60,6.08) {6};
-    \node[lightcopy,font=\tier] at (11.20,4.88) {5};
-    \node[copy,text=gold,font=\displaytype{18}] at (11.20,6.08) {10};
-    \node[copy,text=mint,font=\displaytype{16}] at (1.26,7.56) {Which answer will training reinforce?};
-    \node[source,text=dim] at (1.26,8.57) {Illustrative example · Two rubric scores on a 0–4 scale};
+    \node[heading,text=chalk,font=\displaytype{27}] at (8,1.13) {Pick the answer to reinforce.};
+    \node[copy,text=dim,font=\smalltype] at (1.15,2.27) {On training rows $(x,x)$, both rules predict $2x$.};
+    \draw[dim!55!graphite] (8.00,3.04)--(8.00,6.65);
+    \node[copy,text=dim,font=\tier] at (1.18,3.30) {Equal weights $(1,1)$};
+    \node[copy,text=dim,font=\tier] at (8.50,3.30) {Shifted weights $(3,-1)$};
+    \node[copy,text=mint,font=\displaytype{36}] at (1.18,4.77) {A wins};
+    \node[copy,text=gold,font=\displaytype{36}] at (8.50,4.77) {B wins};
+    \node[copy,text=chalk,font=\tier] at (1.18,6.03) {A: 7 \quad B: 6 \quad C: 4};
+    \node[copy,text=chalk,font=\tier] at (8.50,6.03) {A: 5 \quad B: 10 \quad C: 4};
+    \node[copy,text=mint,font=\smalltype] at (1.18,7.44)
+      {\href{\SeminarURL/present.html\#slide-2}{Try the weight switch in the live deck $\to$}};
+    \node[source,text=dim] at (1.16,8.53) {Toy inputs: A $(3,4)$ · B $(4,2)$ · C $(2,2)$};
   \end{keyframe}
   \end{frame}}
 }
@@ -48,21 +43,21 @@
 \newcommand{\RewardSignalFrame}{%
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading] at (8,1.25) {\fitline{A reward is a training signal}};
-    \node[copy,font=\displaytype{15}] at (1.27,2.83) {One prompt};
-    \node[copy,font=\displaytype{15}] at (6.17,2.83) {Rubric scores};
-    \node[copy,font=\displaytype{15}] at (11.07,2.83) {Scalar reward};
-    \node[copy,font=\smalltype,text=muted] at (1.27,3.59) {Sample several responses};
-    \node[copy,font=\smalltype,text=muted] at (6.17,3.59) {Judge each response};
-    \node[copy,font=\smalltype,text=muted] at (11.07,3.59) {Rank within the group};
-    \draw[teal,-{Latex}] (4.69,2.87)--(5.75,2.87);
-    \draw[teal,-{Latex}] (9.62,2.87)--(10.66,2.87);
-    \draw[rulecolor] (1.27,4.53)--(14.73,4.53);
-    \node[copy,text=teal,font=\displaytype{26}] at (1.27,5.69) {$R_i = \beta_0+x_i^T\beta$};
-    \node[copy,text=teal,font=\displaytype{26}] at (7.97,5.69) {\fitline[6.7cm]{$A_i = (R_i-\mu_R)/(\sigma_R+\varepsilon)$}};
-    \node[copy,font=\smalltype,text=muted] at (1.27,6.71) {Fit rubric weights to\\human helpfulness.};
-    \node[copy,font=\smalltype,text=muted] at (7.97,6.71) {Group normalization keeps\\reward order.};
-    \provenance{Reward-model audit · \href{https://arxiv.org/abs/2402.03300}{GRPO paper $\nearrow$}}
+    \node[heading,font=\displaytype{26}] at (8,1.18) {\fitline{How DeepSeek teaches a model to reason}};
+    \node[copy] at (1.18,2.42) {\brand[.62cm]{deepseek}\quad\textbf{DeepSeekMath introduced GRPO}};
+    \node[copy,font=\smalltype] at (1.22,3.25) {Sample · Score · Compare};
+    \node at (4.80,5.23) {%
+      \href{https://arxiv.org/pdf/2402.03300\#page=13}{\includegraphics[width=7.16cm]{assets/sources/grpo-figure.png}}};
+    \node[copy,font=\smalltype,text=muted] at (1.24,7.20) {DeepSeekMath · Figure 4 (cropped)};
+    \draw[rulecolor] (8.65,2.56)--(8.65,7.40);
+    \node[copy,font=\displaytype{16},text=teal] at (9.04,2.56) {From V3-Base to R1};
+    \node[copy,font=\smalltype,text=muted] at (9.07,3.22) {R1-Zero used RL on V3-Base.};
+    \node[copy,font=\smalltype] at (9.07,4.12) {1. Start with worked examples};
+    \node[copy,font=\smalltype] at (9.07,4.84) {2. Train on verifiable reasoning tasks};
+    \node[copy,font=\smalltype] at (9.07,5.56) {3. Filter outputs and fine-tune V3-Base};
+    \node[copy,font=\smalltype] at (9.07,6.28) {4. Run broad reinforcement learning};
+    \provenance{\href{https://arxiv.org/abs/2501.12948}{DeepSeek-R1 report $\nearrow$}\quad
+      \href{\SeminarURL/present.html\#slide-\insertframenumber}{Interactive GRPO example $\nearrow$}}
   \end{keyframe}
   \end{frame}
 }
@@ -80,9 +75,14 @@
     \node[heading] at (8,1.25) {What is in HelpSteer2?};
     \node[copy] at (1.28,2.87) {\brand{nvidia}\hspace{.18cm}\brand{huggingface}};
     \node[copy,font=\displaytype{17}] at (2.72,2.87) {\fitline[5.2cm]{nvidia/HelpSteer2}};
-    \node[copy,font=\smalltype] at (1.28,4.03) {One row · prompt + assistant response};
-    \node[copy,font=\smalltype] at (1.28,4.85) {\textbf{Target} · Human helpfulness, 0–4};
-    \node[copy,font=\smalltype] at (1.28,5.95) {\textbf{Audit labels} · Correctness, coherence,\\complexity, verbosity};
+    \fill[pale,rounded corners=5pt] (1.16,3.45) rectangle (7.63,7.23);
+    \node[copy,font=\smalltype,text=muted] at (1.42,3.85) {Prompt};
+    \node[copy,font=\smalltype] at (1.42,4.26) {write a joke};
+    \node[copy,font=\smalltype,text=muted] at (1.42,4.83) {Response};
+    \node[copy,font=\fontsize{10}{12}\selectfont] at (1.42,5.55) {What did the janitor say when he\\jumped out of the closet? Supplies!};
+    \node[copy,font=\displaytype{13},text=teal] at (1.42,6.30) {Helpfulness 3 / 4};
+    \node[copy,font=\tagtype] at (1.42,6.88) {\fitline[5.95cm]{Correctness 4 · Coherence 4 · Complexity 1 · Verbosity 0}};
+    \node[copy,font=\tagtype,text=teal] at (1.24,7.67) {\href{https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0\&row=68}{Public training row 68 $\nearrow$}};
     \node[copy,font=\smalltype] at (8.28,2.87) {Human helpfulness in our \SampleSize{} rows};
     \draw[rulecolor] (8.25,6.95)--(14.67,6.95);
     \scorebar{8.90}{0}{\HelpZero}
@@ -199,11 +199,25 @@
 }
 
 \newcommand{\UniqueVariationFrame}{%
-  \studyproof{A coefficient needs its own variation}
-    {$z_j=x_j-\hat{x}_j$}{Regress $x_j$ on the other columns. Keep what they cannot explain.}
-    {$\lVert z_j\rVert^2=S_{xx,j}(1-R_j^2)$}{The auxiliary $R_j^2$ is the share of $x_j$ explained by the other predictors.}
-    {$\operatorname{Var}(\hat\beta_j\mid X)=\sigma^2\cdot\mathrm{VIF}_j/S_{xx,j}$}
-    {$\mathrm{VIF}_j=1/(1-R_j^2)$ · At $R_j^2=0.90$, the variance multiplier is 10.}
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[heading,font=\displaytype{27}] at (8,1.20) {\fitline{Watch the unique signal disappear.}};
+    \draw[rulecolor,line width=.75pt] (1.23,6.12)--(7.94,6.12);
+    \draw[ink,line width=1.65pt,-{Latex}] (1.67,6.12)--(6.59,4.48);
+    \draw[teal,line width=1.8pt,-{Latex}] (1.67,6.12)--(6.59,6.12);
+    \draw[orange!70!ink,densely dashed,line width=1.65pt] (6.59,6.12)--(6.59,4.48);
+    \node[copy,font=\tier] at (6.75,4.47) {$x_j$};
+    \node[copy,font=\tier,text=orange!70!ink] at (6.78,5.44) {$z_j$};
+    \node[copy,font=\smalltype,text=muted] at (1.66,6.75) {Span of the other predictors};
+    \node[copy,font=\smalltype] at (8.71,3.15) {90\% of predictor variation explained};
+    \node[copy,font=\displaytype{58},text=teal] at (8.68,4.43) {10×};
+    \node[copy,font=\tier] at (8.73,5.60) {Coefficient variance};
+    \node[copy,font=\smalltype] at (8.73,6.51) {$z_j=x_j-\hat x_j$ \quad $\mathrm{VIF}_j=1/(1-R_j^2)$};
+    \node[copy,text=teal,font=\smalltype] at (1.20,7.63)
+      {\href{\SeminarURL/present.html\#slide-14}{Drag the projection in the live deck $\to$}};
+    \provenance{Toy projection · Hold residual noise and predictor spread fixed}
+  \end{keyframe}
+  \end{frame}
 }
 
 \newcommand{\SharedImpressionFrame}{%

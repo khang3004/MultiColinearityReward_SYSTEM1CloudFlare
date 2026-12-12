@@ -11,6 +11,9 @@ if (data.source !== 'data/real_clef_reward.csv' || data.scaling?.length !== 2) {
 const canvas = document.querySelector('#film');
 const ctx = canvas.getContext('2d', { alpha: false });
 const world = makeWorld();
+const deepseek = new Image();
+deepseek.src = './deepseek.png';
+await deepseek.decode();
 const graphite = {
   bg: '#08090d', panel: '#08090d', ink: '#f6f8f7', muted: '#c0c9cf',
   quiet: '#a4b1bc', line: '#33454f', cyan: '#82e2eb', gold: '#ffc878', coral: '#f89683',
@@ -201,45 +204,74 @@ function vif(p) {
   text(`r = ${dec(r, 3)}`, Math.min(820, px(r)), 429, 25, C.gold, { mono: true, align: 'center' });
 }
 
-function rankBars(p, kind) {
-  const affine = kind === 'affine', advantages = kind === 'advantage';
-  graphTitle(affine ? 'Original and rescaled rewards' : advantages ? 'Group-relative advantages' : 'Same responses · two sets of weights');
-  const labels = ['A', 'B', 'C'], second = affine ? ranking.map(v => 2 * v + 5) : lastRanking;
-  const mean = ranking.reduce((a, b) => a + b) / ranking.length;
-  const sigma = Math.sqrt(ranking.reduce((total, val) => total + (val - mean) ** 2, 0) / ranking.length);
-  const columns = advantages ? [[261, 900, ranking.map(n => (n - mean) / sigma), -1.5, 1.5, 'Aᵢ · ε = 0']]
-    : [[97, 454, ranking, 0, 12, affine ? 'R' : 'Weights (1, 1)'],
-       [569, 929, second, 0, affine ? 20 : 12, affine ? '2R + 5' : 'Weights (3, −1)']];
-  columns.forEach(([left, right, vals, min, max, title], idx) => {
-    const cx = axis(left, right, 488, min, max, advantages ? [-1.5, -.75, 0, .75, 1.5] : [0, max / 2, max], v => dec(v, v % 1 === 0 ? 0 : 2));
-    text(title, left, 134, 30, idx === 1 && !affine ? C.coral : C.ink, { weight: 650, mono: true });
-    if (advantages) line(cx(0), 163, cx(0), 471, C.quiet, 2);
-    const order = idx === 1 && !affine ? [1, 0, 2] : [0, 1, 2];
-    order.forEach((index, row) => {
-      const v = vals[index], cy = 222 + row * 89;
-      const q = smooth(p * 3 - row * .17 - idx * .3);
-      const end = cx(v * q);
-      line(cx(0), cy, end, cy, index === 0 ? C.cyan : index === 1 ? C.gold : C.quiet, 5);
-      dot(end, cy, 9, index === 0 ? C.cyan : index === 1 ? C.gold : C.quiet);
-      text(labels[index], left - 21, cy, 25, C.ink, { align: 'right', weight: 700 });
-      if (q > .48) text(dec(v, advantages ? 2 : 1), end, cy - 24, 24, C.ink, { mono: true, align: 'center' });
-    });
-  });
-  if (advantages) text('Aᵢ = (Rᵢ − μ) / σ', 54, 552, 28, C.ink, { mono: true });
-}
-function weight(p, isTeaser) {
-  graphTitle('Two weight sets with the same sum');
-  const t = smooth((p - (isTeaser ? .52 : .29)) / .53);
-  const beta1 = mix(1, 3, t);
-  const beta2 = 2 - beta1;
-  const mark = axis(110, 885, 416, -1.3, 3.3, [-1, 0, 1, 2, 3]);
-  line(mark(0), 107, mark(0), 421, C.line, 3);
-  for (const [label, value, y, color] of [['β₁', beta1, 211, C.cyan], ['β₂', beta2, 331, beta2 < 0 ? C.coral : C.gold]]) {
-    line(mark(0), y, mark(value), y, color, 4);
-    dot(mark(value), y, 12, color);
-    text(`${label} = ${dec(value, 1)}`, mark(value), y - 48, 34, color, { align: 'center', weight: 650 });
+function trainingTie(p) {
+  graphTitle('Training rows where both rubrics agree');
+  const px = axis(155, 883, 473, 0, 4, [0, 1, 2, 3, 4]);
+  const py = v => 473 - v * 41;
+  for (const value of [0, 2, 4, 6, 8]) {
+    line(155, py(value), 883, py(value), C.line, 1);
+    text(String(value), 134, py(value), 25, C.muted, { align: 'right', mono: true });
   }
-  text('Both predict 2x when the two inputs equal x.', 500, 509, 29, C.muted, { align: 'center' });
+  const current = 4 * smooth((p - .05) / .52);
+  line(px(0), py(0), px(current), py(2 * current), C.cyan, 7);
+  if (p > .27) {
+    const reveal = smooth((p - .27) / .42);
+    ctx.save();
+    ctx.globalAlpha = reveal;
+    ctx.setLineDash([16, 18]);
+    line(px(0), py(0), px(current), py(2 * current), C.gold, 3);
+    ctx.setLineDash([]);
+    text('(1, 1) and (3, −1) overlap', 530, 117, 30, C.ink, { weight: 650, align: 'center' });
+    ctx.restore();
+  }
+  for (const v of [1, 2, 3, 4]) if (v <= current) dot(px(v), py(2 * v), 7, C.ink);
+  text('Shared rubric score', 519, 552, 26, C.muted, { align: 'center' });
+}
+
+function groupAdvantage(p) {
+  graphTitle('Same prompt · standardized within each group');
+  const standardize = rewards => {
+    const mean = rewards.reduce((sum, reward) => sum + reward, 0) / rewards.length;
+    const sd = Math.sqrt(rewards.reduce((sum, value) => sum + (value - mean) ** 2, 0) / rewards.length);
+    return rewards.map(value => (value - mean) / sd);
+  };
+  const oldValues = standardize(ranking);
+  const newValues = standardize(lastRanking);
+  const px = axis(148, 873, 488, -1.5, 1.5, [-1.5, 0, 1.5]);
+  const q = smooth((p - .13) / .43);
+  line(px(0), 171, px(0), 484, C.quiet, 2);
+  oldValues.forEach((a, i) => {
+    const y = 238 + i * 89;
+    const current = mix(a, newValues[i], q);
+    text(['A', 'B', 'C'][i], 113, y, 31, C.ink, { align: 'right', weight: 700 });
+    line(px(0), y, px(current), y, i === 2 ? C.quiet : C.cyan, 6);
+    if (q > .04) dot(px(a), y, 7, C.quiet);
+    dot(px(current), y, 12, current < 0 ? C.coral : C.gold);
+    text(dec(current, 2), px(current), y - 28, 26, C.ink, { mono: true, align: 'center' });
+  });
+  text('Negative advantage', 270, 553, 25, C.muted, { align: 'center' });
+  text('Positive advantage', 755, 553, 25, C.muted, { align: 'center' });
+}
+
+// Carry the same three marks through the change in weights and the final ranking.
+function rewardMorph(p, finalShot) {
+  graphTitle('Same responses · same reward axis');
+  const progress = finalShot ? 1 : smooth((p - .12) / .72);
+  const b1 = mix(1, 3, progress);
+  const b2 = 2 - b1;
+  const rewards = toyReward([b1, b2]);
+  const px = axis(145, 904, 488, 0, 10, [0, 2, 4, 6, 8, 10]);
+  const winner = rewards[0] >= rewards[1] ? 0 : 1;
+  text(`β₁ = ${dec(b1, 1)}     β₂ = ${dec(b2, 1)}`, 145, 144, 33, C.ink, { mono: true });
+  rewards.forEach((reward, i) => {
+    const y = 220 + i * 86;
+    const color = i === winner ? C.gold : i === 2 ? C.quiet : C.cyan;
+    line(px(0), y, px(reward), y, color, 6);
+    dot(px(reward), y, 12, color);
+    text(['A', 'B', 'C'][i], 114, y, 29, C.ink, { align: 'right', weight: 700 });
+    text(dec(reward, 1), px(reward), y - 32, 27, color, { mono: true, align: 'center' });
+  });
+  text('When the two scores are equal, both weight sets predict 2x.', 500, 551, 27, C.muted, { align: 'center' });
 }
 
 function pairedLabels(p) {
@@ -483,8 +515,8 @@ function drawViz(kind, time, p, rect, vertical, wide) {
     block(0, 0, 1000, 600, C.panel);
     const graphs = {
       vectors: () => equality(p), sign: () => coefficients(p, kind), vif: () => vif(p),
-      affine: () => rankBars(p, kind), advantage: () => rankBars(p, kind),
-      weight: () => weight(p, vertical), rank: () => rankBars(p, kind),
+      trainingTie: () => trainingTie(p), advantage: () => groupAdvantage(p),
+      weight: () => rewardMorph(p, false), rank: () => rewardMorph(p, true),
       labels: () => pairedLabels(p), matched: () => matched(p), audit: () => signAudit(p),
       ridge: () => coefficients(p, kind), sparse: () => coefficients(p, kind),
       back: () => backProjection(p), intervals: () => intervals(p), stability: () => stability(p),
@@ -504,9 +536,9 @@ function highlight(kind, p) {
     case 'sign': return ['β₂ = 0', 'Sign-change threshold'];
     case 'vif': return [`${dec(1 / (1 - rmax * rmax))}×`, `VIF at r = ${dec(rmax, 3)}`];
     case 'responses': return ['A / B', 'Two rubric scores'];
-    case 'affine': return ['A > B > C', 'Before and after rescaling'];
-    case 'advantage': return ['ε = 0', 'Illustrative assumption'];
-    case 'weight': return ['(3, −1)', 'The sum of the weights stays at 2'];
+    case 'trainingTie': return ['R = 2x', 'Training reward under either rule'];
+    case 'advantage': return ['A → B', 'Above-average advantage changes hands'];
+    case 'weight': return ['2', 'Sum of the two weights'];
     case 'rank': return ['A → B', 'Highest-reward response'];
     case 'branches': return ['2,000', 'HelpSteer2 responses'];
     case 'labels': return ['4 ↔ 4', 'Attributes in the matched audit'];
@@ -548,7 +580,7 @@ function renderFrame(clipId, requestedFrame, { poster = false, width, height } =
   }
   ctx.setTransform(width / logicalW, 0, 0, height / logicalH, 0, 0);
   const wide = !portrait && cinematic.has(shot.scene);
-  const light = ['vectors', 'vif', 'affine', 'advantage', 'rank', 'matched', 'stability', 'scale'].includes(shot.scene);
+  const light = ['vectors', 'vif', 'trainingTie', 'advantage', 'matched', 'stability', 'scale'].includes(shot.scene);
   C = light ? paper : graphite;
   block(0, 0, logicalW, logicalH, C.bg);
   const [value, note] = highlight(shot.scene, p);
@@ -578,6 +610,10 @@ function renderFrame(clipId, requestedFrame, { poster = false, width, height } =
   }
   ctx.restore();
 
+  if (shot.scene === 'advantage') {
+    ctx.drawImage(deepseek, 112, 104, 62, 46);
+    text('DeepSeekMath · GRPO', 194, 130, 24, C.muted, { mono: true });
+  }
   if (!poster) {
     const caption = shot.voice.replaceAll('V I F', 'VIF').replaceAll('O L S', 'OLS').replaceAll('G R P O', 'GRPO');
     const elapsed = clamp((t - .16) / Math.min(4.5, (shot.end - shot.start) * .75));

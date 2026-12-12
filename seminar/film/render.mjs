@@ -11,12 +11,14 @@ const root = dirname(fileURLToPath(import.meta.url));
 const seminar = resolve(root, '..');
 const output = resolve(seminar, 'assets/videos');
 const posters = resolve(seminar, 'assets/posters');
-const type = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json' };
+const type = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    const file = resolve(root, '.' + decodeURIComponent(url.pathname));
-    if (!file.startsWith(root + sep)) throw new Error('Outside render directory');
+    const brandPath = '/deepseek.png';
+    const file = url.pathname === brandPath ? resolve(seminar, 'assets/brands/deepseek.png') :
+      resolve(root, '.' + decodeURIComponent(url.pathname));
+    if (url.pathname !== brandPath && !file.startsWith(root + sep)) throw new Error('Outside render directory');
     const body = await readFile(file);
     res.writeHead(200, { 'content-type': type[extname(file)] ?? 'application/octet-stream' });
     res.end(body);
@@ -82,7 +84,7 @@ async function renderVideo(page, clip, reportedErrors) {
       'stream=width,height,r_frame_rate,nb_frames', '-of', 'json', temporary], { encoding: 'utf8' });
     if (check.status !== 0) throw new Error(check.stderr || 'ffprobe failed');
     const [stream] = JSON.parse(check.stdout).streams;
-    if (Number(stream.nb_frames) !== clip.duration * fps || stream.r_frame_rate !== '30/1' ||
+    if (Number(stream.nb_frames) !== clip.duration * fps || stream.r_frame_rate !== `${fps}/1` ||
         stream.width !== (clip.vertical ? 1080 : 1920) || stream.height !== (clip.vertical ? 1920 : 1080)) {
       throw new Error(`Unexpected stream metadata: ${JSON.stringify(stream)}`);
     }
@@ -117,8 +119,10 @@ try {
     if (samplePath) {
       await mkdir(samplePath, { recursive: true });
       const at = clip.shots.map(shot => Math.floor((shot.start + (shot.end - shot.start) * .75) * fps));
-      if (clip.id.startsWith('02_')) at.push(599, 600, 601, 739, 809, 810, 811);
-      if (clip.id.startsWith('01_')) at.push(299, 300, 301, 539, 540, 541);
+      for (const shot of clip.shots.slice(1)) {
+        const edge = shot.start * fps;
+        at.push(edge - 1, edge, edge + 1);
+      }
       const first = await png(page, clip, at[0]);
       for (const f of at) await writeFile(resolve(samplePath, `${clip.id}-${f}.png`), await png(page, clip, f));
       if (!(await png(page, clip, at[0])).equals(first)) throw new Error(`${clip.id} did not render deterministically after a seek`);

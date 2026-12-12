@@ -1,5 +1,8 @@
 # Khi giám khảo AI chấm các tiêu chí quá giống nhau
 
+
+Bản trình chiếu hiện tại sử dụng một hình chủ đạo lớn và ba số liệu phụ ở phần tổng kết, lấy bố cục làm gợi ý từ [mẫu Figma iPhone 16 Pro](https://www.figma.com/design/YmlbsWCsiitE9PYi8HiH3w/All-Apple-Event-Summary-Slides-2019-2026--Community-?node-id=607-13). Ba tương tác giữ chỗ cho chủ thể qua từng bước: trục reward khi đổi trọng số, các hàng đáp án khi chuẩn hóa theo nhóm, và chung gốc tọa độ khi kéo góc giữa hai predictor. Trong clip xếp hạng, giữ nhãn A/B/C cố định qua điểm hòa để người xem theo được cả ba giá trị. Clip dọc và ngang xuất ở 60 fps.
+
 > Cập nhật khi dựng: deck, chữ trên hình, phụ đề và lời dẫn thành phẩm đều dùng tiếng Anh. Lời thoại tiếng Việt trong đặc tả này là bản tham chiếu nội dung. Kịch bản tiếng Anh được sử dụng nằm ở [film/timeline.mjs](film/timeline.mjs).
 
 Đặc tả sản xuất cho seminar Statistical Modeling. Dùng tài liệu này làm prompt đầu vào khi dựng năm clip ngang bằng Three.js, cắt một teaser dọc và phối hợp chúng với deck Beamer. Lời dẫn mẫu bằng tiếng Việt. Tiêu đề slide giữ tiếng Anh theo deck seminar hiện có.
@@ -37,7 +40,7 @@ Phân tích bản 640×360, 30 fps bằng rea-video. Vòng survey và review xá
 
 ### Prompt dựng lại cho nội dung seminar
 
-Tạo khung 1920×1080, 30 fps, tiêu đề bằng Avenir Next và chú thích ngắn. Cảnh 3D dùng nền #08090D, camera phối cảnh 39°, bề mặt graphite, ánh chính ấm và ánh cạnh cyan. Lấy một chủ thể mỗi cảnh. Mở bằng medium close-up, tăng nhẹ góc hoặc đổi góc để lộ đúng một chi tiết mang nghĩa. Giữ camera khi người xem cần đọc trục. Chuyển sang bằng chứng nền #F8F7F2, số chính màu #006557 và một màu ấm cho phép so. Đặt đồ thị lên khung chung, dùng thang cố định trong mỗi phép so và đặt nhãn cạnh dữ liệu. Tiêu đề vào trong 0,42 giây rồi dừng để đọc. Bỏ thanh tiến độ trang trí trong khung video. Giọng đọc và caption tiếng Anh giải thích hành động đang diễn ra.
+Tạo khung 1920×1080, 60 fps, tiêu đề bằng Avenir Next và chú thích ngắn. Cảnh 3D dùng nền #08090D, camera phối cảnh 39°, bề mặt graphite, ánh chính ấm và ánh cạnh cyan. Lấy một chủ thể mỗi cảnh. Mở bằng medium close-up, tăng nhẹ góc hoặc đổi góc để lộ đúng một chi tiết mang nghĩa. Giữ camera khi người xem cần đọc trục. Chuyển sang bằng chứng nền #F8F7F2, số chính màu #006557 và một màu ấm cho phép so. Đặt đồ thị lên khung chung, dùng thang cố định trong mỗi phép so và đặt nhãn cạnh dữ liệu. Tiêu đề vào trong 0,42 giây rồi dừng để đọc. Bỏ thanh tiến độ trang trí trong khung video. Giọng đọc và caption tiếng Anh giải thích hành động đang diễn ra.
 
 Ở clip ranking, giữ A = (3, 4), B = (4, 2), C = (2, 2). Dùng chung ví dụ này cho slide 2–4 và recap. Trên video, mở bằng ba khối 3D, cắt sang hai biểu đồ điểm có cùng thang khi so hai bộ trọng số, rồi chuyển sang nhịp giải thích dấu. Trên slide, giữ nội dung đọc theo ba nhịp và để người nói quyết định lúc lộ kết quả. Trong các phần học thuật, slide 10–15 dẫn từ góc cột tới hạng, trị kỳ dị và VIF. Phần diễn giải dài và giả thiết toán học nằm trong presenter notes. [Kịch bản và mốc dựng](film/timeline.mjs) · [Sân khấu Three.js](film/world.mjs) · [Khung compositing](film/stage.mjs) · [Presenter notes](presenter_notes.md)
 
@@ -129,8 +132,8 @@ Năm clip Manim đang có ở [assets/videos](assets/videos), 1280×720, 30 fps,
 
 | Thành phần | Giá trị đề xuất cho tác phẩm |
 |---|---|
-| Clip seminar | 1920×1080, 30 fps, 16:9. Mỗi clip mở bằng poster đã có nội dung. Chừa tối thiểu 96 px hai cạnh và 64 px phía trên. Ưu tiên đồ thị và công thức ở khoảng 65–75% chiều ngang. |
-| Teaser | 1080×1920, 30 fps, 9:16, 60 s. Dựng lại bố cục bằng camera và anchor riêng. Giữ hình chính trong x=90–900, y=240–1360. Caption đặt khoảng y=1240–1380, dịch nhẹ nếu giao vật thể. Thử xem ở 360×640. |
+| Clip seminar | 1920×1080, 60 fps, 16:9. Mỗi clip mở bằng poster đã có nội dung. Chừa tối thiểu 96 px hai cạnh và 64 px phía trên. Ưu tiên đồ thị và công thức ở khoảng 65–75% chiều ngang. |
+| Teaser | 1080×1920, 60 fps, 9:16, 60 s. Dựng lại bố cục bằng camera và anchor riêng. Giữ hình chính trong x=90–900, y=240–1360. Caption đặt khoảng y=1240–1380, dịch nhẹ nếu giao vật thể. Thử xem ở 360×640. |
 | Nền video | Graphite `#101419`, mặt bàn `#202830`, nét phụ `#51606A`, chữ `#F2F1EC`. Tăng bề dày nét khi xuất chiếu. Nhiễu nền tĩnh, tối đa khoảng 2% biên độ luma và tắt nếu mã hóa làm bẩn nét. |
 | Màu có nghĩa | Cyan `#54C2DB` cho đường/thẻ đang được theo dõi. Ochre `#D9A253` cho đại lượng hoặc nhóm so sánh. Coral `#E78477` chỉ đánh dấu hệ số nghịch dấu hoặc điểm rủi ro. Văn bản vẫn gọi tên series. Khác kiểu gạch/marker khi cần phân biệt 9B và 27B. |
 | Chữ | Avenir Next cho headline và caption, IBM Plex Mono cho mã và số đang chạy, CMU Serif cho thân PDF. Cỡ 64–80 px cho headline ở 1080p, 40–52 px cho phát hiện chính, 28–34 px cho trục, ít nhất 24 px cho nguồn. Dùng font được phép đóng gói, xác nhận đủ dấu tiếng Việt và ký hiệu toán. |
@@ -163,7 +166,7 @@ Caption teaser dùng chữ trắng đậm, viền tối 3–5 px tại 1080 px n
 
 Giao cho agent dựng phim từ mục 1–4 và shot list dưới đây. Tạo scene, mô hình, vật liệu, chuyển động, chữ và biểu đồ bằng Three.js. Bàn chấm, trục, thẻ, funnel và dấu chấm là hình học procedural. Dùng trục, mặt lưới và marker 3D cho chính hình học cần nhìn. Caption và công thức là lớp chữ riêng, rasterize ở kích thước đầu ra nếu cần, sao cho dễ đọc và có thể xuất phụ đề. Nguồn hình ảnh trong tác phẩm gồm hình học tự tạo và dữ liệu đã qua R. Dùng giọng đọc tiếng Việt của người thuyết trình hoặc giọng tổng hợp được cấp phép. Đối chiếu với ba URL trong mục 1 để kiểm tra nhịp dựng, cách đặt neo, khoảng nghỉ và cách đổi cỡ cảnh.
 
-**Quy ước shot.** Thời gian tương đối đầu clip, khoảng `[in,out)`. Ký hiệu `P35` là perspective với vertical FOV 35°, `O` là orthographic. Tốc độ camera tính từ các mốc của shot. Tại thời điểm cùng thẻ đổi vai trò, dùng match cut giữ anchor gần cùng vị trí. Với cảnh nhìn dọc bàn, dấu điểm trên sàn hoặc một thẻ còn lại làm mốc tỷ lệ. Track tiếng và caption ưu tiên vào đúng động từ trong lời thoại mẫu. Có thể điều chỉnh cue trước khi khóa render, giữ nguyên tổng thời lượng. Ba đồng hồ có vai trò riêng. Thời gian trong câu chuyện đi từ lúc chấm thẻ đến lúc đo lại độ ổn định trên mẫu train. Thời gian người xem thấy là 32–50 giây mỗi clip ngang và 60 giây ở teaser. Nhịp dựng đi theo cue lời và chuyển động. Khi có nhạc code-only, có thể dùng lưới thử 100 BPM (18 frame/beat ở 30 fps) rồi giữ các cue đọc số theo lời. Nhạc không quyết định mốc thống kê.
+**Quy ước shot.** Thời gian tương đối đầu clip, khoảng `[in,out)`. Ký hiệu `P35` là perspective với vertical FOV 35°, `O` là orthographic. Tốc độ camera tính từ các mốc của shot. Tại thời điểm cùng thẻ đổi vai trò, dùng match cut giữ anchor gần cùng vị trí. Với cảnh nhìn dọc bàn, dấu điểm trên sàn hoặc một thẻ còn lại làm mốc tỷ lệ. Track tiếng và caption ưu tiên vào đúng động từ trong lời thoại mẫu. Có thể điều chỉnh cue trước khi khóa render, giữ nguyên tổng thời lượng. Ba đồng hồ có vai trò riêng. Thời gian trong câu chuyện đi từ lúc chấm thẻ đến lúc đo lại độ ổn định trên mẫu train. Thời gian người xem thấy là 32–50 giây mỗi clip ngang và 60 giây ở teaser. Nhịp dựng đi theo cue lời và chuyển động. Khi có nhạc code-only, có thể dùng lưới thử 100 BPM (36 frame/beat ở 60 fps) rồi giữ các cue đọc số theo lời. Nhạc không quyết định mốc thống kê.
 
 ### 01 · Multicollinearity geometry · 32 s · Slide 3
 

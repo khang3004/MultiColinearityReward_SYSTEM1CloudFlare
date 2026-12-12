@@ -1,4 +1,4 @@
-export const fps = 30;
+export const fps = 60;
 
 const clips = [
   ['01_multicollinearity_geometry_threejs', 'The geometry of collinearity', 32, 22, [
@@ -8,12 +8,12 @@ const clips = [
     [18, 'sign', 'A coefficient crosses zero', 'A small change in the fitted solution can move the second coefficient below zero.'],
     [27, 'vif', 'Uncertainty grows', 'In this two-predictor example, the variance inflation factor exceeds seven.'],
   ]],
-  ['02_grpo_reward_hacking_threejs', 'When reward rankings change', 36, 31, [
-    [0, 'responses', 'Three responses. Two rubrics.', 'Consider three responses scored on two rubrics. Equal weights put A first.'],
-    [5, 'affine', 'A new scale, the same order', 'Multiply every reward by the same positive number and add a constant. The order stays the same.'],
-    [12, 'advantage', 'Standardize within the group', 'With epsilon set to zero, the standardized advantages also stay the same.'],
-    [19, 'weight', 'Same sum. Different weights.', 'Change the weights from one and one to three and minus one. Their sum stays at two.'],
-    [27, 'rank', 'A new winner', 'B now outranks A. The same group of responses receives a different reward signal.'],
+  ['02_grpo_reward_hacking_threejs', 'The fit stays. The winner flips.', 36, 21, [
+    [0, 'responses', 'Which answer would you reinforce?', 'A leads on rubric two. B leads on rubric one. Pick an answer.'],
+    [5, 'trainingTie', 'Both rules learn the same line', 'On training rows where the rubrics agree, both weight rules predict twice the score.'],
+    [12, 'weight', 'Watch the reward cross over', 'Start with equal weights. Move weight to rubric one. The two weights still add to two.'],
+    [21, 'rank', 'The same prompt. A new winner.', 'A drops from seven to five. B rises from six to ten.'],
+    [26, 'advantage', 'What the policy sees', 'In DeepSeek’s G R P O, the group supplies the baseline. A falls below average. B becomes the strongest positive signal.'],
   ]],
   ['03_halo_vs_human_threejs', 'The judge halo effect', 44, 31, [
     [0, 'branches', 'Same responses, two sources', 'We compare two sets of ratings for the same responses.'],

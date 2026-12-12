@@ -17,13 +17,15 @@ const webDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(webDir, '..');
 const webFiles = new Set(['present.html', 'player.css', 'player.js', 'slides.js', 'slide-data.js']);
 const rootFiles = new Set(['seminar_deck.pdf']);
-const assetFile = /^assets\/(?:posters|videos|charts|reading|brands)\/[a-zA-Z0-9_.-]+$/;
+const assetFile = /^assets\/(?:posters|videos|charts|reading|brands|sources)\/[a-zA-Z0-9_.-]+$/;
+const analysisFigure = /^r_analysis\/(?:outputs\/fig0[1-7]_[a-zA-Z0-9_]+\.png|tikz\/tikz_02_dag_halo\.(?:png|pdf))$/;
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.pdf': 'application/pdf',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.mp4': 'video/mp4',
 };
 
@@ -62,6 +64,8 @@ const server = createServer(async (req, res) => {
       file = resolve(webDir, webFile);
     } else if (rootFiles.has(rel) || assetFile.test(rel)) {
       file = resolve(root, rel);
+    } else if (analysisFigure.test(rel)) {
+      file = resolve(root, '..', rel);
     }
     if (!file || !type) {
       res.writeHead(404).end('Not found');

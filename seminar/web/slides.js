@@ -20,13 +20,6 @@
     <button class="close-clip" type="button" data-action="close">Back to poster</button>
     <a href="assets/videos/${stem}.mp4" target="_blank" rel="noopener">Open MP4 ↗</a></div>`,
   });
-  const row = (name, value, max, step, accent = false, suffix = '') =>
-    `<div class="bar-row${accent ? ' accent' : ''}" data-build="${step}">
-      <span class="bar-label">${name}</span>
-      <span class="bar-plot"><span class="bar-fill" style="--bar:${value / max * 100}%"></span>
-      <strong>${value}${suffix}</strong></span>
-    </div>`;
-
   const mark = (name, className = '') =>
     `<img class="brand-mark ${className}" src="assets/brands/${name}.png" alt="">`;
   const external = (url, label) => `<a href="${url}" target="_blank" rel="noopener">${label} ↗</a>`;
@@ -37,35 +30,107 @@
     colab: 'https://research.google.com/colaboratory/faq.html',
     grpo: 'https://arxiv.org/abs/2402.03300',
   };
+  const reference = {
+    r1: 'https://arxiv.org/abs/2501.12948',
+    grpoFigure: 'https://arxiv.org/pdf/2402.03300#page=13',
+    datasetPaper: 'https://arxiv.org/abs/2406.08673',
+    datasetRow: 'https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0&row=68',
+    faraway: 'https://julianfaraway.github.io/faraway/LMR/',
+  };
+  const report = 'assets/reading/statistical_modeling_report.pdf';
+  const charts = {
+    correlation: ['Clef rubric correlations', '../r_analysis/outputs/fig01_corr_heatmap.png', 'Correlations among the ten Clef 9B rubrics on the training rows.'],
+    matched: ['Human × Clef correlation', 'assets/charts/seminar_cross_method.png', 'Matched attributes are outlined. The four-by-four matrix uses the same responses.', 'assets/charts/seminar_cross_method.pdf'],
+    discriminant: ['Discriminant validity', '../r_analysis/outputs/fig02_discriminant_validity.png', 'The original R rendering of the cross-method comparison.'],
+    ridge: ['Ridge coefficient paths', '../r_analysis/outputs/fig03_ridge_path.png', 'Each line tracks a coefficient as the ridge penalty changes.'],
+    lasso: ['Lasso coefficient paths', '../r_analysis/outputs/fig04_lasso_path.png', 'As the penalty grows, some coefficient paths reach zero.'],
+    pcr: ['PCR scree plot', '../r_analysis/outputs/fig05_pcr_scree.png', 'The fraction of predictor variance explained by each principal component.'],
+    bootstrap: ['Bootstrap intervals', 'assets/charts/seminar_bootstrap.png', 'Intervals from 1,000 pairs-bootstrap refits of the full training design.', 'assets/charts/seminar_bootstrap.pdf'],
+    scaling: ['Scaling from 9B to 27B', '../r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png', 'Two Clef judges score the same responses. Compare conditioning, stability and held-out fit.'],
+    widths: ['Mean OLS interval width', 'assets/charts/seminar_scaling_width.png', 'Mean width of the 95% OLS bootstrap intervals on the same training responses.', '../r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png'],
+    halo: ['The halo hypothesis', '../r_analysis/tikz/tikz_02_dag_halo.png', 'Project diagram of a possible mechanism. Causal identification would require a separate design.', '../r_analysis/tikz/tikz_02_dag_halo.pdf'],
+    grpo: ['PPO and GRPO · DeepSeekMath', 'assets/sources/grpo-figure.png', 'Figure 4, cropped to the diagram. The group of rewards supplies the baseline in GRPO.', reference.grpoFigure],
+  };
+  window.seminarCharts = charts;
+  const chartButton = (key, label = charts[key][0]) =>
+    `<button type="button" class="evidence-button" data-chart="${key}">${label} <span aria-hidden="true">↗</span></button>`;
+  const chartPreview = key => {
+    const [title, file] = charts[key];
+    return `<button type="button" class="chart-preview" data-chart="${key}" aria-label="Enlarge ${title}"><img src="${file}" alt=""><span>${title} ↗</span></button>`;
+  };
+  const cover = (file, title, url) =>
+    `<a class="paper" href="${url}" target="_blank" rel="noopener">
+      <img src="assets/sources/${file}" alt=""><span>${title} ↗</span></a>`;
+  const groupRows = ['A', 'B', 'C'].map((name, index) =>
+    `<div class="signal-row" data-signal-row="${index}">
+      <b>${name}</b>
+      <span class="signal-track" aria-hidden="true"><i></i></span><strong class="signal-value"></strong>
+    </div>`).join('');
   const helpfulness = [data.HelpZero, data.HelpOne, data.HelpTwo, data.HelpThree, data.HelpFour];
 
+  const r1Stages = [
+    ['R1-Zero', 'DeepSeek-V3-Base → GRPO', 'Reward correct answers and formatting. Reasoning improves, but outputs can mix languages and be hard to read.'],
+    ['Start with examples', 'V3-Base → supervised fine-tuning', 'Show the model a small set of readable worked solutions.'],
+    ['Train reasoning', 'Supervised model → reasoning RL', 'Practice verifiable problems in math, code and logic.'],
+    ['Keep good solutions', 'Sample → filter → fine-tune V3-Base', 'Use filtered reasoning traces and general tasks to fine-tune V3-Base again.'],
+    ['Align the final model', 'Broad reinforcement learning → R1', 'Keep verifiable rewards for reasoning and add feedback for helpfulness and harmlessness.'],
+  ];
   const opening = [
     {
-      title: 'Same training fit. Opposite winner.', theme: 'dark explanation ranking',
-      content: `<div class="explain-body">
-        <p class="lead-line">If two rubric scores always agree, the training data only identify the sum of their weights.</p>
-        <table class="rank-table">
-          <thead><tr><th scope="col">New answer</th><th scope="col">Rubric scores</th>
-          <th scope="col">Weights (1, 1)</th><th scope="col">Weights (3, −1)</th></tr></thead>
-          <tbody><tr><th scope="row">A</th><td>(3, 4)</td><td><b>7</b></td><td><b data-build="2">5</b></td></tr>
-          <tr><th scope="row">B</th><td>(4, 2)</td><td>6</td><td><b class="new-winner" data-build="2">10</b></td></tr></tbody>
-        </table>
-        <p class="takeaway" data-build="3">Which answer will training reinforce?</p>
-      </div><p class="slide-foot">Illustrative example · Two rubric scores on a 0–4 scale</p>`,
+      title: 'Pick the answer to reinforce.', theme: 'dark explanation ranking rank-reveal', firstBuild: 0,
+      content: `<div class="rank-scene" data-demo="reward">
+        <div class="rank-script">
+          <p class="rank-story" data-rank-story>Two answers. Two rubric scores.</p>
+          <div class="rank-choices" role="group" aria-label="Predict the winning answer">
+            <button type="button" data-pick="A">Choose A</button>
+            <button type="button" data-pick="B">Choose B</button>
+          </div>
+          <div class="segmented rank-rules" role="group" aria-label="Rubric weights">
+            <button type="button" data-mode="0">(1, 1)</button><button type="button" data-mode="1">(3, −1)</button>
+          </div>
+          <output class="demo-result" aria-live="polite"></output>
+        </div>
+        <div class="rank-board" aria-label="Rubric scores and rewards">
+          <div class="rank-board-header"><span aria-hidden="true"></span><span>Rubrics 1 / 2</span><span>Reward</span></div>
+          ${['A', 'B', 'C'].map((label, i) => `<div class="rank-lane" data-signal-row="${i}">
+            <b class="rank-answer">${label}</b>
+            <span class="rank-rubrics">${['3 / 4','4 / 2','2 / 2'][i]}</span>
+            <span class="rank-meter"><i aria-hidden="true"></i><strong class="signal-value">?</strong></span>
+          </div>`).join('')}
+          <div class="rank-axis" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
+        </div>
+        <div class="rank-anchor"><span>Where the rubrics agree</span><b>(x, x) → 2x</b><span>Both rules give the same training reward.</span></div>
+      </div><p class="slide-foot">Illustrative rewards · A, B and C are new answers</p>`,
     },
     {
-      title: 'A reward is a training signal', theme: 'explanation',
-      content: `<div class="explain-body">
-        <div class="path-flow">
-          <div><strong>One prompt</strong><span>Sample several responses</span></div><i aria-hidden="true">→</i>
-          <div data-build="1"><strong>Rubric scores</strong><span>Judge each response</span></div><i aria-hidden="true">→</i>
-          <div data-build="2"><strong>Scalar reward</strong><span>Rank within the group</span></div>
-        </div>
-        <div class="formula-split">
-          <div data-build="2"><strong class="math">Rᵢ = β₀ + xᵢᵀβ</strong><p>Fit rubric weights to human helpfulness.</p></div>
-          <div data-build="3"><strong class="math">Aᵢ = (Rᵢ − μ<sub>R</sub>) / (σ<sub>R</sub> + ε)</strong><p>Group normalization preserves reward order.</p></div>
-        </div>
-      </div><p class="slide-foot">Reward-model audit · ${external(sources.grpo, 'GRPO paper')}</p>`,
+      title: 'How DeepSeek teaches a model to reason', theme: 'dark explanation deepseek', firstBuild: 1,
+      content: `<div class="interactive-layout grpo-layout" data-demo="grpo">
+          <div class="demo-copy">
+            <div class="brand-line">${mark('deepseek')}<strong>DeepSeekMath<br>Group Relative Policy Optimization</strong></div>
+            <div class="segmented" role="group" aria-label="DeepSeek explainer">
+              <button type="button" data-mode="0">GRPO in one prompt</button><button type="button" data-mode="1">How R1 was trained</button>
+            </div>
+            <p class="grpo-explanation" data-grpo-copy aria-live="polite"></p>
+            <div class="grpo-sources">${chartButton('grpo', 'Original algorithm figure')} · ${external(reference.r1, 'R1 report')}</div>
+          </div>
+          <div class="grpo-visual">
+            <section data-grpo-view="0" aria-label="Illustrative group rewards and advantages">
+              <p class="prompt-line"><b>Prompt</b> · What is 12 × 8?</p>
+              <div class="segmented grpo-stages" role="group" aria-label="Steps in one GRPO update">
+                <button type="button" data-grpo-step="0">Sample</button><button type="button" data-grpo-step="1">Score</button>
+                <button type="button" data-grpo-step="2">Compare</button><button type="button" data-grpo-step="3">Train</button>
+              </div>
+              <div class="signal-chart group-chart">${groupRows}</div>
+              <p class="group-caption" aria-live="polite"></p>
+            </section>
+            <section data-grpo-view="1" aria-label="DeepSeek-R1 training stages" hidden>
+              <div class="r1-stages" role="group" aria-label="R1 training stages">${r1Stages.map(([label], i) =>
+                `<button type="button" data-r1-step="${i}">${label}</button>`).join('')}</div>
+              <div class="r1-detail" aria-live="polite">${r1Stages.map(([, title, copy], i) =>
+                `<div data-r1-detail="${i}" hidden><b>${title}</b><p>${copy}</p></div>`).join('')}</div>
+            </section>
+          </div>
+        </div><p class="slide-foot">The group provides the baseline. Our project studies the scores that could feed such an update. · ${external(sources.grpo, 'DeepSeekMath')}</p>`,
     },
   ];
 
@@ -75,11 +140,12 @@
       content: `<div class="explain-body split-explain">
         <div>
           <div class="brand-line">${mark('nvidia')} ${mark('huggingface')} <strong>nvidia/HelpSteer2</strong></div>
-          <div class="label-stack">
-            <p>One row · prompt + assistant response</p>
-            <p data-build="1"><b>Target</b> · Human helpfulness, 0–4</p>
-            <p data-build="2"><b>Audit labels</b> · Correctness, coherence, complexity, verbosity</p>
-          </div>
+          <article class="dataset-record" data-build="1">
+            <div><span>Prompt</span><p>write a joke</p></div>
+            <div><span>Response</span><p>What did the janitor say when he jumped out of the closet?<br>Supplies!</p></div>
+            <div class="record-scores" data-build="2"><b>Helpfulness 3 / 4</b><span>Correctness 4 · Coherence 4 · Complexity 1 · Verbosity 0</span></div>
+          </article>
+          <div class="dataset-link">${external(reference.datasetRow, 'Public training row 68')}</div>
         </div>
         <div aria-label="Helpfulness distribution for the project sample">
           <b class="chart-label">Human helpfulness in our ${data.SampleSize} rows</b>
@@ -187,13 +253,22 @@ svd(scale(dat$X_train))$d</span>
   ];
 
   const vifSlide = {
-    title: 'A coefficient needs its own variation', theme: 'explanation',
-    content: `<div class="explain-body proof">
-      <div><strong class="math">zⱼ = xⱼ − x̂ⱼ</strong><p>Regress xⱼ on the other columns. Keep what they cannot explain.</p></div>
-      <div data-build="2"><strong class="math">‖zⱼ‖² = S<sub>xx,j</sub>(1 − Rⱼ²)</strong><p>Rⱼ² measures how well the other predictors recover xⱼ.</p></div>
-      <div class="example-band" data-build="3"><b class="math">Var(β̂ⱼ ∣ X) = σ² · VIFⱼ / S<sub>xx,j</sub></b>
-        <p>VIFⱼ = 1/(1 − Rⱼ²) · At Rⱼ² = 0.90, the variance multiplier is 10.</p></div>
-    </div><p class="slide-foot">Frisch–Waugh–Lovell · S<sub>xx,j</sub> is the centered sum of squares</p>`,
+    title: 'Watch the unique signal disappear.', theme: 'vif-scene-slide', firstBuild: 1,
+    content: `<div class="vif-scene" data-demo="vif">
+      <figure class="projection-figure">
+        <canvas width="900" height="520" role="img" aria-label="Projection of one predictor onto the other predictors"></canvas>
+        <figcaption><span>Predictor xⱼ</span><span>Explained by the other columns</span><span>Unique residual zⱼ</span></figcaption>
+      </figure>
+      <div class="vif-copy">
+        <label for="aux-fit">Predictor variation explained <output id="aux-fit-label">50%</output></label>
+        <input id="aux-fit" type="range" min="0" max="99" value="50">
+        <div class="vif-presets" role="group" aria-label="Explained variation examples">
+          <button type="button" data-fit="50">50%</button><button type="button" data-fit="90">90%</button><button type="button" data-fit="99">99%</button>
+        </div>
+        <div class="vif-result"><strong data-vif-output>2×</strong><span>Coefficient variance multiplier</span></div>
+        <p data-residual-story>50% of the predictor’s variation remains unique.</p>
+      </div>
+    </div><p class="slide-foot">Toy projection · VIFⱼ = 1/(1 − Rⱼ²) · Hold residual noise and predictor spread fixed</p>`,
   };
 
   const haloSlide = {
@@ -211,7 +286,7 @@ svd(scale(dat$X_train))$d</span>
         <span>Complexity</span><span>Depth*</span>
         <span>Verbosity</span><span>Conciseness*</span>
       </div>
-    </div><p class="slide-foot">Illustrative shared-factor model · *Approximate matches</p>`,
+    </div><p class="slide-foot">Illustrative shared-factor model · *Approximate matches · ${chartButton('halo', 'Project diagram')}</p>`,
   };
 
   const remedySlide = {
@@ -221,108 +296,137 @@ svd(scale(dat$X_train))$d</span>
       <article data-build="2"><strong>Lasso</strong><b class="math">λ‖β‖₁</b><p>Can set redundant weights to zero.</p></article>
       <article data-build="3"><strong>Elastic Net</strong><b class="math">L₁ + L₂</b><p>Balances selection and shrinkage.</p></article>
       <article data-build="4"><strong>PCR</strong><b class="math">β̂ = V<sub>k</sub>α̂</b><p>Fits retained PCs, then maps weights back.</p></article>
-    </div><p class="slide-foot">Compare held-out fit and coefficient stability · Same training folds</p>`,
+    </div><p class="slide-foot">Same training folds · ${chartButton('ridge', 'Ridge path')} ${chartButton('lasso', 'Lasso path')} ${chartButton('pcr', 'PCR scree')}</p>`,
   };
 
   window.seminarSlides = [
     {
-      title: 'When AI judges agree too much', theme: 'dark hero',
-      content: `<span class="hero-kicker">HCMUS · Statistical Modeling Seminar</span>
-        <p class="hero-sub">Multicollinearity in<br>GRPO reward models</p>
-        <p class="hero-sample">${data.SampleSize} HelpSteer2 responses</p>
-        <div class="contour" role="img" aria-label="An elongated loss contour with two near-equivalent solutions">
-          <i class="contour-x"></i><i class="contour-y"></i>${contour}
-          <i class="contour-dot"></i><span class="x-label">β₁</span><span class="y-label">β₂</span>
-        </div>`,
+      title: 'The fit stays.\nThe winner\nflips.', theme: 'dark premiere',
+      content: `<div class="premiere-visual" aria-hidden="true">
+        <span class="premiere-tile premiere-a">A</span>
+        <span class="premiere-tile premiere-b">B</span>
+      </div>
+      <div class="premiere-copy">
+        <p>Multicollinearity in AI reward models</p>
+        <a class="premiere-start" href="web/present.html#slide-2" data-jump="2">Choose an answer <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="slide-foot">HCMUS · Statistical Modeling · ${data.SampleSize} HelpSteer2 responses</p>`,
     },
     ...opening,
     movie('One weight changes the ranking', '02_grpo_reward_hacking_threejs', 36),
     ...dataSlides,
     {
-      title: 'Same fit. Different weights.', theme: 'geometry', firstBuild: 0,
-      content: `<div class="vector-plot" aria-label="Two predictor vectors approach the same direction">
-        <i class="axis-x"></i><i class="axis-y"></i><i class="vector vector-one"></i>
-        <span class="vector vector-two"><span class="vector-label second">x₂</span></span>
-        <span class="vector-label first">x₁</span>
-        <span class="angle-note" data-build="1">θ ≈ 21.7°</span>
-      </div>
-      <div class="equation" data-build="2"><strong>r = cos θ</strong><p>Centered columns · Unit length</p></div>`,
+      title: 'Same fit. Different weights.', theme: 'geometry explorable', firstBuild: 0,
+      content: `<div data-demo="angle" class="angle-demo">
+        <div class="vector-plot" role="img" aria-label="Two equal-length predictor vectors">
+          <i class="axis-x"></i><i class="axis-y"></i><i class="vector vector-one"></i>
+          <span class="vector vector-two"><span class="vector-label second">x₂</span></span>
+          <span class="vector-label first">x₁</span>
+        </div>
+        <div class="angle-readout">
+          <div><span>Correlation</span><strong data-angle-r></strong></div>
+          <div><span>Two-predictor VIF</span><strong data-angle-vif></strong></div>
+          <label for="predictor-angle">Angle <output id="predictor-degrees"></output></label>
+          <input id="predictor-angle" type="range" min="0" max="90" value="55" step="0.01">
+        </div>
+        <span data-build="1" class="angle-beat">Observed pair · relevance and instruction following</span>
+        <p class="slide-foot">Centered unit-length columns · r = cos θ · VIF = 1 / (1 − r²) · ${chartButton('correlation', 'View all correlations')}</p>
+      </div>`,
     },
     ...rankAndSvd,
     movie('The loss valley flattens', '01_multicollinearity_geometry_threejs', 32),
     vifSlide,
     {
-      title: 'Three checks for stability',
-      content: `<div class="checks">
-        <div data-build="1"><strong>Adj. GVIF</strong><span>Term overlap · GVIF<sup>1/(2df)</sup></span></div>
-        <div data-build="2"><strong>κ</strong><span>Weakest direction · s<sub>max</sub> / s<sub>min</sub></span></div>
-        <div data-build="3"><strong>Bootstrap</strong><span>Refit on resampled training rows</span></div>
-      </div>`,
+      title: 'Would you trust this weight?', theme: 'clarity-audit',
+      content: `<div class="clarity-scene">
+        <p class="clarity-rubric">Clarity</p>
+        <div class="clarity-track">
+          <div><span>Compared on its own</span><strong>${data.ClarityR}</strong><p>Marginal correlation with helpfulness</p></div>
+          <div data-build="2"><span>Holding other inputs fixed</span><strong>${data.ClarityBeta.replace('-', '−')}</strong><p>OLS coefficient in the full model</p></div>
+        </div>
+        <div class="clarity-detail" data-build="3">
+          <p><strong>${data.ClarityLow.replace('-', '−')} to ${data.ClarityHigh.replace('-', '−')}</strong> · 95% bootstrap interval for the Clarity weight</p>
+          ${chartButton('bootstrap', 'Check all intervals')}
+        </div>
+      </div><p class="slide-foot">HelpSteer2 training split · Correlation and slope are on different scales</p>`,
     },
     {
-      title: 'Task domain still matters',
-      content: `<div class="domain-stat">
-        <strong data-build="1">${number(data.DomainF, '', 2)}</strong>
-        <span data-build="1">Partial F statistic for the domain block</span>
-        <p data-build="2">Joint test · Compare the model with and without all domain terms.</p>
-      </div><p class="slide-foot">RQ1 · HelpSteer2 training split</p>`,
+      title: 'Does task domain add information?', theme: 'domain-audit',
+      content: `<div class="domain-comparison">
+        <div class="domain-model"><b>Rubrics + length</b><i></i><strong>100%</strong></div>
+        <div class="domain-model domain-added" data-build="2"><b>+ Task domain</b><i style="--retained:${Number(data.DomainResidual) / 100}"></i><strong>${data.DomainResidual}%</strong></div>
+        <p class="domain-axis">Training residual sum of squares · relative to the reduced model</p>
+        <div class="domain-verdict" data-build="3"><strong>${data.DomainGain}%</strong><span>Less residual variation<br><small>F(${data.DomainDf}, ${data.DomainResidDf}) = ${data.DomainF} · p = ${data.DomainPMantissa} × 10<sup>${data.DomainPExponent.replace('-', '−')}</sup></small></span></div>
+      </div><p class="slide-foot">RQ1 · Nested OLS models fit to the same training rows · All domain levels tested jointly</p>`,
     },
     haloSlide,
     movie('Judge scores move together', '03_halo_vs_human_threejs', 44),
     {
-      title: 'More overlap in Clef scores',
-      content: `<div class="comparison">
-        <div class="hero-number" data-build="3"><strong>${number(data.VifRatio, '×', 1)}</strong>
-          <span>Maximum VIF ratio</span><p>Clef 9B vs. human ratings</p></div>
-        <div class="comparison-bars">
-          ${row('Human ratings', data.MatchHumanVif, 8, 1)}
-          ${row('Clef 9B', data.MatchJudgeVif, 8, 2, true)}
-        </div>
-      </div><p class="slide-foot">RQ2 · Four matched attributes · Same responses</p>`,
+      title: 'More overlap in Clef scores', theme: 'chart-slide',
+      content: `<div class="evidence-layout">
+          <div class="evidence-claim">
+            <strong>${number(data.VifRatio, '×', 1)}</strong><span>Maximum VIF</span>
+            <p>Clef 9B <b>${data.MatchJudgeVif}</b> · Human <b>${data.MatchHumanVif}</b></p>
+            <p class="evidence-detail" data-build="2">Outlined cells mark intended matches across raters.</p>
+            <div class="evidence-actions" data-build="2">${chartButton('correlation', 'Ten-rubric heatmap')} ${chartButton('discriminant', 'Original R plot')}</div>
+          </div>
+          ${chartPreview('matched')}
+        </div><p class="slide-foot">RQ2 · Same responses, four attributes per design · VIF is computed within each source.</p>`,
     },
     remedySlide,
     movie('Three ways to stabilize weights', '04_regularization_geometry_pcr_threejs', 50),
     {
-      title: 'Lasso cuts sign reversals',
-      content: `<div class="estimator-bars">
-        ${row('OLS', data.OlsFlip, 40, 1, false, '%')}
-        ${row('Ridge', data.RidgeFlip, 40, 2, false, '%')}
-        ${row('Lasso', data.LassoFlip, 40, 3, true, '%')}
-      </div>
-      <p class="chart-caption" data-build="1">Mean opposite-sign rate · 1,000 resamples</p>
-      <p class="slide-foot">RQ3 · Reference sign from each marginal correlation</p>`,
+      title: 'Lasso cuts sign reversals', theme: 'chart-slide',
+      content: `<div class="evidence-layout">
+          <div class="evidence-claim">
+            <strong>${number(data.LassoFlip, '%', 2)}</strong><span>Lasso opposite-sign rate</span>
+            <p>OLS ${data.OlsFlip}% · Ridge ${data.RidgeFlip}%</p>
+            <p class="evidence-detail" data-build="2">The vertical line marks zero. Each row shows one rubric.</p>
+          </div>
+          ${chartPreview('bootstrap')}
+        </div><p class="slide-foot">RQ3 · 1,000 pairs bootstrap resamples · Marginal correlation supplies the reference sign</p>`,
     },
     movie('A larger judge, similar collinearity', '05_scaling_paradox_9b_27b_threejs', 34),
     {
-      title: 'Narrower intervals at 27B',
-      content: `<div class="comparison scaling">
-        <div class="hero-number" data-build="2"><strong>${number(data.IntervalDrop, '%')}</strong>
-          <span>Narrower OLS CIs</span></div>
-        <div class="metric-lines">
-          <div data-build="1"><span>Mean interval width</span><strong>${data.SmallCI} → ${data.LargeCI}</strong></div>
-          <div data-build="3"><span>Condition number</span><strong>${data.SmallKappa} → ${data.LargeKappa}</strong></div>
-          <p data-build="3">Mean S<sub>xx</sub> grows ${data.SpreadRatio}×</p>
+      title: 'Narrower intervals at 27B', theme: 'chart-slide',
+      content: `<div class="evidence-layout">
+          <div class="evidence-claim">
+            <strong>${number(data.IntervalDrop, '%')}</strong><span>Narrower OLS intervals</span>
+            <p>Mean width · ${data.SmallCI} → ${data.LargeCI}</p>
+            <p class="evidence-detail" data-build="2">Condition number · ${data.SmallKappa} → ${data.LargeKappa}<br>Mean S<sub>xx</sub> grows ${data.SpreadRatio}×</p>
+            <div class="evidence-actions" data-build="2">${chartButton('scaling', 'Full scaling audit')}</div>
+          </div>
+          ${chartPreview('widths')}
+        </div><p class="slide-foot">RQ4 · Clef 9B → 27B · Same training rows</p>`,
+    },
+    {
+      title: 'Before you use the weights', theme: 'dark recap summary-slide', recap: true,
+      content: `<div class="summary-grid">
+        <div class="summary-main" data-build="1">
+          <div class="contour summary-art" aria-hidden="true">
+            <i class="contour-x"></i><i class="contour-y"></i>${contour}<i class="contour-dot"></i>
+          </div>
+          <div class="summary-line"><b>Check the design.</b><span>Equal fit can hide uncertain weights.</span></div>
         </div>
-      </div><p class="slide-foot">RQ4 · Clef 9B → 27B · Same training rows</p>`,
+        <div class="summary-stat" data-build="2"><b>${data.VifRatio}×</b><span>Matched maximum VIF</span></div>
+        <div class="summary-stat" data-build="3"><b>${data.LassoFlip}%</b><span>Lasso opposite signs</span></div>
+        <div class="summary-stat" data-build="4"><b>−${data.IntervalDrop}%</b><span>Mean OLS interval width</span></div>
+      </div><div class="clip-links"><button type="button" data-action="recap">Play recap · 60 s</button></div>`,
     },
     {
-      title: 'Before you use the weights', theme: 'dark recap', recap: true,
-      content: `<div class="recap-grid">
-        <div class="recap-design" data-build="1"><strong>Check the design</strong><b>1 = ∑ Dⱼ</b><span>Use one reference level</span></div>
-        <div class="recap-overlap" data-build="2"><b>${data.VifRatio}×</b><strong>Measure overlap</strong><span>Matched max VIF</span></div>
-        <div data-build="3"><b>${data.LassoFlip}%</b><strong>Check signs</strong><span>Lasso opposite signs</span></div>
-        <div data-build="4"><b>−${data.IntervalDrop}%</b><strong>Audit scale</strong><span>OLS interval width</span></div>
-      </div><div class="clip-links"><button type="button" data-action="recap">▶ Play recap · 60 s</button>
-      <a href="assets/videos/teaser_reward_ranking_9x16.mp4" target="_blank" rel="noopener">Open MP4 ↗</a></div>`,
-    },
-    {
-      title: 'Evidence and methods',
-      content: `<div class="reading">
-        <div><strong>Full study</strong><a href="assets/reading/statistical_modeling_report.pdf" target="_blank" rel="noopener">Quarto report ↗</a></div>
-        <div><strong>Plots</strong><span><a href="assets/charts/seminar_cross_method.pdf" target="_blank" rel="noopener">Matched heatmap ↗</a>
-          <a href="assets/charts/seminar_bootstrap.pdf" target="_blank" rel="noopener">Bootstrap intervals ↗</a></span></div>
-        <div><strong>Data &amp; models</strong><span><a href="https://huggingface.co/datasets/nvidia/HelpSteer2" target="_blank" rel="noopener">HelpSteer2 ↗</a>
-          <a href="https://huggingface.co/Cloudflare" target="_blank" rel="noopener">Cloudflare Clef ↗</a></span></div>
+      title: 'Evidence and methods', theme: 'source-slide',
+      content: `<div class="source-shelf">
+        ${cover('deepseekmath.png', 'DeepSeekMath', sources.grpo)}
+        ${cover('deepseek-r1.png', 'DeepSeek-R1', reference.r1)}
+        ${cover('helpsteer2.png', 'HelpSteer2', reference.datasetPaper)}
+        ${cover('faraway.png', 'Linear Models with R', reference.faraway)}
+      </div>
+      <div class="reading source-links">
+        ${external(report, 'Full study PDF')}
+        ${external(charts.matched[3], 'Matched heatmap PDF')}
+        ${external(charts.bootstrap[3], 'Bootstrap intervals PDF')}
+        ${external(sources.data, 'Dataset card')}
+        ${external('https://huggingface.co/Cloudflare', 'Cloudflare Clef')}
       </div>`,
     },
   ];

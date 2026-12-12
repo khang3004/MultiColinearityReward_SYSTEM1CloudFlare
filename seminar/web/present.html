@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <base href="../">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>When AI judges agree too much · Seminar</title>
+  <title>The fit stays. The winner flips. · Seminar</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="web/player.css">
   <script defer src="web/slide-data.js"></script>
@@ -26,6 +26,11 @@
       <button id="fullscreen" type="button">Full screen</button>
     </nav>
     <p id="error" class="error" role="status" hidden></p>
+    <dialog id="figure-dialog" class="figure-dialog" aria-labelledby="figure-title">
+      <header><h2 id="figure-title"></h2><button id="close-figure" autofocus type="button">Close</button></header>
+      <figure><img id="figure-image" alt=""><figcaption id="figure-caption"></figcaption></figure>
+      <a id="figure-original" target="_blank" rel="noopener">Open source ↗</a>
+    </dialog>
     <dialog id="recap" class="recap-dialog" aria-label="Sixty-second seminar recap">
       <div class="recap-header">
         <a href="assets/videos/teaser_reward_ranking_9x16.mp4" target="_blank" rel="noopener">Open MP4</a>

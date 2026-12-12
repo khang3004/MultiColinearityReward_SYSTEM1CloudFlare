@@ -18,7 +18,7 @@ Read [the seminar instructions](../../../AGENTS.md) for source ownership and con
 
 Run commands below from `seminar/`. Use `Rscript film/export_data.R` when the empirical outputs change. Normal HTML, CSS, and TeX edits use the existing verified exports.
 
-For film changes, `npm --prefix film run render -- --clip 02 --sample /tmp/seminar-review` samples clip 02 at shot beats and checks deterministic seeking. Inspect the readable end state and both sides of important cuts. Use `npm --prefix film run render -- --clip 02` followed by `node film/narrate.mjs 02` to replace that MP4, poster, and English narration. Drop the clip selector for changes to all six films. The desktop clips are 1920×1080 at 30 fps, and the recap is 1080×1920 at 30 fps. On macOS, Metal and VideoToolbox are available through the options in the [README](../../../README.md).
+For film changes, `npm --prefix film run render -- --clip 02 --sample /tmp/seminar-review` samples clip 02 at shot beats and checks deterministic seeking. Inspect the readable end state and both sides of important cuts. Use `npm --prefix film run render -- --clip 02` followed by `node film/narrate.mjs 02` to replace that MP4, poster, and English narration. Drop the clip selector for changes to all six films. The desktop clips are 1920×1080 at 60 fps, and the recap is 1080×1920 at 60 fps. On macOS, Metal and VideoToolbox are available through the options in the [README](../../../README.md).
 
 ## Verify delivery
 

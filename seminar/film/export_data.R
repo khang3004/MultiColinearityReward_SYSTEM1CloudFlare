@@ -74,6 +74,12 @@ bs <- boot$summary_by_model
 inter <- diag$gvif_inter_raw$GVIF_adj[grepl(":", diag$gvif_inter_raw$Term)]
 centered <- diag$gvif_inter_centered$GVIF_adj[grepl(":", diag$gvif_inter_centered$Term)]
 helpfulness <- table(factor(c(dat$y_train, dat$y_test), levels = 0:4))
+domain <- diag$partial_f_domain
+domain_loss_ratio <- domain$RSS[2] / domain$RSS[1]
+domain_p <- strsplit(sprintf("%.2e", domain[["Pr(>F)"]][2]), "e", fixed = TRUE)[[1]]
+clarity <- subset(diag$paradox_table, term == "X5_clarity")
+clarity_interval <- subset(boot$boot_long, Model == "OLS" & Predictor == "X5_clarity")
+stopifnot(nrow(clarity) == 1L, nrow(clarity_interval) == 1L)
 commands <- c(
   SampleSize = format(nrow(dat$train_df) + nrow(dat$test_df), big.mark = ","),
   TrainSize = format(nrow(dat$train_df), big.mark = ","),
@@ -81,7 +87,16 @@ commands <- c(
   MatchHumanVif = sprintf("%.2f", vif[1]), MatchJudgeVif = sprintf("%.2f", vif[2]),
   VifRatio = sprintf("%.1f", vif[2] / vif[1]),
   RawInteraction = sprintf("%.2f", inter), CenteredInteraction = sprintf("%.2f", centered),
-  DomainF = sprintf("%.2f", diag$partial_f_domain$F[2]),
+  DomainF = sprintf("%.2f", domain$F[2]),
+  DomainDf = as.character(domain$Df[2]),
+  DomainResidDf = as.character(domain$Res.Df[2]),
+  DomainPMantissa = domain_p[1], DomainPExponent = as.character(as.integer(domain_p[2])),
+  DomainResidual = sprintf("%.2f", 100 * domain_loss_ratio),
+  DomainGain = sprintf("%.2f", 100 * (1 - domain_loss_ratio)),
+  ClarityR = sprintf("%+.3f", clarity$Marginal_r_with_Y),
+  ClarityBeta = sprintf("%+.3f", clarity$estimate),
+  ClarityLow = sprintf("%+.3f", clarity_interval$CI_Low),
+  ClarityHigh = sprintf("%+.3f", clarity_interval$CI_High),
   LengthF = sprintf("%.2f", diag$partial_f_length$F[2]),
   OlsFlip = sprintf("%.1f", bs$Mean_Sign_Flip_Pct[1]),
   RidgeFlip = sprintf("%.1f", bs$Mean_Sign_Flip_Pct[2]),
@@ -94,6 +109,7 @@ commands <- c(
   SmallRidge = sprintf("%.3f", s$Ridge_Test_R2[1]),
   LargeRidge = sprintf("%.3f", s$Ridge_Test_R2[2]),
   SpreadRatio = sprintf("%.2f", payload$sxx_ratio),
+  StrongAngle = sprintf("%.2f", acos(payload$correlation$value) * 180 / pi),
   Gap = sprintf("%+.3f", s$Diag_Validity_Gap[1]),
   Components = as.character(fits$opt_ncomp),
   HelpZero = as.character(helpfulness[1]), HelpOne = as.character(helpfulness[2]),
@@ -148,6 +164,8 @@ heat <- ggplot(cross, aes(Clef, Human)) +
                            axis.text.x = element_text(size = 11))
 ggsave(file.path(chart_dir, "seminar_cross_method.pdf"), heat,
        width = 7.4, height = 4.4, device = grDevices::pdf)
+ggsave(file.path(chart_dir, "seminar_cross_method.png"), heat,
+       width = 7.4, height = 4.4, dpi = 145)
 
 rubric_labels <- setNames(
   c("Correctness", "Relevance", "Coherence", "Depth", "Clarity", "Instruction following",
@@ -167,5 +185,22 @@ forest <- ggplot(boot$boot_long, aes(Boot_Mean, Predictor, xmin = CI_Low, xmax =
   theme_projection + theme(panel.grid.minor = element_blank(), axis.text.y = element_text(size = 11))
 ggsave(file.path(chart_dir, "seminar_bootstrap.pdf"), forest,
        width = 7.4, height = 4.8, device = grDevices::pdf)
+ggsave(file.path(chart_dir, "seminar_bootstrap.png"), forest,
+       width = 7.4, height = 4.8, dpi = 145)
+
+interval_widths <- data.frame(
+  Judge = factor(c("Clef 9B", "Clef 27B"), levels = c("Clef 9B", "Clef 27B")),
+  Width = s$OLS_Mean_CI_Width
+)
+widths <- ggplot(interval_widths, aes(Judge, Width, fill = Judge)) +
+  geom_col(width = .46) +
+  geom_text(aes(label = sprintf("%.3f", Width)), vjust = -.55, colour = ink, size = 6) +
+  scale_fill_manual(values = c("Clef 9B" = "#68777f", "Clef 27B" = teal), guide = "none") +
+  scale_y_continuous(limits = c(0, max(interval_widths$Width) * 1.2),
+                     expand = expansion(mult = c(0, 0))) +
+  labs(x = NULL, y = "Mean OLS 95% interval width") +
+  theme_projection + theme(panel.grid.minor = element_blank(), panel.grid.major.x = element_blank())
+ggsave(file.path(chart_dir, "seminar_scaling_width.png"), widths,
+       width = 7.4, height = 4.4, dpi = 160)
 
 invisible(grDevices::dev.off())

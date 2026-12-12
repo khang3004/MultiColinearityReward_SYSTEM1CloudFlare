@@ -190,7 +190,9 @@ export function makeWorld() {
     surface.visible = kind === 'valley';
     cloud.visible = kind === 'pca';
     const target = new T.Vector3(0, .2, 0);
-    key.position.set(-4 + 5.8 * smooth(time / 3.7), 6.4, 4.2);
+    const dolly = smooth(p);
+    const reveal = smooth(time / 2.8);
+    key.position.set(-4 + 5.8 * dolly, 6.4, 4.2);
     key.intensity = 2.45 + .95 * smooth(time / 2.2);
     let radius = 8.9, bearing = .47, elevation = .87;
     if (bench.visible) {
@@ -199,7 +201,7 @@ export function makeWorld() {
       tracks.visible = !halo.visible;
       for (let i = 0; i < cardSets.length; i++) cardSets[i].forEach((card, j) => {
         card.visible = active === i && !(active === 2 && j === 2);
-        const drift = smooth(time / 1.1 - j * .16);
+        const drift = smooth(time / 1.55 - j * .14);
         card.position.set(-2.18 + 2.04 * j + .52 * drift, .06 + .14 * (1 - drift), -.83 + .82 * j);
         card.rotation.y = [-.12, .19, -.085][j];
         if (active === 1) {
@@ -207,8 +209,8 @@ export function makeWorld() {
         }
         if (active === 2) card.position.set(j === 0 ? -1.23 : 1.23, .06, .1);
       });
-      radius = (vertical ? 8.7 : 8.2) - .55 * smooth(time / 3.1);
-      bearing = .65 - .25 * smooth(time / 4.4);
+      radius = (vertical ? 8.7 : 8.2) - .38 * reveal - .32 * dolly;
+      bearing = .65 - .28 * dolly;
       if (kind === 'halo') {
         elevation -= .19 * smooth(time / 4);
         spokes.forEach(([glyph, z], j) => {
@@ -219,11 +221,11 @@ export function makeWorld() {
       updateSurface(r);
       radius = vertical ? 9.8 : 9.1;
       elevation = .72;
-      bearing = T.MathUtils.degToRad(-33 - 19 * smooth((time - .5) / 5));
+      bearing = T.MathUtils.degToRad(-33 - 19 * dolly);
       ball.position.set(.07 * Math.sin(time), .122, -.07 * Math.sin(time));
     } else if (cloud.visible) {
       radius = vertical ? 7.9 : 7.4;
-      bearing = .42 + .35 * smooth(time / 4.5);
+      bearing = .42 + .35 * dolly;
       elevation = .42;
       const flatten = 1 - .96 * smooth((p - .46) / .35);
       for (let i = 0; i < pts.count; i++) {

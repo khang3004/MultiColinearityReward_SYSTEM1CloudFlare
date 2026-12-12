@@ -90,6 +90,76 @@ try {
     }
   }
 
+  async function gotoSlide(n) {
+    await page.goto(presenter);
+    await page.goto(`${presenter}#slide-${n}`);
+    await page.waitForFunction(number => document.querySelector('#position').value.startsWith(`${number} /`), n);
+  }
+
+  await gotoSlide(1);
+  await page.getByRole('link', { name: 'Choose an answer' }).click();
+  await page.waitForURL(/#slide-2$/);
+  assert.match(page.url(), /#slide-2$/);
+  assert.equal(await page.locator('.rank-lane .signal-value').first().textContent(), '?');
+  await page.getByRole('button', { name: 'Choose B', exact: true }).click();
+  assert.equal(await page.locator('.demo-result').evaluate(n => n.value), 'A wins the group');
+  await page.getByRole('button', { name: '(3, −1)', exact: true }).click();
+  assert.equal(await page.locator('.demo-result').evaluate(n => n.value), 'B wins the group');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.locator('.demo-result').evaluate(n => n.value), 'A wins the group');
+
+  await gotoSlide(3);
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  assert.deepEqual(await page.locator('.group-chart .signal-value').allTextContents(),
+    ['+0.71', '−1.41', '+0.71']);
+  await page.getByRole('button', { name: 'How R1 was trained' }).click();
+  await page.getByRole('button', { name: 'Keep good solutions' }).click();
+  assert.ok(await page.getByText('Sample → filter → fine-tune V3-Base').isVisible());
+  const figureTrigger = page.getByRole('button', { name: 'Original algorithm figure' });
+  await figureTrigger.click();
+  await page.waitForFunction(() => document.querySelector('#figure-image').naturalWidth > 0);
+  await page.keyboard.press('Escape');
+  assert.ok(await figureTrigger.evaluate(element => element === document.activeElement));
+
+  await gotoSlide(10);
+  const angle = page.getByRole('slider', { name: /Angle/ });
+  await angle.focus();
+  await page.keyboard.press('Home');
+  assert.equal(await page.locator('[data-angle-vif]').textContent(), '∞');
+  await page.keyboard.press('End');
+  assert.equal(await page.locator('[data-angle-vif]').textContent(), '1.00');
+  assert.match(page.url(), /#slide-10$/);
+
+  await gotoSlide(14);
+  await page.getByRole('button', { name: '90%', exact: true }).click();
+  assert.equal(await page.locator('[data-vif-output]').textContent(), '10×');
+  await page.getByRole('button', { name: '99%', exact: true }).click();
+  assert.equal(await page.locator('[data-vif-output]').textContent(), '100×');
+  await page.getByRole('slider', { name: /Predictor variation explained/ }).focus();
+  await page.keyboard.press('Home');
+  assert.equal(await page.locator('[data-vif-output]').textContent(), '1×');
+
+  for (const n of [1, 2, 14]) {
+    assert.ok(pdfLinks.some(link => link.page === n && link.url === `${presenter}#slide-${n}`),
+      `PDF page ${n} must link to its live scene`);
+  }
+
+  await gotoSlide(19);
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Ten-rubric heatmap' }).click();
+  await page.waitForFunction(() => document.querySelector('#figure-image').naturalWidth > 0);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+
+  const images = await page.evaluate(() => {
+    const paths = Object.values(window.seminarCharts).map(([, image]) => image);
+    return paths.map(path => new URL(path, document.baseURI).href);
+  });
+  for (const url of images) {
+    const response = await context.request.head(url);
+    assert.equal(response.status(), 200, url);
+    assert.equal(response.headers()['content-type'], 'image/png', url);
+  }
+
   const first = media.find(slide => slide.clip);
   if (first) {
     const local = await context.newPage();
