@@ -57,6 +57,7 @@
     preprocessedCsv: ['Preprocessed Dataset · real_clef_reward.csv', 'assets/sources/real-csv-preview.png', 'First 6 of 2,000 preprocessed rows (29 columns, 0 NaNs): target Y_true, Task_Domain, Response_Length_Tier, Clef-9B & Clef-27B rubrics.'],
     colabCsv: ['Verified Colab DataFrame Output', 'assets/sources/preprocessed-csv-colab.jpg', 'Colab verification cell confirming shape=(2000, 29), NaNs=0, and all 29 exported columns on Google Drive.'],
     colabLog: ['Colab A100-80GB · Clef 27B run log', 'assets/sources/colab-27b-run.jpg', 'Recorded Colab A100-80GB terminal output: 2,000/2,000 rows in 2,458.6 s, 0 NaNs.'],
+    quartoReport: ['Quarto Statistical Modeling Report', 'assets/sources/quarto-report.png', 'Full 14-page Quarto report compiled from r_analysis/final_report.qmd (RQ1–RQ4, Faraway diagnostics, pairs bootstrap).', report],
     farawayBook: ['Linear Models with R · Faraway (2014)', 'assets/sources/faraway.png', 'Reference text for collinearity diagnostics (Ch. 7), variance decomposition Var(β̂ⱼ) = σ²·VIFⱼ / Sₓₓ,ⱼ, and residual diagnostics.', reference.faraway],
   };
   window.seminarCharts = charts;
@@ -223,8 +224,12 @@ answers = result["answers"]</code></pre>
           <div data-build="1"><b>9B checkpoint</b><code>${run.restored} rows restored</code></div>
           <div data-build="2"><b>27B inference</b><code>${run.completed} rows in ${run.duration} s<br>${run.perRow} s per row in this run</code></div>
           <div data-build="3"><b>Verified CSV</b><code>${run.rows} × ${run.columns} · ${run.missing} NaNs</code></div>
+          <button type="button" class="proof-thumb" data-build="3" data-chart="preprocessedCsv" aria-label="Enlarge preprocessed CSV table">
+            <img src="assets/sources/real-csv-preview.png" alt="First 6 rows of real_clef_reward.csv">
+            <span>Preprocessed CSV · 2,000 × 29 ↗</span>
+          </button>
         </div>
-      </div><p class="slide-foot">colab_runner.ipynb · Recorded run · ${chartButton('colabLog', 'View Colab log')} · ${chartButton('preprocessedCsv', 'Preview tidy CSV')}</p>`,
+      </div><p class="slide-foot">colab_runner.ipynb · Recorded run · ${chartButton('colabLog', 'View Colab log')} ${chartButton('colabCsv', 'Colab DataFrame')}</p>`,
     },
     {
       title: 'What comes out of R', theme: 'dark proof-output',
@@ -245,8 +250,11 @@ boot$summary_by_model</code></pre>
           <div data-build="1"><b>OLS</b><code>${data.OlsFlipExact}%</code></div>
           <div data-build="2"><b>Ridge</b><code>${data.RidgeFlipExact}%</code></div>
           <div data-build="3"><b>Lasso</b><code>${data.LassoFlip}%</code></div>
+          <div class="proof-shoutout" data-build="3">
+            ${chartButton('quartoReport', 'Quarto report preview')} ${chartButton('bootstrap', 'Bootstrap plot')}
+          </div>
         </div>
-      </div><p class="slide-foot">Results from 1,000 pairs bootstraps · Sign reference from the training marginal correlation · ${chartButton('bootstrap', 'View bootstrap plot')}</p>`,
+      </div><p class="slide-foot">Results from 1,000 pairs bootstraps · Sign reference from training marginal correlation</p>`,
     },
   ];
 
@@ -439,7 +447,6 @@ boot$summary_by_model</code></pre>
         ${cover('deepseek-r1.png', 'DeepSeek-R1', reference.r1)}
         ${cover('helpsteer2.png', 'HelpSteer2', reference.datasetPaper)}
         ${cover('faraway.png', 'Linear Models with R', reference.faraway)}
-        ${cover('quarto-report.png', 'Quarto Report', report)}
       </div>
       <div class="reading source-links">
         ${external(report, 'Full study PDF')}
