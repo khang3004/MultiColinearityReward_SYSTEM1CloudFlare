@@ -1,4 +1,5 @@
 # Heavy generated media & local runtime dependencies (rebuildable via film/render.mjs)
+dist/
 film/node_modules/
 assets/videos/
 assets/posters/
