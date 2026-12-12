@@ -9,6 +9,7 @@
 [![Quarto](https://img.shields.io/badge/Quarto-HTML%20%2B%20PDF-75AADB?logo=quarto&logoColor=white)](https://quarto.org/)
 [![Cloudflare System One](https://img.shields.io/badge/Cloudflare-Clef%209B%20%26%2027B-F38020?logo=cloudflare&logoColor=white)](https://huggingface.co/Cloudflare)
 [![Dataset: HelpSteer2](https://img.shields.io/badge/Dataset-nvidia%2FHelpSteer2%20(N%3D2000)-76B900?logo=nvidia&logoColor=white)](https://huggingface.co/datasets/nvidia/HelpSteer2)
+[![Live Seminar Deck](https://img.shields.io/badge/Live%20Slides-Cloudflare%20Workers-F38020?logo=cloudflare&logoColor=white)](https://seminar.multicolinearitykhangds.workers.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 <br/>
@@ -19,7 +20,7 @@
 
 **An open-source empirical benchmark & reproducible Python/R/Quarto toolkit** auditing **Judge-Induced Multicollinearity (Halo Effect)** in [`Cloudflare/clef-flash`](https://huggingface.co/Cloudflare/clef-flash) (9B) and [`Cloudflare/clef`](https://huggingface.co/Cloudflare/clef) (27B) on **2,000 real human-rated LLM responses** from `nvidia/HelpSteer2`.
 
-[Key Findings](#-key-findings-n--2000-real-helpsteer2) • [Visual Gallery](#-visual-results-gallery) • [5-Model Benchmark](#-5-model-remedy-benchmark-shared-10-fold-cv-seed--42) • [30-Second Quickstart](#-30-second-quickstart) • [Full Quarto Report](r_analysis/final_report.pdf)
+[Live Interactive Slides](https://seminar.multicolinearitykhangds.workers.dev) • [Key Findings](#-key-findings-n--2000-real-helpsteer2) • [Visual Gallery](#-visual-results-gallery) • [5-Model Benchmark](#-5-model-remedy-benchmark-shared-10-fold-cv-seed--42) • [30-Second Quickstart](#-30-second-quickstart) • [Full Quarto Report](r_analysis/final_report.pdf)
 
 </div>
 
