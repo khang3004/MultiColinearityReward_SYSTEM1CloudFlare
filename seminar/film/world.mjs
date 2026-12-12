@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 const palette = ['#64d7eb', '#f2b562', '#a2b0bd', '#f89683'];
-const floorColor = 0x212c34;
+const floorColor = 0x182028;
 const origin = new T.Vector3();
 const damp = x => Math.min(1, Math.max(0, x));
 const smooth = x => (x = damp(x), x * x * (3 - 2 * x));
@@ -12,11 +12,11 @@ export function makeWorld() {
   renderer.outputColorSpace = T.SRGBColorSpace;
   const camera = new T.PerspectiveCamera(39, 1, .1, 80);
   const scene = new T.Scene();
-  scene.background = new T.Color(0x131b23);
-  const key = new T.DirectionalLight(0xffdfbf, 2.5);
+  scene.background = new T.Color(0x08090d);
+  const key = new T.DirectionalLight(0xffefdc, 3.3);
   key.position.set(-3, 7, 4);
-  scene.add(key, new T.HemisphereLight(0xc7ebff, 0x31424b, 1.4));
-  const fill = new T.DirectionalLight(0x93c7eb, 1.15);
+  scene.add(key, new T.HemisphereLight(0xb7e2ff, 0x13222d, 1.18));
+  const fill = new T.DirectionalLight(0x73cfff, 2.45);
   fill.position.set(4, 1.8, -5);
   scene.add(fill);
 
@@ -27,6 +27,8 @@ export function makeWorld() {
   const grid = new T.GridHelper(5, 20, 0x568294, 0x364954);
   grid.position.y = -.055;
   grid.scale.x = 1.56;
+  grid.material.transparent = true;
+  grid.material.opacity = .33;
   bench.add(grid);
   const cardSets = [
     ['A', 'B', 'C'], ['HelpSteer2', 'Human', 'Clef'], ['9B', '27B', ''],
@@ -180,14 +182,16 @@ export function makeWorld() {
     pcGroup.add(new T.ArrowHelper(dir, origin, length, c, .25, .16));
   });
 
-  function capture(kind, w, h, time, p, { r = .929, vertical = false } = {}) {
-    const width = Math.round(Math.min(1024, w));
+  function capture(kind, w, h, time, p, { r = .929, vertical = false, wide = false } = {}) {
+    const width = Math.round(Math.min(wide ? 1280 : 1024, w));
     const height = Math.round(width * h / w);
     if (renderer.domElement.width !== width || renderer.domElement.height !== height) renderer.setSize(width, height, false);
     bench.visible = ['predictions', 'responses', 'branches', 'halo', 'judges', 'teaserRubrics'].includes(kind);
     surface.visible = kind === 'valley';
     cloud.visible = kind === 'pca';
     const target = new T.Vector3(0, .2, 0);
+    key.position.set(-4 + 5.8 * smooth(time / 3.7), 6.4, 4.2);
+    key.intensity = 2.45 + .95 * smooth(time / 2.2);
     let radius = 8.9, bearing = .47, elevation = .87;
     if (bench.visible) {
       const active = kind === 'halo' ? -1 : kind === 'branches' ? 1 : kind === 'judges' ? 2 : 0;
@@ -229,6 +233,10 @@ export function makeWorld() {
       }
       pts.instanceMatrix.needsUpdate = true;
       pts.frustumCulled = false;
+    }
+    if (wide) {
+      radius *= surface.visible ? 1.02 : cloud.visible ? .96 : .88;
+      target.y += surface.visible ? .15 : .04;
     }
     camera.aspect = width / height;
     camera.position.set(radius * Math.cos(elevation) * Math.sin(bearing),

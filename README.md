@@ -114,6 +114,8 @@ Comparing matched 4-attribute OLS models on the exact same `Train = 1,598` / `Te
 
 ## ⚡ 30-Second Quickstart
 
+The [seminar guide](seminar/README.md) covers the animated 26-slide presentation, its Beamer handout, and the Three.js clips.
+
 The full **2,000-row real dataset** (`data/real_clef_reward.csv`, zero NaNs) is included — reproduce every model, bootstrap test, figure, and Quarto HTML/PDF report locally **without a GPU**:
 
 ```bash

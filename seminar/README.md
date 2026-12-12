@@ -10,6 +10,7 @@ cd seminar
 ./present.sh             # Start local offline server (127.0.0.1:48765) & open Chrome
 ```
 
+- You can also [open the HTML directly](web/present.html) in Chrome with the assets in this folder.
 - **Arrow keys** advance/rewind builds · **Page Down / Page Up** jump slides · **Home / End** jump to first/last slide.
 - **Click poster or press Space** on a video slide to play inline · **Escape** returns to poster · **Narration** toggles English voiceover.
 - `seminar_deck.pdf` is the static Beamer handout; while `./present.sh` is running, every video poster opens the matching slide in Chrome.
@@ -54,7 +55,8 @@ Rscript seminar/film/export_data.R
 # 2. Render 1080p Three.js clips + posters + English narration
 cd seminar
 npm --prefix film ci
-npm --prefix film run render       # Set SEMINAR_H264=h264_videotoolbox on macOS for faster export
+npm --prefix film run render
+# On macOS, optional: SEMINAR_H264=h264_videotoolbox SEMINAR_ANGLE=metal npm --prefix film run render
 node film/narrate.mjs              # Optional: muxes local macOS Samantha voiceover
 
 # 3. Compile Beamer PDF & launch presenter
@@ -64,6 +66,10 @@ node film/narrate.mjs              # Optional: muxes local macOS Samantha voiceo
 
 **Requirements:** R (with `r_analysis/` packages), Node.js, Google Chrome, FFmpeg/ffprobe, XeLaTeX (`CMU Serif`, `Avenir Next`, `IBM Plex Mono` via `SEMINAR_PLEX_DIR` if outside `~/Library/Fonts`), and Poppler (`pdfinfo`, `pdftoppm`).
 
+## Verify the presentation
+
+From `seminar/`, run `./build_slides.sh` and `npm --prefix film run verify`. The smoke check validates the compiled PDF destinations and exercises inline and direct-file playback in Chrome. The [seminar instructions](AGENTS.md) and [maintenance workflow](.agents/skills/maintain-seminar/SKILL.md) cover editing and visual review.
+
 ## Design Reference
 
-Large visual anchors and the asymmetric recap were informed by Ricky Zhang’s [Apple Summary Slides](https://apple-summary-slides.rickyzhang.me/all). The slide review used [Unslop by Damir Sokolovsky](https://heydamir.design/unslop).
+The [production brief](THREEJS_VIDEO_AND_SLIDE_BRIEF.md) records the Apple Vietnam references, shot observations, and rendering direction. Large visual anchors and the asymmetric recap were informed by Ricky Zhang’s [Apple Summary Slides](https://apple-summary-slides.rickyzhang.me/all). The slide review used [Unslop by Damir Sokolovsky](https://heydamir.design/unslop).

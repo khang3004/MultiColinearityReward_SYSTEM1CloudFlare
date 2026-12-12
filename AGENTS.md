@@ -7,7 +7,7 @@
 We extract 10 naturally collinear rubric features from unstructured LLM responses on `nvidia/HelpSteer2` (`N = 2000`) using Cloudflare's open-weight System One judge models (`Cloudflare/clef-flash` 9B and optionally `Cloudflare/clef` 27B flagship) on Colab GPU, alongside the 4 auxiliary human labels, then conduct a 4-RQ classical statistical analysis in **R** and **Quarto**.
 
 - **Target ($Y$):** `Y_true` = `helpfulness` ($0..4$) from `nvidia/HelpSteer2` (never fabricate a synthetic composite target).
-- **GRPO Motivation:** Group-relative Advantage $A_i = (R_i - \mu_R)/(\sigma_R + \varepsilon)$ is invariant to positive affine scaling of $R$, but is destroyed by sign flips and unstable relative weight ratios in $\hat{\beta}$ (causing Reward Hacking).
+- **GRPO Motivation:** With a positive denominator, group-relative advantage $A_i = (R_i - \mu_R)/(\sigma_R + \varepsilon)$ preserves within-group reward order. Positive affine transforms preserve that order. They preserve the exact standardized advantages for a nonconstant group when $\varepsilon=0$ or when $\varepsilon$ is multiplied by the same positive scale factor as the rewards. Changes in relative rubric weights can reorder rewards. The project audits fitted weights on fixed responses, and a policy-level reward-hacking claim requires separate evidence.
 
 ## Strict Language & Architecture Boundary (NON-NEGOTIABLE)
 
@@ -38,6 +38,10 @@ We extract 10 naturally collinear rubric features from unstructured LLM response
 2. Checkpoint extraction results every 25 rows to `.jsonl` with `--resume` so Colab disconnects never lose GPU progress.
 3. Keep `data/clef_stage1_n800_s42.jsonl` untouched as backup; export new real data to `data/real_clef_reward.csv`.
 4. Render `r_analysis/final_report.qmd` cleanly to HTML & PDF via `quarto render r_analysis/final_report.qmd --to html,pdf`.
+
+## Seminar
+
+Use [seminar/AGENTS.md](seminar/AGENTS.md) for presentation work. The live deck, Beamer sources, and video pipeline are maintained together in `seminar/`.
 
 ## Available Agent Skills & Hooks
 

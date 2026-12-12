@@ -7,7 +7,7 @@ if [[ ! -r web/slide-data.js || ! -r assets/reading/statistical_modeling_report.
   exit 1
 fi
 origin=$(node web/serve.mjs --url)
-ready() { [[ "$(curl --noproxy '*' -fsS --max-time 1 "$origin/health" 2>/dev/null)" == "hcmus-seminar" ]]; }
+ready() { [[ "$(curl --noproxy '*' -fsS --max-time 1 "$origin/health" 2>/dev/null)" == "hcmus-seminar-web" ]]; }
 if ! ready; then
   health_log=$(mktemp "${TMPDIR:-/tmp}/seminar-server.XXXXXX")
   nohup node "$PWD/web/serve.mjs" > "$health_log" 2>&1 < /dev/null &

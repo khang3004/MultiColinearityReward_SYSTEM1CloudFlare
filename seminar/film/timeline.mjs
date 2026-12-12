@@ -9,11 +9,11 @@ const clips = [
     [27, 'vif', 'Uncertainty grows', 'In this two-predictor example, the variance inflation factor exceeds seven.'],
   ]],
   ['02_grpo_reward_hacking_threejs', 'When reward rankings change', 36, 31, [
-    [0, 'responses', 'Two close responses', 'A and B are equally correct. A scores higher on clarity.'],
+    [0, 'responses', 'Three responses. Two rubrics.', 'Consider three responses scored on two rubrics. Equal weights put A first.'],
     [5, 'affine', 'A new scale, the same order', 'Multiply every reward by the same positive number and add a constant. The order stays the same.'],
     [12, 'advantage', 'Standardize within the group', 'With epsilon set to zero, the standardized advantages also stay the same.'],
-    [19, 'weight', 'The clarity weight flips', 'Keep the responses fixed. Change only the sign of the clarity weight.'],
-    [27, 'rank', 'B moves ahead of A', 'B now outranks A. The same group of responses receives a different reward signal.'],
+    [19, 'weight', 'Same sum. Different weights.', 'Change the weights from one and one to three and minus one. Their sum stays at two.'],
+    [27, 'rank', 'A new winner', 'B now outranks A. The same group of responses receives a different reward signal.'],
   ]],
   ['03_halo_vs_human_threejs', 'The judge halo effect', 44, 31, [
     [0, 'branches', 'Same responses, two sources', 'We compare two sets of ratings for the same responses.'],
@@ -38,10 +38,10 @@ const clips = [
     [29, 'questions', 'Check weights before use', 'Before using these weights for reward scoring, check how stable they are.'],
   ]],
   ['teaser_reward_ranking_9x16', 'When AI judges agree too much', 60, 0, [
-    [0, 'responses', 'Two close responses', 'Two responses receive almost the same score.'],
+    [0, 'responses', 'Who gets the reward?', 'A and B receive similar rewards when both rubric weights are equal.'],
     [4, 'teaserRubrics', 'Rubrics move together', 'When correctness and clarity scores tend to rise together, it becomes harder to estimate each weight separately.'],
     [10, 'valley', 'A shallow loss valley', 'Several sets of weights produce nearly the same predictions.'],
-    [19, 'weight', 'One weight changes sign', 'The first set of weights ranks A above B. Now change only the clarity weight.'],
+    [19, 'weight', 'One weight changes sign', 'Equal weights put A first. Now change the weights while keeping their sum fixed.'],
     [27, 'rank', 'B moves ahead of A', 'B moves ahead of A. In G R P O, the policy can then get a different reward signal for the same group.'],
     [39, 'teaserEvidence', 'What the data show', 'For the four matched attributes, Clef has a higher maximum V I F. The twenty-seven billion parameter judge has narrower O L S intervals.'],
     [51, 'questions', 'Do the signs hold?', 'Before using rubric weights for reward scoring, resample the data and check how often their signs change.'],

@@ -51,14 +51,15 @@ const server = createServer(async (req, res) => {
     }
     const path = new URL(req.url, origin).pathname;
     if (path === '/health') {
-      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end('hcmus-seminar\n');
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end('hcmus-seminar-web\n');
       return;
     }
     const rel = path === '/' ? 'present.html' : decodeURIComponent(path.slice(1));
     const type = mime[extname(rel)];
     let file;
-    if (webFiles.has(rel)) {
-      file = resolve(webDir, rel);
+    const webFile = rel.startsWith('web/') ? rel.slice('web/'.length) : rel;
+    if (webFiles.has(webFile)) {
+      file = resolve(webDir, webFile);
     } else if (rootFiles.has(rel) || assetFile.test(rel)) {
       file = resolve(root, rel);
     }

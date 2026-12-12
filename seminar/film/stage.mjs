@@ -11,10 +11,15 @@ if (data.source !== 'data/real_clef_reward.csv' || data.scaling?.length !== 2) {
 const canvas = document.querySelector('#film');
 const ctx = canvas.getContext('2d', { alpha: false });
 const world = makeWorld();
-const C = {
-  bg: '#10171e', panel: '#141e27', ink: '#eff4ef', muted: '#b4c4cc',
-  quiet: '#8399a5', line: '#3b505e', cyan: '#64d7eb', gold: '#f2b562', coral: '#f89683',
+const graphite = {
+  bg: '#08090d', panel: '#08090d', ink: '#f6f8f7', muted: '#c0c9cf',
+  quiet: '#a4b1bc', line: '#33454f', cyan: '#82e2eb', gold: '#ffc878', coral: '#f89683',
 };
+const paper = {
+  bg: '#f8f7f2', panel: '#f8f7f2', ink: '#142321', muted: '#4c605b',
+  quiet: '#596961', line: '#a4b6ad', cyan: '#006557', gold: '#8a4b05', coral: '#a24135',
+};
+let C = graphite;
 const Sans = '"Avenir Next","Helvetica Neue",sans-serif';
 const Mono = '"IBM Plex Mono",Menlo,monospace';
 const clamp = x => Math.min(1, Math.max(0, x));
@@ -25,8 +30,10 @@ const vifs = data.matched.map(row => row.Max_VIF);
 const rmax = data.correlation.value;
 const small = data.scaling[0];
 const large = data.scaling[1];
-const ranking = [4, 3.5, 2.5];
-const lastRanking = [2, 2.5, 1.5];
+const toyScores = [[3, 4], [4, 2], [2, 2]];
+const toyReward = weights => toyScores.map(([a, b]) => a * weights[0] + b * weights[1]);
+const ranking = toyReward([1, 1]);
+const lastRanking = toyReward([3, -1]);
 const rubrics = ['Correctness', 'Relevance', 'Coherence', 'Depth', 'Clarity', 'Instruction following',
   'Completeness', 'Conciseness', 'Formatting', 'Tone'];
 const evidence = new Set(['matched', 'audit', 'intervals', 'stability', 'scale', 'spread', 'variance', 'teaserEvidence']);
@@ -201,7 +208,8 @@ function rankBars(p, kind) {
   const mean = ranking.reduce((a, b) => a + b) / ranking.length;
   const sigma = Math.sqrt(ranking.reduce((total, val) => total + (val - mean) ** 2, 0) / ranking.length);
   const columns = advantages ? [[261, 900, ranking.map(n => (n - mean) / sigma), -1.5, 1.5, 'Aᵢ · ε = 0']]
-    : [[97, 454, ranking, 0, 4, affine ? 'R' : 'Clarity: +0.25'], [569, 929, second, 0, affine ? 14 : 4, affine ? '2R + 5' : 'Clarity: −0.25']];
+    : [[97, 454, ranking, 0, 12, affine ? 'R' : 'Weights (1, 1)'],
+       [569, 929, second, 0, affine ? 20 : 12, affine ? '2R + 5' : 'Weights (3, −1)']];
   columns.forEach(([left, right, vals, min, max, title], idx) => {
     const cx = axis(left, right, 488, min, max, advantages ? [-1.5, -.75, 0, .75, 1.5] : [0, max / 2, max], v => dec(v, v % 1 === 0 ? 0 : 2));
     text(title, left, 134, 30, idx === 1 && !affine ? C.coral : C.ink, { weight: 650, mono: true });
@@ -220,15 +228,18 @@ function rankBars(p, kind) {
   if (advantages) text('Aᵢ = (Rᵢ − μ) / σ', 54, 552, 28, C.ink, { mono: true });
 }
 function weight(p, isTeaser) {
-  graphTitle('Vary the clarity weight only');
-  const t = smooth((p - (isTeaser ? .66 : .39)) / (isTeaser ? .3 : .52));
-  const value = mix(.25, -.25, t);
-  const mark = axis(117, 885, 313, -.35, .35, [-.25, 0, .25], v => dec(v, v ? 2 : 0));
-  const xpos = mark(value);
-  line(mark(0), 148, mark(0), 374, C.quiet, 2);
-  dot(xpos, 313, 18, value >= 0 ? C.cyan : C.coral);
-  text(dec(value), xpos, 236, 64, value >= 0 ? C.cyan : C.coral, { mono: true, align: 'center', weight: 700 });
-  text('Correctness weight stays at 1', 501, 453, 33, C.muted, { align: 'center' });
+  graphTitle('Two weight sets with the same sum');
+  const t = smooth((p - (isTeaser ? .52 : .29)) / .53);
+  const beta1 = mix(1, 3, t);
+  const beta2 = 2 - beta1;
+  const mark = axis(110, 885, 416, -1.3, 3.3, [-1, 0, 1, 2, 3]);
+  line(mark(0), 107, mark(0), 421, C.line, 3);
+  for (const [label, value, y, color] of [['β₁', beta1, 211, C.cyan], ['β₂', beta2, 331, beta2 < 0 ? C.coral : C.gold]]) {
+    line(mark(0), y, mark(value), y, color, 4);
+    dot(mark(value), y, 12, color);
+    text(`${label} = ${dec(value, 1)}`, mark(value), y - 48, 34, color, { align: 'center', weight: 650 });
+  }
+  text('Both predict 2x when the two inputs equal x.', 500, 509, 29, C.muted, { align: 'center' });
 }
 
 function pairedLabels(p) {
@@ -447,14 +458,14 @@ function questions(p) {
   });
 }
 
-function drawViz(kind, time, p, rect, vertical) {
+function drawViz(kind, time, p, rect, vertical, wide) {
   const [x, y, width, height] = rect;
   if (cinematic.has(kind)) {
     const r = kind === 'valley' ? mix(.05, rmax, smooth((p - .10) / .65)) : rmax;
-    ctx.drawImage(world.capture(kind, width, height, time, p, { vertical, r }), x, y, width, height);
+    ctx.drawImage(world.capture(kind, width, height, time, p, { vertical, r, wide }), x, y, width, height);
     const band = ctx.createLinearGradient(0, y + height - 155, 0, y + height);
-    band.addColorStop(0, '#11182000');
-    band.addColorStop(1, '#111820e8');
+    band.addColorStop(0, '#08090d00');
+    band.addColorStop(1, '#08090df0');
     block(x, y + height - 155, width, 155, band);
     const note = kind === 'valley' ? `RSS surface · r = ${dec(r, 3)}` :
       kind === 'pca' ? 'Cyan: PC1 · Gold: PC2 · Coral: PC3' :
@@ -462,8 +473,8 @@ function drawViz(kind, time, p, rect, vertical) {
       kind === 'halo' ? 'Illustration · four Clef scores move together' :
       kind === 'branches' ? 'One input · two rating sources' :
       kind === 'predictions' ? 'Illustrated predictions: 2.93 and 2.96' :
-      kind === 'teaserRubrics' ? 'One response · multiple rubric scores' : 'A: (3, 4) · B: (3, 2) · C: (2, 2)';
-    text(note, x + 37, y + height - 41, vertical ? 23 : 26, C.ink, { mono: true });
+      kind === 'teaserRubrics' ? 'One response · multiple rubric scores' : 'A: (3, 4)     B: (4, 2)     C: (2, 2)';
+    text(note, x + width / 2, y + height - 44, vertical ? 24 : 32, C.muted, { align: 'center' });
   } else {
     ctx.save();
     ctx.translate(x, y);
@@ -483,7 +494,6 @@ function drawViz(kind, time, p, rect, vertical) {
     graphs[kind]();
     ctx.restore();
   }
-  border(x, y, width, height);
 }
 
 function highlight(kind, p) {
@@ -493,10 +503,10 @@ function highlight(kind, p) {
     case 'vectors': return ['r = cos θ', 'Angle between predictor columns'];
     case 'sign': return ['β₂ = 0', 'Sign-change threshold'];
     case 'vif': return [`${dec(1 / (1 - rmax * rmax))}×`, `VIF at r = ${dec(rmax, 3)}`];
-    case 'responses': return ['A / B', 'Same correctness score'];
+    case 'responses': return ['A / B', 'Two rubric scores'];
     case 'affine': return ['A > B > C', 'Before and after rescaling'];
     case 'advantage': return ['ε = 0', 'Illustrative assumption'];
-    case 'weight': return ['+ → −', 'Clarity contributes in the opposite direction'];
+    case 'weight': return ['(3, −1)', 'The sum of the weights stays at 2'];
     case 'rank': return ['A → B', 'Highest-reward response'];
     case 'branches': return ['2,000', 'HelpSteer2 responses'];
     case 'labels': return ['4 ↔ 4', 'Attributes in the matched audit'];
@@ -508,9 +518,9 @@ function highlight(kind, p) {
     case 'pca': return ['PC1–3', 'Three illustrated axes'];
     case 'back': return [String(data.pcs), 'Components selected in R'];
     case 'intervals': return ['95%', 'Percentile bootstrap intervals'];
-    case 'stability': return ['36.4% → 4.62%', 'OLS → Lasso'];
+    case 'stability': return [`${dec(data.boot[0].Mean_Sign_Flip_Pct, 1)}% → ${dec(data.boot[2].Mean_Sign_Flip_Pct, 2)}%`, 'Mean opposite-sign rate · OLS → Lasso'];
     case 'judges': return ['9B / 27B', 'Same train and test rows'];
-    case 'scale': return ['3 / 10', 'Opposite signs at both scales'];
+    case 'scale': return [`${Math.round(100 * (1 - large.OLS_Mean_CI_Width / small.OLS_Mean_CI_Width))}%`, 'Narrower mean OLS bootstrap intervals'];
     case 'spread': return [`× ${dec(data.sxx_ratio, 2)}`, 'Ratio of mean Sₓₓ'];
     case 'variance': return ['σ² · VIF', 'Numerator of the variance formula'];
     case 'questions': return ['β', 'Check weight signs before use'];
@@ -537,58 +547,47 @@ function renderFrame(clipId, requestedFrame, { poster = false, width, height } =
     canvas.height = height;
   }
   ctx.setTransform(width / logicalW, 0, 0, height / logicalH, 0, 0);
-  const wash = ctx.createLinearGradient(0, 0, logicalW, logicalH);
-  wash.addColorStop(0, '#1a252e'); wash.addColorStop(.48, C.bg); wash.addColorStop(1, '#111d27');
-  block(0, 0, logicalW, logicalH, wash);
-
+  const wide = !portrait && cinematic.has(shot.scene);
+  const light = ['vectors', 'vif', 'affine', 'advantage', 'rank', 'matched', 'stability', 'scale'].includes(shot.scene);
+  C = light ? paper : graphite;
+  block(0, 0, logicalW, logicalH, C.bg);
   const [value, note] = highlight(shot.scene, p);
   const margin = portrait ? 84 : 108;
-  const right = logicalW - margin;
-  const top = portrait ? 172 : 95;
-  const stage = portrait ? [margin, 519, 912, 642] : [696, 181, 1116, 670];
-  const foot = portrait ? 1748 : 988;
-  const isObserved = evidence.has(shot.scene);
-  const source = isObserved ? 'HelpSteer2 · Results from R' :
-    shot.scene === 'questions' ? 'Seminar recap' : shot.scene === 'judges' || shot.scene === 'branches' ?
-      'Study design' : 'Illustration';
-  line(margin, top - 29, right, top - 29, C.line, 2);
-  text(clip.title, margin, top + 5, portrait ? 33 : 27, C.muted, { weight: 650 });
-  if (!portrait) text(source, right, top + 5, 26, C.quiet, { mono: true, align: 'right' });
-
+  const source = evidence.has(shot.scene) ? 'HelpSteer2 · Results from R' :
+    shot.scene === 'judges' || shot.scene === 'branches' ? 'Study design' : 'Illustration';
   const heading = poster ? clip.title : shot.scene === 'sparse' && p >= .64 ? 'Elastic Net combines penalties' : shot.heading;
-  const hSize = portrait ? 79 : 67, hY = portrait ? 313 : 277;
-  const headingRows = wrap(heading, margin, hY, portrait ? 912 : 526, hSize * 1.08,
-    hSize, C.ink, { weight: 700 });
-  if (portrait) {
-    text(source, margin, stage[1] - 39, 27, C.quiet, { mono: true });
+  const titleReveal = poster ? 1 : smooth(t / .42);
+  const shift = (1 - titleReveal) * 24;
+  const stage = portrait ? [margin, 530, 912, 646] : wide ? [0, 162, 1920, 706] : [691, 167, 1165, 699];
+  drawViz(shot.scene, t, p, stage, portrait, wide);
+
+  ctx.save();
+  ctx.globalAlpha = titleReveal;
+  if (wide) {
+    text(heading, logicalW / 2, 104 + shift, 83, C.ink, { weight: 700, align: 'center' });
   } else {
-    const numberY = Math.max(563, hY + headingRows * hSize * 1.08 + 23);
-    if (value) text(value, margin, numberY, value.length > 10 ? 48 : 70, C.cyan, { weight: 700, mono: true });
-    wrap(note, margin, numberY + 60, 510, 39, 31, C.muted);
+    const hSize = portrait ? 78 : 74;
+    const hY = portrait ? 274 : 267;
+    const rows = wrap(heading, margin, hY + shift, portrait ? 912 : 548, hSize * 1.05, hSize, C.ink, { weight: 700 });
+    if (!portrait && value) {
+      const y = Math.max(506, hY + rows * hSize + 31);
+      const size = value.length > 11 ? 59 : value.length > 8 ? 76 : 108;
+      text(value, margin, y + shift, size, C.cyan, { weight: 700 });
+      wrap(note, margin, y + size * .56 + 20, 550, 40, 32, C.muted);
+    }
   }
-  drawViz(shot.scene, t, p, stage, portrait);
+  ctx.restore();
 
   if (!poster) {
-    // Captions are concise, match the spoken clause, and stay clear of the graph.
     const caption = shot.voice.replaceAll('V I F', 'VIF').replaceAll('O L S', 'OLS').replaceAll('G R P O', 'GRPO');
-    const elapsed = clamp((t - .1) / Math.min(4.5, (shot.end - shot.start) * .75));
+    const elapsed = clamp((t - .16) / Math.min(4.5, (shot.end - shot.start) * .75));
     const clauses = caption.match(/[^.!?]+[.!?]*/g) ?? [caption];
     const piece = clauses[Math.min(clauses.length - 1, Math.floor(elapsed * clauses.length))].trim();
-    const captionY = portrait ? 1350 : 913;
-    wrap(piece, margin, captionY, portrait ? 900 : 1704, portrait ? 58 : 38, portrait ? 43 : 32, C.ink);
+    wrap(piece, logicalW / 2, portrait ? 1333 : 940, portrait ? 888 : 1690,
+      portrait ? 58 : 37, portrait ? 42 : 31, C.ink, { align: 'center' });
   }
-
-  const segments = clip.shots.length, gaps = portrait ? 10 : 12;
-  const step = (right - margin - (segments - 1) * gaps) / segments;
-  for (let i = 0; i < segments; i++) {
-    const start = margin + i * (step + gaps);
-    line(start, foot, start + step, foot, C.line, 2);
-    if (i <= shotIndex) line(start, foot, start + step * (i === shotIndex ? Math.max(p, .015) : 1), foot, i === shotIndex ? C.gold : C.cyan, 3);
-  }
-  const formatted = `${String(Math.floor(time / 60)).padStart(2, '0')}:${String(Math.floor(time % 60)).padStart(2, '0')}`;
-  text(poster ? 'Statistical Modeling Seminar' : formatted, margin, foot + 34, portrait ? 27 : 21, C.quiet, { mono: true });
-  text(portrait ? 'HelpSteer2 · Clef' : 'HCMUS · Statistical Modeling', right, foot + 34,
-    portrait ? 27 : 21, C.quiet, { mono: true, align: 'right' });
+  text(source, logicalW / 2, portrait ? 1704 : 1035, portrait ? 24 : 22, C.quiet,
+    { mono: true, align: 'center' });
   return { width, height, shot: shot.scene };
 }
 
