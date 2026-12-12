@@ -11,7 +11,8 @@ dist="$seminar_dir/dist"
 mkdir -p "$dist"
 find "$dist" -mindepth 1 -delete
 
-mkdir -p "$dist/assets/brands" \
+mkdir -p "$dist/web" \
+         "$dist/assets/brands" \
          "$dist/assets/charts" \
          "$dist/assets/posters" \
          "$dist/assets/reading" \
@@ -20,14 +21,13 @@ mkdir -p "$dist/assets/brands" \
          "$dist/r_analysis/outputs" \
          "$dist/r_analysis/tikz"
 
-# 1. Web presenter entrypoints (serve at both / and /present.html)
-cp web/present.html "$dist/index.html"
-cp web/present.html "$dist/present.html"
-cp web/player.css web/player.js web/slide-data.js "$dist/"
-# Rewrite repo-relative paths for standalone static hosting
-sed -e 's|\.\./r_analysis/|r_analysis/|g' \
-    -e 's|web/present\.html|present.html|g' \
-    web/slides.js > "$dist/slides.js"
+# 1. Web presenter entrypoints (preserve web/ layout & root-relative base URL)
+sed 's|<base href="\.\./">|<base href="/">|' web/present.html > "$dist/index.html"
+cp "$dist/index.html" "$dist/present.html"
+cp "$dist/index.html" "$dist/web/present.html"
+cp web/player.css web/player.js web/slide-data.js "$dist/web/"
+# Rewrite repo-relative r_analysis/ path for standalone static hosting
+sed 's|\.\./r_analysis/|r_analysis/|g' web/slides.js > "$dist/web/slides.js"
 
 # 2. Beamer PDF & static assets
 if [[ -r seminar_deck.pdf ]]; then
