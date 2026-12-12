@@ -97,6 +97,8 @@ From `seminar/`, run `./build_slides.sh` and `npm --prefix film run verify`. The
 
 ## Design Reference
 
+The [cinematic style guide](CINEMATIC_STYLE_GUIDE.md) connects the four Netflix/Vox and fern references to the seminar’s shot, light, blocking and edit decisions. The cover is rendered from the same Three.js bench as the films when building clip 02.
+
 The [production brief](THREEJS_VIDEO_AND_SLIDE_BRIEF.md) records the Apple Vietnam references, shot observations, and rendering direction. Large visual anchors and the asymmetric recap were informed by Ricky Zhang’s [Apple Summary Slides](https://apple-summary-slides.rickyzhang.me/all). The slide review used [Unslop by Damir Sokolovsky](https://heydamir.design/unslop).
 
 ### Source images

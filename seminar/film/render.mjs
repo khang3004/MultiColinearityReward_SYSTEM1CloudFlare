@@ -123,17 +123,26 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/stage.html`);
   await page.waitForFunction(() => Boolean(window.__SEMINAR_READY__));
   await page.evaluate(() => document.fonts.ready);
+  if (!clipKey || clipKey === '02') {
+    const coverOutput = samplePath || posters;
+    await mkdir(coverOutput, { recursive: true });
+    const cover = await page.evaluate(() => window.renderCover().split(',')[1]);
+    await writeFile(resolve(coverOutput, 'seminar-cover.png'), Buffer.from(cover, 'base64'));
+  }
   for (const clip of selected) {
     if (samplePath) {
       await mkdir(samplePath, { recursive: true });
-      const at = clip.shots.map(shot => Math.floor((shot.start + (shot.end - shot.start) * .75) * fps));
+      const at = new Set(clip.shots.flatMap(shot =>
+        [0, .25, .5, .75, .95].map(fraction => Math.floor((shot.start + (shot.end - shot.start) * fraction) * fps))));
       for (const shot of clip.shots.slice(1)) {
         const edge = shot.start * fps;
-        at.push(edge - 1, edge, edge + 1);
+        at.add(edge - 1);
+        at.add(edge + 1);
       }
-      const first = await png(page, clip, at[0]);
+      const seekPoint = Math.floor(clip.shots[0].end * fps / 2);
+      const first = await png(page, clip, seekPoint);
       for (const f of at) await writeFile(resolve(samplePath, `${clip.id}-${f}.png`), await png(page, clip, f));
-      if (!(await png(page, clip, at[0])).equals(first)) throw new Error(`${clip.id} did not render deterministically after a seek`);
+      if (!(await png(page, clip, seekPoint)).equals(first)) throw new Error(`${clip.id} did not render deterministically after a seek`);
       await writeFile(resolve(samplePath, `${clip.id}-poster.png`), await png(page, clip, clip.poster * fps, true));
     } else {
       await writeFile(resolve(posters, clip.id + '.png'), await png(page, clip, clip.poster * fps, true));

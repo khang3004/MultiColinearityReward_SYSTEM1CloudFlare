@@ -344,10 +344,9 @@ boot$summary_by_model</code></pre>
   window.seminarSlides = [
     {
       title: 'The fit stays.\nThe winner\nflips.', theme: 'dark premiere',
-      content: `<div class="premiere-visual" aria-hidden="true">
-        <span class="premiere-tile premiere-a">A</span>
-        <span class="premiere-tile premiere-b">B</span>
-      </div>
+      content: `<figure class="premiere-visual">
+        <img src="assets/posters/seminar-cover.png" alt="Answer A and answer B on the same measuring bench">
+      </figure>
       <div class="premiere-copy">
         <p>Multicollinearity in AI reward models</p>
         <a class="premiere-start" href="web/present.html#slide-2" data-jump="2">Choose an answer <span aria-hidden="true">→</span></a>

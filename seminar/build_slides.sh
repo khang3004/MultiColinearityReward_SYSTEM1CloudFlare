@@ -44,6 +44,10 @@ if [[ ! -r film/run-evidence.tex || ! -r assets/sources/colab-run.js ]]; then
   echo 'Run node seminar/film/export-run.mjs to extract the saved Colab evidence.' >&2
   exit 1
 fi
+if [[ ! -r assets/posters/seminar-cover.png ]]; then
+  echo 'Run npm --prefix film run render -- --clip 02 --poster-only to render the cover.' >&2
+  exit 1
+fi
 
 # Verify slide count and clip-order parity across web/slides.js and deck/seminar_deck.tex.
 expected_pages=$(node -e '

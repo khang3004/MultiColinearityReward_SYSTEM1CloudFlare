@@ -1,54 +1,89 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { access, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { videos } from './timeline.mjs';
 
 const destination = fileURLToPath(new URL('../assets/videos/', import.meta.url));
-const voice = process.env.SEMINAR_VOICE ?? 'Samantha';
-const clips = process.argv.slice(2);
-const selected = videos.filter(clip => !clips.length ||
-  clips.includes(clip.vertical ? 'teaser' : clip.id.slice(0, 2)));
+const cache = fileURLToPath(new URL('../assets/voice/', import.meta.url));
+const python = process.env.SEMINAR_TTS_PYTHON ?? 'python3';
+const voice = 'Thùy Dung';
+const engine = process.env.SEMINAR_TTS_ENGINE ?? 'turbo';
+const args = process.argv.slice(2);
+const prepareOnly = args.includes('--prepare');
+const clips = args.filter(arg => arg !== '--prepare');
+const selected = videos.filter(clip => !clips.length || clips.includes(clip.vertical ? 'teaser' : clip.id.slice(0, 2)));
 if (!selected.length) throw new Error('Select clip 01–05 or teaser');
-const work = await mkdtemp(resolve(tmpdir(), 'seminar-voice-'));
-const ffmpeg = args => execFileSync('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', ...args]);
-const seconds = audio => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration',
-  '-of', 'default=nokey=1:noprint_wrappers=1', audio], { encoding: 'utf8' }).trim());
 
+const ffmpeg = args => execFileSync('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', ...args]);
+const duration = audio => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration',
+  '-of', 'default=nokey=1:noprint_wrappers=1', audio], { encoding: 'utf8' }).trim());
+const pathFor = text => resolve(cache, createHash('sha256').update(JSON.stringify([engine, voice, text])).digest('hex') + '.wav');
+
+await mkdir(cache, { recursive: true });
+const missing = new Map();
+for (const { shots } of selected) {
+  for (const shot of shots) {
+    const path = pathFor(shot.voice);
+    try { await access(path); } catch { missing.set(path, { path, text: shot.voice }); }
+  }
+}
+if (missing.size) {
+  const synthesize = `
+import json, os, sys
+from vieneu import Vieneu
+job = json.load(sys.stdin)
+tts = Vieneu(backend="onnx") if job["engine"] == "turbo" else Vieneu(mode=job["engine"])
+for cue in job["cues"]:
+    temporary = cue["path"] + ".part.wav"
+    tts.save(tts.infer(cue["text"], voice=job["voice"]), temporary)
+    os.replace(temporary, cue["path"])
+`;
+  execFileSync(python, ['-c', synthesize], {
+    input: JSON.stringify({ engine, voice, cues: [...missing.values()] }), stdio: ['pipe', 'inherit', 'inherit'],
+  });
+}
+
+const work = await mkdtemp(resolve(tmpdir(), 'seminar-voice-'));
 try {
   for (const clip of selected) {
     const files = [];
     let worstTempo = 1;
     for (const [index, shot] of clip.shots.entries()) {
-      const raw = resolve(work, `input-${index}.aiff`);
+      const raw = pathFor(shot.voice);
+      const trimmed = resolve(work, 'trimmed.wav');
       const segment = resolve(work, `part-${index}.wav`);
-      execFileSync('say', ['-v', voice, '-r', '194', '-o', raw, shot.voice], { stdio: 'inherit' });
+      ffmpeg(['-i', raw, '-af', 'silenceremove=start_periods=1:start_duration=0.02:start_threshold=-50dB:start_silence=0.035,areverse,silenceremove=start_periods=1:start_duration=0.07:start_threshold=-48dB:start_silence=0.08,areverse', trimmed]);
       const span = shot.end - shot.start;
-      const rawSeconds = seconds(raw);
+      const rawSeconds = duration(trimmed);
       if (!Number.isFinite(rawSeconds) || rawSeconds < .4) throw new Error(`Missing speech for ${clip.id} at ${shot.start} s`);
-      const fit = Math.max(1, rawSeconds / (span - .44));
-      if (fit > 1.24) throw new Error(`Shorten the narration cue at ${shot.start} s in ${clip.id} (rate ${fit.toFixed(2)})`);
+      const fit = Math.max(1, rawSeconds / (span - .33));
+      if (fit > 1.22) throw new Error(`Shorten the narration cue at ${shot.start} s in ${clip.id} (rate ${fit.toFixed(2)})`);
       worstTempo = Math.max(worstTempo, fit);
-      ffmpeg(['-i', raw, '-af', `atempo=${fit},adelay=180,apad`, '-t', String(span),
+      ffmpeg(['-i', trimmed, '-af', `atempo=${fit},adelay=120,apad`, '-t', String(span),
         '-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', segment]);
       files.push(`file '${segment}'`);
     }
 
-    const list = resolve(work, 'segments.txt');
-    await writeFile(list, files.join('\n') + '\n');
-    const movie = resolve(destination, clip.id + '.mp4');
-    const temp = resolve(destination, clip.id + '.voice.mp4');
-    try {
-      ffmpeg(['-i', movie, '-f', 'concat', '-safe', '0', '-i', list,
-        '-map', '0:v:0', '-map', '1:a:0', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=8',
-        '-ar', '48000', '-ac', '1', '-b:a', '112k', '-c:a', 'aac', '-c:v', 'copy',
-        '-metadata:s:a:0', 'language=eng', '-movflags', '+faststart', '-t', String(clip.duration), temp]);
-      await rename(temp, movie);
-    } finally {
-      await rm(temp, { force: true });
+    if (!prepareOnly) {
+      const list = resolve(work, 'segments.txt');
+      await writeFile(list, files.join('\n') + '\n');
+      const movie = resolve(destination, clip.id + '.mp4');
+      const temp = resolve(destination, clip.id + '.voice.mp4');
+      try {
+        ffmpeg(['-i', movie, '-f', 'concat', '-safe', '0', '-i', list,
+          '-map', '0:v:0', '-map', '1:a:0', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=8',
+          '-ar', '48000', '-ac', '1', '-b:a', '128k', '-c:a', 'aac', '-c:v', 'copy',
+          '-metadata:s:a:0', 'language=vie', '-metadata:s:a:0', 'title=Vietnamese — Thùy Dung',
+          '-movflags', '+faststart', '-t', String(clip.duration), temp]);
+        await rename(temp, movie);
+      } finally {
+        await rm(temp, { force: true });
+      }
     }
-    console.log(`Narration: ${clip.id} · ${clip.duration}s · maximum tempo ${worstTempo.toFixed(2)}`);
+    console.log(`${prepareOnly ? 'Voice ready' : 'Narration'}: ${clip.id} · ${voice} · maximum tempo ${worstTempo.toFixed(2)}`);
   }
 } finally {
   await rm(work, { recursive: true, force: true });

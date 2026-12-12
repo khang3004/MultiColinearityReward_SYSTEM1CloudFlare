@@ -269,14 +269,16 @@ function rewardMorph(p, finalShot) {
   const rewards = toyReward([b1, b2]);
   const px = axis(145, 904, 488, 0, 10, [0, 2, 4, 6, 8, 10]);
   const winner = rewards[0] >= rewards[1] ? 0 : 1;
+  const colors = [C.cyan, C.gold, C.quiet];
   text(`β₁ = ${dec(b1, 1)}     β₂ = ${dec(b2, 1)}`, 145, 144, 33, C.ink, { mono: true });
   rewards.forEach((reward, i) => {
     const y = 220 + i * 86;
-    const color = i === winner ? C.gold : i === 2 ? C.quiet : C.cyan;
-    line(px(0), y, px(reward), y, color, 6);
-    dot(px(reward), y, 12, color);
-    text(['A', 'B', 'C'][i], 114, y, 29, C.ink, { align: 'right', weight: 700 });
-    text(dec(reward, 1), px(reward), y - 32, 27, color, { mono: true, align: 'center' });
+    const color = colors[i];
+    line(px(0), y, px(reward), y, color, i === winner ? 9 : 5);
+    dot(px(reward), y, i === winner ? 14 : 10, color);
+    text(['A', 'B', 'C'][i], 114, y, 29, color, { align: 'right', weight: 700 });
+    text(dec(reward, 1), px(reward), y - 32, 27, color, { mono: true, align: 'center',
+      weight: i === winner ? 700 : 500 });
   });
   text('When the two scores are equal, both weight sets predict 2x.', 500, 551, 27, C.muted, { align: 'center' });
 }
@@ -529,7 +531,7 @@ function runProof(p) {
     ['CSV VERIFIED', run.rows + ' × ' + run.columns + ' · ' + run.missing + ' NaNs'],
   ];
   lines.forEach(([label, result], i) => {
-    const visibility = smooth((p - .04 - i * .13) * 5);
+    const visibility = i === 0 ? 1 : smooth((p - .04 - i * .13) * 5);
     ctx.save();
     ctx.globalAlpha = visibility;
     const y = 180 + i * 143 + (1 - visibility) * 19;
@@ -540,7 +542,7 @@ function runProof(p) {
   });
 }
 
-function drawViz(kind, time, p, rect, vertical, wide) {
+function drawViz(kind, p, rect, vertical, wide) {
   const [x, y, width, height] = rect;
   if (kind === 'field') {
     photograph(infrastructure, [130, y + 12, 1660, height - 16], p, true);
@@ -553,14 +555,14 @@ function drawViz(kind, time, p, rect, vertical, wide) {
     text('DeepSeekMath · Shao et al. (2024) · Fig. 4 (crop)', x + width / 2, y + height + 31, 24, C.muted,
       { mono: true, align: 'center' });
   } else if (cinematic.has(kind)) {
-    const r = kind === 'valley' ? mix(.05, rmax, smooth((p - .10) / .65)) : rmax;
-    ctx.drawImage(world.capture(kind, width, height, time, p, { vertical, r, wide }), x, y, width, height);
+    const r = kind === 'valley' ? mix(.05, rmax, smooth((p - .08) / .37)) : rmax;
+    ctx.drawImage(world.capture(kind, width, height, p, { vertical, r, wide }), x, y, width, height);
     const band = ctx.createLinearGradient(0, y + height - 155, 0, y + height);
     band.addColorStop(0, '#08090d00');
     band.addColorStop(1, '#08090df0');
     block(x, y + height - 155, width, 155, band);
     const note = kind === 'valley' ? `RSS surface · r = ${dec(r, 3)}` :
-      kind === 'pca' ? 'Cyan: PC1 · Gold: PC2 · Coral: PC3' :
+      kind === 'pca' ? (p >= .49 ? 'Illustrative projection onto PC1' : 'Cyan: PC1 · Gold: PC2 · Coral: PC3') :
       kind === 'judges' ? `Same ${(data.train + data.test).toLocaleString("en-US")} responses` :
       kind === 'halo' ? 'Illustration · four Clef scores move together' :
       kind === 'branches' ? 'One input · two rating sources' :
@@ -663,10 +665,12 @@ function renderFrame(clipId, requestedFrame, { poster = false, width, height } =
   const source = credits[shot.scene] || (evidence.has(shot.scene) ? 'HelpSteer2 · Results from R' :
     shot.scene === 'judges' || shot.scene === 'branches' ? 'Study design' : 'Illustration');
   const heading = poster ? clip.title : shot.scene === 'sparse' && p >= .64 ? 'Elastic Net combines penalties' : shot.heading;
-  const titleReveal = poster ? 1 : smooth(t / .42);
-  const shift = (1 - titleReveal) * 24;
-  const stage = portrait ? [margin, 530, 912, 646] : wide ? [0, 162, 1920, 706] : [691, 167, 1165, 699];
-  drawViz(shot.scene, t, p, stage, portrait, wide);
+  const titleReveal = poster || shot.start === 0 ? 1 : .86 + .14 * smooth(t / .32);
+  const shift = (1 - titleReveal) * 42;
+  const stage = portrait
+    ? cinematic.has(shot.scene) ? [margin, 440, 912, 758] : [margin, 530, 912, 646]
+    : wide ? [0, 162, 1920, 706] : [691, 167, 1165, 699];
+  drawViz(shot.scene, p, stage, portrait, wide);
 
   ctx.save();
   ctx.globalAlpha = titleReveal;
@@ -690,7 +694,8 @@ function renderFrame(clipId, requestedFrame, { poster = false, width, height } =
     text('DeepSeekMath · GRPO', 194, 130, 24, C.muted, { mono: true });
   }
   if (!poster) {
-    const caption = shot.voice.replaceAll('V I F', 'VIF').replaceAll('O L S', 'OLS').replaceAll('G R P O', 'GRPO');
+    const caption = shot.voice.replaceAll('V I F', 'VIF').replaceAll('O L S', 'OLS')
+      .replaceAll('G R P O', 'GRPO').replaceAll('P C R', 'PCR');
     const elapsed = clamp((t - .16) / Math.min(4.5, (shot.end - shot.start) * .75));
     const clauses = caption.match(/[^.!?]+[.!?]*/g) ?? [caption];
     const piece = clauses[Math.min(clauses.length - 1, Math.floor(elapsed * clauses.length))].trim();
@@ -704,5 +709,6 @@ function renderFrame(clipId, requestedFrame, { poster = false, width, height } =
   return { width, height, shot: shot.scene };
 }
 
+window.renderCover = () => world.capture('cover', 1024, 840, 0).toDataURL('image/png');
 window.renderFrame = renderFrame;
 window.__SEMINAR_READY__ = true;

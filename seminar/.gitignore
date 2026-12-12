@@ -3,6 +3,8 @@ dist/
 .cloudflare/
 film/node_modules/
 assets/videos/
+assets/voice/
+
 assets/posters/
 assets/slides/
 assets/reading/
