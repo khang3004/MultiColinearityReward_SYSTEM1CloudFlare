@@ -508,7 +508,8 @@ function photograph(img, rect, p, fullBleed) {
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
-  ctx.drawImage(img, x - (drawnW - w) * horizontal, y - (drawnH - h) * .48, drawnW, drawnH);
+  const vertical = fullBleed ? .12 : .48;
+  ctx.drawImage(img, x - (drawnW - w) * horizontal, y - (drawnH - h) * vertical, drawnW, drawnH);
   ctx.restore();
 }
 
@@ -545,12 +546,12 @@ function drawViz(kind, time, p, rect, vertical, wide) {
     photograph(infrastructure, [130, y + 12, 1660, height - 16], p, true);
   } else if (kind === 'module') {
     photograph(a100, [x, y + 66, width, height - 132], p, false);
+    text('NVIDIA Ampere white paper · Fig. 3 (2020)', x + width / 2, y + height - 27, 24, C.muted,
+      { mono: true, align: 'center' });
   } else if (kind === 'paperFigure') {
     proofImage(grpoFigure, rect, p);
-  } else if (kind === 'intervals' && p > .22) {
-    proofImage(forest, rect, (p - .22) / .78);
-  } else if (kind === 'scale' && p > .18) {
-    proofImage(scalingWidth, rect, (p - .18) / .82);
+    text('DeepSeekMath · Shao et al. (2024) · Fig. 4 (crop)', x + width / 2, y + height + 31, 24, C.muted,
+      { mono: true, align: 'center' });
   } else if (cinematic.has(kind)) {
     const r = kind === 'valley' ? mix(.05, rmax, smooth((p - .10) / .65)) : rmax;
     ctx.drawImage(world.capture(kind, width, height, time, p, { vertical, r, wide }), x, y, width, height);
@@ -583,6 +584,15 @@ function drawViz(kind, time, p, rect, vertical, wide) {
       spread: () => spread(p), variance: () => variance(p), questions: () => questions(p),
     };
     graphs[kind]();
+    ctx.restore();
+  }
+  const realPlot = kind === 'intervals' ? forest : kind === 'scale' ? scalingWidth : null;
+  if (realPlot && p > .18) {
+    const reveal = smooth((p - .18) / .14);
+    ctx.save();
+    ctx.globalAlpha = reveal;
+    block(x, y, width, height, C.bg);
+    proofImage(realPlot, rect, reveal);
     ctx.restore();
   }
 }
@@ -648,9 +658,7 @@ function renderFrame(clipId, requestedFrame, { poster = false, width, height } =
   const margin = portrait ? 84 : 108;
   const credits = {
     field: 'Google Data Centers photo gallery · Infrastructure context',
-    module: 'NVIDIA Ampere white paper · A100 SXM4 module',
     runProof: 'Project notebook · Selected Colab log fields',
-    paperFigure: 'DeepSeekMath · Figure 4 (cropped)',
   };
   const source = credits[shot.scene] || (evidence.has(shot.scene) ? 'HelpSteer2 · Results from R' :
     shot.scene === 'judges' || shot.scene === 'branches' ? 'Study design' : 'Illustration');
@@ -689,8 +697,10 @@ function renderFrame(clipId, requestedFrame, { poster = false, width, height } =
     wrap(piece, logicalW / 2, portrait ? 1333 : 940, portrait ? 888 : 1690,
       portrait ? 58 : 37, portrait ? 42 : 31, C.ink, { align: 'center' });
   }
-  text(source, logicalW / 2, portrait ? 1704 : 1035, portrait ? 24 : 22, C.quiet,
-    { mono: true, align: 'center' });
+  if (shot.scene !== 'module' && shot.scene !== 'paperFigure') {
+    text(source, logicalW / 2, portrait ? 1704 : 1035, portrait ? 24 : 22, C.quiet,
+      { mono: true, align: 'center' });
+  }
   return { width, height, shot: shot.scene };
 }
 

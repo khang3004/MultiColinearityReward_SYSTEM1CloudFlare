@@ -5,6 +5,8 @@
   const slides = window.seminarSlides;
   const theatre = byId('theatre');
   const stage = byId('slide');
+  const slideNumber = byId('slide-number');
+  const fullscreen = byId('fullscreen');
   const recap = byId('recap');
   const recapVideo = byId('recap-video');
   const audio = byId('audio');
@@ -35,6 +37,7 @@
     message('Slide data is missing. Rebuild the deck with build_slides.sh.');
     return;
   }
+  byId('slide-total').textContent = `/ ${slides.length}`;
 
   const numberAnimations = new WeakMap();
   const projectionAnimations = new WeakMap();
@@ -261,7 +264,9 @@
   }
 
   function syncGlassGroups() {
-    for (const group of stage.querySelectorAll('.slide-content:not(.outgoing) .segmented')) {
+    const current = stage.querySelector('.slide-content:not(.outgoing)');
+    if (!current) return;
+    for (const group of current.querySelectorAll('.segmented, .r1-stages, .rank-choices, .vif-presets')) {
       if (!group.getClientRects().length) continue;
       group.classList.add('glass-group');
       const selected = group.querySelector('button[aria-pressed=true]');
@@ -390,6 +395,8 @@
     const demoBeats = { reward: 2, grpo: 9, vif: 3 };
     buildCount = Math.max(demoBeats[demo?.dataset.demo] ?? 0, ...builds.map(node => Number(node.dataset.build)));
     setStep(revealAll ? buildCount : firstStep());
+    slideNumber.setCustomValidity('');
+    slideNumber.value = page;
     byId('position').value = `${page} / ${slides.length}`;
     const address = new URL(location.href);
     address.searchParams.delete('play');
@@ -407,6 +414,21 @@
 
   byId('previous').addEventListener('click', () => advance(-1));
   byId('next').addEventListener('click', () => advance(1));
+  slideNumber.addEventListener('focus', () => slideNumber.select());
+  slideNumber.addEventListener('input', () => slideNumber.setCustomValidity(''));
+  byId('slide-jump').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const input = slideNumber.value.trim();
+    const destination = Number(input);
+    if (!/^\d+$/.test(input) || destination < 1 || destination > slides.length) {
+      slideNumber.setCustomValidity(`Enter a slide number from 1 to ${slides.length}.`);
+      slideNumber.reportValidity();
+      return;
+    }
+    if (destination !== page) render(destination);
+    else slideNumber.value = page;
+    stage.focus({ preventScroll: true });
+  });
   addEventListener('resize', syncGlassGroups);
   document.fonts.ready.then(syncGlassGroups);
   const dock = document.querySelector('.glass-dock');
@@ -416,16 +438,22 @@
   });
   dock.addEventListener('pointerleave', () => dock.style.removeProperty('--glint-x'));
   byId('close-recap').addEventListener('click', () => stopMedia(true));
-  byId('fullscreen').addEventListener('click', async () => {
+  async function toggleFullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else await theatre.requestFullscreen();
+      else await theatre.requestFullscreen({ navigationUI: 'hide' });
     } catch {
       message('Full screen is unavailable in this window.');
     }
-  });
+  }
+  fullscreen.addEventListener('click', toggleFullscreen);
+  let presenting = false;
   document.addEventListener('fullscreenchange', () => {
-    byId('fullscreen').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+    const isPresenting = theatre.matches(':fullscreen');
+    if (isPresenting === presenting) return;
+    presenting = isPresenting;
+    if (presenting) stage.focus({ preventScroll: true });
+    else if (!recap.open && !figureDialog.open) fullscreen.focus({ preventScroll: true });
   });
   recap.addEventListener('cancel', (event) => {
     event.preventDefault();
@@ -524,6 +552,14 @@
     if (recap.open || event.target instanceof HTMLVideoElement ||
         event.target.closest?.('input, textarea, select')) return;
     switch (event.key) {
+      case 'Escape':
+        if (document.fullscreenElement !== theatre) return;
+        toggleFullscreen();
+        break;
+      case 'f':
+      case 'F':
+        if (!event.repeat) toggleFullscreen();
+        break;
       case 'ArrowLeft': advance(-1); break;
       case 'ArrowRight': advance(1); break;
       case 'PageUp': render(page - 1); break;

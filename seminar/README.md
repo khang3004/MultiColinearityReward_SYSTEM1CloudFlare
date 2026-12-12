@@ -1,5 +1,8 @@
 # Statistical Modeling Seminar — *The Fit Stays. The Winner Flips.*
 
+> **Live Deck (Cloudflare Workers):** https://seminar.multicolinearitykhangds.workers.dev  
+> Direct jumps: [Interactive Weight Switch (#2)](https://seminar.multicolinearitykhangds.workers.dev/#slide-2) · [GRPO Flip Video (#4)](https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-4) · [Interactive VIF Slider (#10)](https://seminar.multicolinearitykhangds.workers.dev/#slide-10) · [Halo Effect Video (#18)](https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-18)
+
 Interactive 26-slide web presenter, XeLaTeX Beamer handout, and Three.js 1080p animation pipeline for **Diagnosing and Remedying Judge-Induced Multicollinearity (Halo Effect) in Linear Rubric Aggregation for GRPO/RLVR Reward Modeling**.
 
 ## Quick Start
@@ -8,11 +11,29 @@ Interactive 26-slide web presenter, XeLaTeX Beamer handout, and Three.js 1080p a
 cd seminar
 ./build_slides.sh        # Verify 26-slide parity & compile seminar_deck.pdf
 ./present.sh             # Start local offline server (127.0.0.1:48765) & open Chrome
+./deploy_cloudflare.sh   # Rebuild seminar/dist (<25 MiB/file) & publish to Cloudflare
 ```
+
+### Auto-Updating the Live Cloudflare Link
+
+Cloudflare serves the static snapshot uploaded from `seminar/dist/` (it does not watch local edits, and `assets/videos/*.mp4` are gitignored). After editing slides or re-rendering videos:
+
+- **One-command manual publish (~15 s):** `cd seminar && ./deploy_cloudflare.sh`
+- **Auto-publish on every `git push` touching `seminar/`:**
+  ```sh
+  cat <<'EOF' > ../.git/hooks/pre-push
+  #!/usr/bin/env bash
+  if git diff --name-only @{u}..HEAD 2>/dev/null | grep -q '^seminar/'; then
+    ./seminar/deploy_cloudflare.sh
+  fi
+  EOF
+  chmod +x ../.git/hooks/pre-push
+  ```
 
 - Start with the live deck to run the audience vote, weight switch and VIF demo. The first page of the newly built PDF links to the live presentation.
 - You can also [open the HTML directly](web/present.html) in Chrome in this checkout.
 - **Arrow keys** advance/rewind builds · **Page Down / Page Up** jump slides · **Home / End** jump to first/last slide.
+- Enter a slide number in the dock and press **Enter** or **↵** to jump there. **Full screen** or **F** shows the stage by itself. Press **Esc** or **F** to return to the dock.
 - **Click poster or press Space** on a video slide to play inline · **Escape** returns to poster · **Narration** toggles English voiceover.
 - `seminar_deck.pdf` is the static Beamer handout; while `./present.sh` is running, every video poster opens the matching slide in Chrome.
 - On slides 2, 3 and 10, switch rubric weights, step through GRPO and the R1 training pipeline, or drag the predictor angle. Click a chart to see its full image.
@@ -54,6 +75,7 @@ Heavy media (`assets/videos/`, `assets/posters/`, `film/node_modules/`, `seminar
 ```sh
 # 1. Export verified R aggregates (results.json, results.tex, web/slide-data.js, charts)
 Rscript seminar/film/export_data.R
+node seminar/film/export-run.mjs
 
 # 2. Render 1080p, 60 fps Three.js clips + posters + English narration
 cd seminar
@@ -80,6 +102,14 @@ The [production brief](THREEJS_VIDEO_AND_SLIDE_BRIEF.md) records the Apple Vietn
 ### Source images
 
 - The [official DeepSeek documentation](https://api-docs.deepseek.com/) supplies the logo. The browser displays it in light ink on the dark stage.
-- [DeepSeekMath](https://arxiv.org/abs/2402.03300), its [Figure 4](https://arxiv.org/pdf/2402.03300#page=13), [DeepSeek-R1](https://arxiv.org/abs/2501.12948), and the [HelpSteer2 paper](https://arxiv.org/abs/2406.08673) supply the paper crops. The dataset example is [HelpSteer2 training row 68](https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0&row=68).
+- [DeepSeekMath](https://arxiv.org/abs/2402.03300), its [Figure 4](https://arxiv.org/pdf/2402.03300#page=13), the original [DeepSeek-R1 report](https://arxiv.org/abs/2501.12948v1), and the [HelpSteer2 paper](https://arxiv.org/abs/2406.08673) supply the paper crops. Slides 3 and 5 credit each paper alongside its image or data. The dataset example is [HelpSteer2 training row 68](https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0&row=68).
 - The author’s [Linear Models with R page](https://julianfaraway.github.io/faraway/LMR/) supplies the third-edition book cover.
 - The chart viewer uses the R-exported seminar figures and the original PNGs under [R analysis outputs](../r_analysis/outputs). The live server serves those figures directly from their source directory.
+
+### Run evidence and photographs
+
+Slides 6, 8 and 9 show the recorded Colab environment, selected notebook output, and the R bootstrap summary. Re-export notebook evidence with `node seminar/film/export-run.mjs` from the repository root. That command reads the saved notebook and publishes only the fields needed by the slides, Beamer handout, and video.
+
+- The infrastructure photograph comes from the [Google Data Centers photo gallery](https://datacenters.google/discover-more/photo-gallery/).
+- The SXM4 module photograph comes from the [NVIDIA Ampere white paper, Figure 3](https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/nvidia-ampere-architecture-whitepaper.pdf#page=12).
+- The live transport controls and shared selection highlight adapt the principles in [Applying Liquid Glass to custom views](https://developer.apple.com/documentation/SwiftUI/Applying-Liquid-Glass-to-custom-views).

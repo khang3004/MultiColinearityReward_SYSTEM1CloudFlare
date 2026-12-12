@@ -48,7 +48,9 @@
     \node[copy,font=\smalltype] at (1.22,3.25) {Sample · Score · Compare};
     \node at (4.80,5.23) {%
       \href{https://arxiv.org/pdf/2402.03300\#page=13}{\includegraphics[width=7.16cm]{assets/sources/grpo-figure.png}}};
-    \node[copy,font=\smalltype,text=muted] at (1.24,7.20) {DeepSeekMath · Figure 4 (cropped)};
+    \node[copy,font=\tagtype,text=teal] at (1.24,7.20)
+      {\href{https://arxiv.org/pdf/2402.03300\#page=13}{DeepSeekMath · Shao et al. (2024) $\nearrow$}};
+    \node[copy,font=\tagtype,text=muted] at (1.24,7.58) {Fig. 4 · PPO and GRPO (crop)};
     \draw[rulecolor] (8.65,2.56)--(8.65,7.40);
     \node[copy,font=\displaytype{16},text=teal] at (9.04,2.56) {From V3-Base to R1};
     \node[copy,font=\smalltype,text=muted] at (9.07,3.22) {R1-Zero used RL on V3-Base.};
@@ -56,8 +58,12 @@
     \node[copy,font=\smalltype] at (9.07,4.84) {2. Train on verifiable reasoning tasks};
     \node[copy,font=\smalltype] at (9.07,5.56) {3. Filter outputs and fine-tune V3-Base};
     \node[copy,font=\smalltype] at (9.07,6.28) {4. Run broad reinforcement learning};
-    \provenance{\href{https://arxiv.org/abs/2501.12948}{DeepSeek-R1 report $\nearrow$}\quad
-      \href{\SeminarURL/present.html\#slide-\insertframenumber}{Interactive GRPO example $\nearrow$}}
+    \node[copy] at (9.07,7.44) {%
+      \href{https://arxiv.org/abs/2501.12948v1}{\includegraphics[width=1.90cm]{assets/sources/deepseek-r1.png}}};
+    \node[copy,font=\tagtype,text=teal] at (11.23,7.28)
+      {\href{https://arxiv.org/abs/2501.12948v1}{DeepSeek-R1 (2025) $\nearrow$}};
+    \node[copy,font=\tagtype,text=muted] at (11.23,7.65) {DeepSeek-AI · \S{} 2.2–2.3};
+    \provenance{\href{\SeminarURL/present.html\#slide-\insertframenumber}{Interactive GRPO example $\nearrow$}}
   \end{keyframe}
   \end{frame}
 }
@@ -90,6 +96,8 @@
     \scorebar{11.46}{2}{\HelpTwo}
     \scorebar{12.74}{3}{\HelpThree}
     \scorebar{14.02}{4}{\HelpFour}
+    \node[copy,font=\tagtype,text=teal] at (8.28,7.90)
+      {\href{https://arxiv.org/abs/2406.08673}{HelpSteer2 · Wang et al. (2024) $\nearrow$}};
     \provenance{Public training split · Stratified sample · Seed 42 ·
       \href{https://huggingface.co/datasets/nvidia/HelpSteer2}{Dataset card $\nearrow$}}
   \end{keyframe}
@@ -97,25 +105,20 @@
 }
 
 \newcommand{\JudgePipelineFrame}{%
+  {\darkstage
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading,font=\displaytype{27}] at (8,1.25) {\fitline{How a judge becomes a data pipeline}};
-    \node[copy] at (1.27,3.27) {\brand[.64cm]{huggingface}\hspace{.16cm}\brand[.64cm]{nvidia}};
-    \node[copy] at (6.09,3.27) {\brand[.64cm]{python}\hspace{.16cm}\brand[.64cm]{colab}\hspace{.16cm}\brand[.64cm]{googlecloud}\hspace{.16cm}\brand[.64cm]{nvidia}};
-    \node[copy] at (11.03,3.27) {\brand[.64cm]{r}\hspace{.16cm}\brand[.64cm]{positron}\hspace{.16cm}\brand[.64cm]{quarto}};
-    \node[copy,font=\displaytype{19}] at (1.27,4.31) {\fitline[3.2cm]{Source}};
-    \node[copy,font=\displaytype{19}] at (6.09,4.31) {\fitline[3.4cm]{Score on Colab}};
-    \node[copy,font=\displaytype{19}] at (11.03,4.31) {\fitline[3.7cm]{Analyze in R}};
-    \node[copy,font=\smalltype,text=muted] at (1.27,5.08) {Prompt, response\\and human labels};
-    \node[copy,font=\smalltype,text=muted] at (6.09,5.08) {NVIDIA A100\\80 GB VRAM};
-    \node[copy,font=\smalltype,text=muted] at (11.03,5.08) {\TrainSize{} train\\\TestSize{} test};
-    \draw[teal,-{Latex}] (4.45,4.34)--(5.68,4.34);
-    \draw[teal,-{Latex}] (9.50,4.34)--(10.64,4.34);
-    \node[copy,font=\displaytype{16},text=teal] at (1.27,6.73)
-      {\fitline{CSV handoff · 10 AI rubrics + domain + length $\rightarrow$ human helpfulness}};
-    \provenance{Sequential GPU inference · Domain-stratified R split · \href{https://research.google.com/colaboratory/faq.html}{Colab FAQ $\nearrow$}}
+    \node[heading,text=chalk,font=\displaytype{28}] at (8,1.24) {From a GPU run to an R dataset};
+    \node at (4.76,4.47) {\includegraphics[width=7.20cm]{assets/sources/datacenter-team.jpg}};
+    \node at (11.93,4.38) {\includegraphics[width=5.85cm]{assets/sources/a100-sxm4.jpg}};
+    \node[copy,text=dim,font=\tagtype] at (1.19,6.80) {%
+      \href{https://datacenters.google/discover-more/photo-gallery/}{Infrastructure context · Google Data Centers $\nearrow$}};
+    \node[copy,text=dim,font=\tagtype] at (9.02,6.80) {%
+      \href{https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/nvidia-ampere-architecture-whitepaper.pdf\#page=12}{NVIDIA Ampere white paper · Fig. 3 $\nearrow$}};
+    \node[copy,text=mint,font=\displaytype{15}] at (1.19,7.78) {Python scores the responses. R fits the weights.};
+    \node[source,text=dim] at (1.19,8.58) {Recorded Colab GPU · \RunGpu{} · \RunMemory{} GB VRAM reported};
   \end{keyframe}
-  \end{frame}
+  \end{frame}}
 }
 
 \newcommand{\DecisionModelsFrame}{%
@@ -147,40 +150,50 @@
   {\darkstage
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading,text=chalk,font=\displaytype{27}] at (8,1.24) {#1};
-    \fill[stagepanel,rounded corners=8pt] (1.12,2.31) rectangle (10.50,7.70);
-    \node[copy,text=dim,font=\tagtype] at (1.44,2.96) {#2\quad #3};
-    \node[anchor=north west,align=left,text=chalk,inner sep=0,font=\fontsize{9.4}{13}\selectfont\ttfamily]
-      at (1.44,3.54) {#4};
-    \node[copy,text=mint,font=\smalltype] at (10.88,3.42) {#5};
-    \node[copy,text=dim,font=\smalltype] at (10.88,5.64) {#6};
+    \node[heading,text=chalk,font=\displaytype{28}] at (8,1.23) {#1};
+    \fill[stagepanel,rounded corners=8pt] (1.13,2.31) rectangle (8.72,7.72);
+    \node[copy,text=dim,font=\tagtype] at (1.46,2.94) {\brand{#2}\quad #3};
+    \node[anchor=north west,align=left,text=chalk,inner sep=0,font=\fontsize{8.6}{13.5}\selectfont\ttfamily]
+      at (1.46,3.57) {#4};
+    \node[copy,text=dim,font=\tagtype] at (9.15,2.97) {#5};
+    \node[copy,text=mint,font=\fontsize{12}{19}\selectfont\ttfamily] at (9.15,5.39) {#6};
+    \node[source,text=dim] at (1.16,8.56) {Source and output excerpts};
   \end{keyframe}
   \end{frame}}
 }
 
 \newcommand{\PythonScoresFrame}{%
-  \CodeFrame{Python extracts the scores}{\brand{python}\hspace{.12cm}\brand{colab}}{extract\_features.py · abridged}
+  \CodeFrame{A run you can trace}{python}{extract\_features.py · abridged}
     {request = \{\\
-      \strut\hspace{.16cm}"state": \{"prompt": prompt, "response": response\},\\
+      \strut\hspace{.16cm}"state": \{"prompt": prompt,\\
+      \strut\hspace{.16cm}\phantom{"state": \{}"response": response\},\\
       \strut\hspace{.16cm}"questions": questions,\\
       \strut\hspace{.16cm}"model": request\_model\_name,\\
       \strut\}\\
-      \strut result = systemone(model, processor, request)\\
-      \strut answers = result["answers"]\\
-      \strut\textcolor{mint}{scores = \{k: answers[k]["score"] for k in RUBRIC\_COLS\}}}
-    {9B first · 27B second\\bfloat16 on NVIDIA A100}
-    {Checkpoint every 25 rows\\Export real\_clef\_reward.csv}
+      \strut resp = joint\_schema\_model.systemone(\\
+      \strut\hspace{.16cm}model, processor, request)\\
+      \strut answers = resp["answers"]}
+    {Saved Colab output · selected fields}
+    {9B: \RunRestored{} rows restored\\
+     27B: \RunCompleted{} rows completed\\
+     Elapsed: \RunDuration{} s (\RunPerRow{} s/row)\\[.24cm]
+     CSV: \RunRows{} × \RunColumns\\
+     Validation: \RunMissing{} NaNs}
 }
 
 \newcommand{\RAuditFrame}{%
-  \CodeFrame{R fits and audits the weights}{\brand{r}\hspace{.12cm}\brand{positron}\hspace{.12cm}\brand{quarto}}{R analysis · abridged}
+  \CodeFrame{What comes out of R}{r}{Pairs bootstrap · abridged}
     {\strut dat <- load\_and\_split\_data(seed = 42)\\
-      \strut fit <- lm(dat\$form\_full, data = dat\$train\_df)\\
-      \strut car::vif(fit)\\
-      \strut svd(scale(dat\$X\_train))\$d\\
-      \strut\textcolor{mint}{run\_beta\_stability\_bootstrap(dat, R\_boot = 1000)}}
-    {Fit 10 rubric weights\\+ factor controls}
-    {Reserve human attributes\\for the audit\\[.3cm]Evaluate on held-out rows}
+     \strut fits <- run\_models\_and\_pcr(dat)\\[.18cm]
+     \strut boot <- run\_beta\_stability\_bootstrap(\\
+     \strut\hspace{.18cm}dat, fits, R\_boot = 1000, seed = 42\\
+     \strut )\\
+     \strut boot\$summary\_by\_model}
+    {R output · mean opposite-sign rate}
+    {OLS\quad\quad \OlsFlipExact\%\\
+     Ridge\quad \RidgeFlipExact\%\\
+     Lasso\quad \LassoFlip\%\\[.24cm]
+     1,000 pairs bootstrap refits}
 }
 
 \newcommand{\ExactDependenceFrame}{%

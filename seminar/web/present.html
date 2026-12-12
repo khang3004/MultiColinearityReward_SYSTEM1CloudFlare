@@ -14,18 +14,26 @@
 </head>
 <body>
   <main class="theatre" id="theatre">
-    <div id="slide" class="slide" aria-roledescription="slide" aria-live="off">
+    <div id="slide" class="slide" tabindex="-1" role="group" aria-roledescription="slide" aria-live="off">
       <noscript>Open this presentation in a browser with JavaScript enabled, or read the <a href="seminar_deck.pdf">seminar PDF</a>.</noscript>
     </div>
     <nav class="controls glass-dock" aria-label="Presentation controls">
-      <button id="previous" aria-label="Previous step" type="button">←</button>
-      <output id="position" aria-live="polite">1</output>
-      <button id="next" aria-label="Next step" type="button">→</button>
+      <div class="slide-navigation">
+        <button id="previous" aria-label="Previous step" type="button">←</button>
+        <form id="slide-jump" class="slide-jump" aria-label="Jump to slide">
+          <input id="slide-number" type="text" inputmode="numeric" enterkeyhint="go" autocomplete="off"
+            aria-label="Slide number" aria-describedby="slide-total" title="Enter a slide number" required>
+          <span id="slide-total"></span>
+          <button type="submit" aria-label="Go to slide" title="Go to slide">↵</button>
+        </form>
+        <button id="next" aria-label="Next step" type="button">→</button>
+      </div>
       <span id="build-status" class="build-status" aria-live="polite"></span>
       <button id="audio" type="button" aria-pressed="false">Narration off</button>
       <a href="seminar_deck.pdf" target="_blank" rel="noopener">PDF handout</a>
-      <button id="fullscreen" type="button">Full screen</button>
+      <button id="fullscreen" type="button" aria-keyshortcuts="F" title="Full screen (F)">Full screen</button>
     </nav>
+    <output id="position" class="visually-hidden" aria-live="polite">1</output>
     <p id="error" class="error" role="status" hidden></p>
     <dialog id="figure-dialog" class="figure-dialog" aria-labelledby="figure-title">
       <header><h2 id="figure-title"></h2><button id="close-figure" autofocus type="button">Close</button></header>
@@ -33,7 +41,7 @@
       <a id="figure-original" target="_blank" rel="noopener">Open source ↗</a>
     </dialog>
     <dialog id="recap" class="recap-dialog" aria-label="Sixty-second seminar recap">
-      <div class="recap-header">
+      <div class="recap-header" role="group" aria-label="Recap controls">
         <a href="assets/videos/teaser_reward_ranking_9x16.mp4" target="_blank" rel="noopener">Open MP4</a>
         <button id="close-recap" type="button">Close</button>
       </div>

@@ -96,6 +96,44 @@ try {
     await page.waitForFunction(number => document.querySelector('#position').value.startsWith(`${number} /`), n);
   }
 
+  // The page field is editable, and the actual fullscreen element keeps dialogs in scope.
+  await gotoSlide(1);
+  const slideNumber = page.getByRole('textbox', { name: 'Slide number' });
+  await slideNumber.fill(String(slides.length + 1));
+  await slideNumber.press('Enter');
+  assert.match(page.url(), /#slide-1$/);
+  assert.equal(await slideNumber.evaluate(input => input.validity.valid), false);
+  await slideNumber.fill(String(slides.length));
+  await page.getByRole('button', { name: 'Go to slide' }).click();
+  await page.waitForURL(url => url.hash === `#slide-${slides.length}`);
+  await slideNumber.fill('3');
+  await slideNumber.press('Enter');
+  await page.waitForURL(/#slide-3$/);
+
+  const dock = page.getByRole('navigation', { name: 'Presentation controls' });
+  await page.bringToFront();
+  await page.waitForFunction(() => document.hasFocus());
+  await page.getByRole('button', { name: 'Full screen' }).click();
+  await page.waitForFunction(() => document.fullscreenElement?.id === 'theatre');
+  assert.ok(await dock.isHidden());
+  await page.waitForFunction(() => {
+    const { width, height } = document.querySelector('#slide').getBoundingClientRect();
+    const stage = document.fullscreenElement.getBoundingClientRect();
+    return Math.abs(width / height - 16 / 9) < 0.01 &&
+      (Math.abs(stage.width - width) < 1 || Math.abs(stage.height - height) < 1);
+  });
+  await page.getByRole('button', { name: 'Original algorithm figure' }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.keyboard.press('PageDown');
+  await page.waitForURL(/#slide-4$/);
+  await page.keyboard.press('f');
+  await page.waitForFunction(() => !document.fullscreenElement);
+  await dock.waitFor();
+  assert.equal(await slideNumber.inputValue(), '4');
+  console.log('Validated slide-number jumps and clean fullscreen with keyboard and figure dialog.');
+
   await gotoSlide(1);
   await page.getByRole('link', { name: 'Choose an answer' }).click();
   await page.waitForURL(/#slide-2$/);
@@ -112,14 +150,15 @@ try {
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   assert.deepEqual(await page.locator('.group-chart .signal-value').allTextContents(),
     ['+0.71', '−1.41', '+0.71']);
-  await page.getByRole('button', { name: 'How R1 was trained' }).click();
-  await page.getByRole('button', { name: 'Keep good solutions' }).click();
-  assert.ok(await page.getByText('Sample → filter → fine-tune V3-Base').isVisible());
   const figureTrigger = page.getByRole('button', { name: 'Original algorithm figure' });
   await figureTrigger.click();
   await page.waitForFunction(() => document.querySelector('#figure-image').naturalWidth > 0);
   await page.keyboard.press('Escape');
   assert.ok(await figureTrigger.evaluate(element => element === document.activeElement));
+  await page.getByRole('button', { name: 'How R1 was trained' }).click();
+  await page.getByRole('button', { name: 'Keep good solutions' }).click();
+  assert.ok(await page.getByText('Sample → filter → fine-tune V3-Base').isVisible());
+  assert.ok(await page.getByRole('link', { name: /DeepSeek-R1 · DeepSeek-AI/ }).isVisible());
 
   await gotoSlide(10);
   const angle = page.getByRole('slider', { name: /Angle/ });
@@ -151,13 +190,19 @@ try {
   await page.getByRole('button', { name: 'Close', exact: true }).click();
 
   const images = await page.evaluate(() => {
-    const paths = Object.values(window.seminarCharts).map(([, image]) => image);
-    return paths.map(path => new URL(path, document.baseURI).href);
+    const paths = new Set(Object.values(window.seminarCharts).map(([, image]) => image));
+    const preview = document.createElement('template');
+    for (const slide of window.seminarSlides) {
+      preview.innerHTML = slide.content;
+      for (const img of preview.content.querySelectorAll('img[src]')) paths.add(img.getAttribute('src'));
+    }
+    return Array.from(paths, path => new URL(path, document.baseURI).href);
   });
   for (const url of images) {
     const response = await context.request.head(url);
     assert.equal(response.status(), 200, url);
-    assert.equal(response.headers()['content-type'], 'image/png', url);
+    const imageType = /\.(?:jpg|jpeg)$/i.test(new URL(url).pathname) ? 'image/jpeg' : 'image/png';
+    assert.equal(response.headers()['content-type'], imageType, url);
   }
 
   const first = media.find(slide => slide.clip);

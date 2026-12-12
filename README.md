@@ -20,9 +20,53 @@
 
 **An open-source empirical benchmark & reproducible Python/R/Quarto toolkit** auditing **Judge-Induced Multicollinearity (Halo Effect)** in [`Cloudflare/clef-flash`](https://huggingface.co/Cloudflare/clef-flash) (9B) and [`Cloudflare/clef`](https://huggingface.co/Cloudflare/clef) (27B) on **2,000 real human-rated LLM responses** from `nvidia/HelpSteer2`.
 
-[Live Interactive Slides](https://seminar.multicolinearitykhangds.workers.dev) • [Key Findings](#-key-findings-n--2000-real-helpsteer2) • [Visual Gallery](#-visual-results-gallery) • [5-Model Benchmark](#-5-model-remedy-benchmark-shared-10-fold-cv-seed--42) • [30-Second Quickstart](#-30-second-quickstart) • [Full Quarto Report](r_analysis/final_report.pdf)
+[Live Interactive Slides](https://seminar.multicolinearitykhangds.workers.dev) • [3D Animations](#-interactive-seminar-deck--threejs-animations) • [Key Findings](#-key-findings-n--2000-real-helpsteer2) • [Visual Gallery](#-visual-results-gallery) • [5-Model Benchmark](#-5-model-remedy-benchmark-shared-10-fold-cv-seed--42) • [30-Second Quickstart](#-30-second-quickstart) • [Full Quarto Report](r_analysis/final_report.pdf)
 
 </div>
+
+---
+
+## 🎬 Interactive Seminar Deck & Three.js Animations
+
+> **Launch the live 26-slide deck (no install required):** **[seminar.multicolinearitykhangds.workers.dev](https://seminar.multicolinearitykhangds.workers.dev)**  
+> Includes **interactive controls** ([Weight Switch #2](https://seminar.multicolinearitykhangds.workers.dev/#slide-2) · [GRPO/R1 Stepper #3](https://seminar.multicolinearitykhangds.workers.dev/#slide-3) · [Live VIF Angle Slider #10](https://seminar.multicolinearitykhangds.workers.dev/#slide-10)) and **6 custom 1080p Three.js math animations** with English narration. Click any preview below to jump straight into that clip:
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-4">
+        <img src="seminar/assets/previews/02_grpo_flip.gif" alt="GRPO Winner Flip Animation" width="100%"/>
+      </a><br/>
+      <b>1. One Weight Flips the GRPO Winner</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-4">Slide 4 · 36 s ↗</a>)<br/>
+      <sub>How a single sign-flipped rubric weight reverses group-relative advantage rankings.</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-13">
+        <img src="seminar/assets/previews/01_loss_valley.gif" alt="Multicollinearity Loss Valley Geometry" width="100%"/>
+      </a><br/>
+      <b>2. The OLS Loss Valley Flattens</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-13">Slide 13 · 32 s ↗</a>)<br/>
+      <sub>3D geometric intuition of why collinear predictors explode <code>Var(β̂<sub>j</sub>)</code>.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-18">
+        <img src="seminar/assets/previews/03_halo_effect.gif" alt="Human vs Clef-9B Halo Effect" width="100%"/>
+      </a><br/>
+      <b>3. Judge Scores Move Together (Halo Effect)</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-18">Slide 18 · 44 s ↗</a>)<br/>
+      <sub>Human HelpSteer2 labels (Max VIF 1.34) vs. Cloudflare Clef-9B (Max VIF 7.34).</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-21">
+        <img src="seminar/assets/previews/04_regularization.gif" alt="Ridge, Lasso and PCR Geometry" width="100%"/>
+      </a><br/>
+      <b>4. Three Ways to Stabilize Weights</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-21">Slide 21 · 50 s ↗</a>)<br/>
+      <sub>Visual comparison of Ridge L2 shrinkage, Lasso L1 pruning, and PCR back-projection.</sub>
+    </td>
+  </tr>
+</table>
+
+Also in the deck: [**9B vs. 27B Scaling Paradox (Slide 23 · 34 s ↗)**](https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-23) · [**60 s Portrait Recap (Slide 25 ↗)**](https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-25) · [**XeLaTeX Beamer Handout PDF**](https://seminar.multicolinearitykhangds.workers.dev/seminar_deck.pdf)
 
 ---
 

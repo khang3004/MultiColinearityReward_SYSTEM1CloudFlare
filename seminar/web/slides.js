@@ -17,7 +17,7 @@
       </button>
       <video class="slide-video" playsinline controls preload="none" hidden aria-label="${title}"></video>
     </figure>
-    <div class="clip-links"><button class="play-again" type="button" data-action="play">Play clip</button>
+    <div class="clip-links" role="group" aria-label="Video controls"><button class="play-again" type="button" data-action="play">Play clip</button>
     <button class="close-clip" type="button" data-action="close">Back to poster</button>
     <a href="assets/videos/${stem}.mp4" target="_blank" rel="noopener">Open MP4 ↗</a></div>`,
   });
@@ -34,7 +34,7 @@
     grpo: 'https://arxiv.org/abs/2402.03300',
   };
   const reference = {
-    r1: 'https://arxiv.org/abs/2501.12948',
+    r1: 'https://arxiv.org/abs/2501.12948v1',
     grpoFigure: 'https://arxiv.org/pdf/2402.03300#page=13',
     datasetPaper: 'https://arxiv.org/abs/2406.08673',
     datasetRow: 'https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0&row=68',
@@ -53,12 +53,14 @@
     widths: ['Mean OLS interval width', 'assets/charts/seminar_scaling_width.png', 'Mean width of the 95% OLS bootstrap intervals on the same training responses.', '../r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png'],
     halo: ['The halo hypothesis', '../r_analysis/tikz/tikz_02_dag_halo.png', 'Project diagram of a possible mechanism. Causal identification would require a separate design.', '../r_analysis/tikz/tikz_02_dag_halo.pdf'],
     grpo: ['PPO and GRPO · DeepSeekMath', 'assets/sources/grpo-figure.png', 'Figure 4, cropped to the diagram. The group of rewards supplies the baseline in GRPO.', reference.grpoFigure],
+    r1Paper: ['DeepSeek-R1', 'assets/sources/deepseek-r1.png', 'Title-page excerpt from the original technical report. Sections 2.2–2.3 describe R1-Zero and the R1 training pipeline.', reference.r1],
+    helpsteerPaper: ['HelpSteer2', 'assets/sources/helpsteer2.png', 'Title-page excerpt from the paper introducing the dataset and its human rating protocol.', reference.datasetPaper],
     helpsteerViewer: ['Hugging Face Data Studio · Row 68', 'assets/sources/helpsteer2-viewer.png', 'Actual Hugging Face Data Studio view of nvidia/HelpSteer2 highlighting training row 68 (write a joke · Helpfulness 3, Correctness 4).', reference.datasetRow],
     preprocessedCsv: ['Preprocessed Dataset · real_clef_reward.csv', 'assets/sources/real-csv-preview.png', 'First 6 of 2,000 preprocessed rows (29 columns, 0 NaNs): target Y_true, Task_Domain, Response_Length_Tier, Clef-9B & Clef-27B rubrics.'],
     colabCsv: ['Verified Colab DataFrame Output', 'assets/sources/preprocessed-csv-colab.jpg', 'Colab verification cell confirming shape=(2000, 29), NaNs=0, and all 29 exported columns on Google Drive.'],
     colabLog: ['Colab A100-80GB · Clef 27B run log', 'assets/sources/colab-27b-run.jpg', 'Recorded Colab A100-80GB terminal output: 2,000/2,000 rows in 2,458.6 s, 0 NaNs.'],
     quartoReport: ['Quarto Statistical Modeling Report', 'assets/sources/quarto-report.png', 'Full 14-page Quarto report compiled from r_analysis/final_report.qmd (RQ1–RQ4, Faraway diagnostics, pairs bootstrap).', report],
-    farawayBook: ['Linear Models with R · Faraway (2014)', 'assets/sources/faraway.png', 'Reference text for collinearity diagnostics (Ch. 7), variance decomposition Var(β̂ⱼ) = σ²·VIFⱼ / Sₓₓ,ⱼ, and residual diagnostics.', reference.faraway],
+    farawayBook: ['Linear Models with R · Faraway, 3rd ed.', 'assets/sources/faraway.png', 'Chapter 8 covers collinearity. Chapter 7 covers residual diagnostics.', reference.faraway],
   };
   window.seminarCharts = charts;
   const chartButton = (key, label = charts[key][0]) =>
@@ -66,6 +68,13 @@
   const chartPreview = key => {
     const [title, file] = charts[key];
     return `<button type="button" class="chart-preview" data-chart="${key}" aria-label="Enlarge ${title}"><img src="${file}" alt=""><span>${title} ↗</span></button>`;
+  };
+  const paperCredit = (key, buttonLabel, credit, note) => {
+    const [, image, , url] = charts[key];
+    return `<figure class="paper-credit">
+      <button type="button" data-chart="${key}" aria-label="${buttonLabel}"><img src="${image}" alt=""></button>
+      <figcaption>${external(url, credit)}<span>${note}</span></figcaption>
+    </figure>`;
   };
   const cover = (file, title, url) =>
     `<a class="paper" href="${url}" target="_blank" rel="noopener">
@@ -120,7 +129,10 @@
               <button type="button" data-mode="0">GRPO in one prompt</button><button type="button" data-mode="1">How R1 was trained</button>
             </div>
             <p class="grpo-explanation" data-grpo-copy aria-live="polite"></p>
-            <div class="grpo-sources">${chartButton('grpo', 'Original algorithm figure')} · ${external(reference.r1, 'R1 report')}</div>
+            <div data-grpo-view="0">${paperCredit('grpo', 'Original algorithm figure',
+              'DeepSeekMath · Shao et al. (2024)', 'Fig. 4 · PPO and GRPO (crop)')}</div>
+            <div data-grpo-view="1" hidden>${paperCredit('r1Paper', 'Enlarge DeepSeek-R1 title page',
+              'DeepSeek-R1 · DeepSeek-AI (2025)', 'Title page · Training in § 2.2–2.3')}</div>
           </div>
           <div class="grpo-visual">
             <section data-grpo-view="0" aria-label="Illustrative group rewards and advantages">
@@ -155,6 +167,7 @@
             <div class="record-scores" data-build="2"><b>Helpfulness 3 / 4</b><span>Correctness 4 · Coherence 4 · Complexity 1 · Verbosity 0</span></div>
           </article>
           <div class="dataset-link">${chartButton('helpsteerViewer', 'View HF Data Studio')} · ${external(reference.datasetRow, 'Public training row 68')}</div>
+          ${paperCredit('helpsteerPaper', 'Enlarge HelpSteer2 title page', 'HelpSteer2 · Wang et al. (2024)', 'Dataset paper · Title page')}
         </div>
         <div aria-label="Helpfulness distribution for the project sample">
           <b class="chart-label">Human helpfulness in our ${data.SampleSize} rows</b>
@@ -175,9 +188,9 @@
       <div class="field-runtime">
         <figure class="module-photo" data-build="1">
           <img src="assets/sources/a100-sxm4.jpg" alt="NVIDIA A100 chip mounted on an SXM4 circuit board">
-          <figcaption>A100 hardware family · ${external(sources.nvidiaPhoto, 'NVIDIA product photo')}</figcaption>
+          <figcaption>A100 SXM4 module · ${external(sources.nvidiaPhoto, 'NVIDIA Ampere white paper, Fig. 3')}</figcaption>
         </figure>
-        <div class="field-spec" data-build="2"><strong>A100 · 80 GB</strong><span>GPU recorded by Colab</span></div>
+        <div class="field-spec" data-build="2"><strong>A100 · 80 GB</strong><span>Colab reported ${run.memory} GB of VRAM</span></div>
         <div class="field-handoff" data-build="3">
           <p><b>Python</b> scores the responses. <b>R</b> fits the weights.</p>
           <div class="field-brands" aria-hidden="true">${mark('python')}${mark('colab')}${mark('nvidia')}<span class="brand-sep">→</span>${mark('r')}${mark('positron')}${mark('quarto')}</div>
@@ -215,14 +228,16 @@
     "questions": questions,
     "model": request_model_name,
 }
-result = systemone(model, processor, request)
-answers = result["answers"]</code></pre>
+resp = joint_schema_model.systemone(
+    model, processor, request
+)
+answers = resp["answers"]</code></pre>
           <p>Resume from checkpoints every 25 rows.</p>
         </section>
         <div class="proof-record">
           <p>Saved Colab output · selected fields</p>
           <div data-build="1"><b>9B checkpoint</b><code>${run.restored} rows restored</code></div>
-          <div data-build="2"><b>27B inference</b><code>${run.completed} rows in ${run.duration} s<br>${run.perRow} s per row in this run</code></div>
+          <div data-build="2"><b>27B inference</b><code>${run.completed} rows completed<br>${run.perRow} s/row in this run</code></div>
           <div data-build="3"><b>Verified CSV</b><code>${run.rows} × ${run.columns} · ${run.missing} NaNs</code></div>
           <button type="button" class="proof-thumb" data-build="3" data-chart="preprocessedCsv" aria-label="Enlarge preprocessed CSV table">
             <img src="assets/sources/real-csv-preview.png" alt="First 6 rows of real_clef_reward.csv">
@@ -266,7 +281,7 @@ boot$summary_by_model</code></pre>
         <div data-build="2"><strong class="math">X(β + tv) = Xβ</strong><p>Move along that direction. Predictions and RSS stay fixed.</p></div>
         <div class="example-band" data-build="3"><span>Dummy-variable trap</span>
           <b class="math">1 = D₁ + D₂ + D₃ + D₄</b><p>Keep an intercept and omit one domain level.</p></div>
-      </div><p class="slide-foot">Exact rank deficiency · ${chartButton('farawayBook', 'Faraway (2014) Ch. 7')}</p>`,
+      </div><p class="slide-foot">Exact rank deficiency · ${chartButton('farawayBook', 'Faraway, 3rd ed. · Ch. 8')}</p>`,
     },
     {
       title: 'Small singular values amplify noise', theme: 'explanation',
@@ -275,7 +290,7 @@ boot$summary_by_model</code></pre>
         <div data-build="2"><strong class="math">vₖᵀβ̂ = (uₖᵀy) / sₖ</strong><p>The least-squares estimate divides the response projection by sₖ.</p></div>
         <div class="example-band" data-build="3"><b class="math">Var(vₖᵀβ̂ ∣ X) = σ² / sₖ²</b>
           <p>Ten times smaller sₖ gives 100 times more variance.</p></div>
-      </div><p class="slide-foot">Full column rank · Centered design · Homoskedastic errors · ${chartButton('correlation', 'Observed 10×10 heatmap')} · ${chartButton('farawayBook', 'Faraway Ch. 7')}</p>`,
+      </div><p class="slide-foot">Full column rank · Centered design · Homoskedastic errors · ${chartButton('correlation', 'Observed 10×10 heatmap')} · ${chartButton('farawayBook', 'Faraway, 3rd ed. · Ch. 8')}</p>`,
     },
   ];
 
