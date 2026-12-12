@@ -1,6 +1,7 @@
 # Statistical Modeling Seminar — *The Fit Stays. The Winner Flips.*
 
 > **Live Deck (Cloudflare Workers):** https://seminar.multicolinearitykhangds.workers.dev  
+> **Knowledge Graph App:** https://seminar.multicolinearitykhangds.workers.dev/graph/  
 > Direct jumps: [Interactive Weight Switch (#2)](https://seminar.multicolinearitykhangds.workers.dev/#slide-2) · [GRPO Flip Video (#4)](https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-4) · [Interactive VIF Slider (#10)](https://seminar.multicolinearitykhangds.workers.dev/#slide-10) · [Halo Effect Video (#18)](https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-18)
 
 Interactive 26-slide web presenter, XeLaTeX Beamer handout, and Three.js 1080p animation pipeline for **Diagnosing and Remedying Judge-Induced Multicollinearity (Halo Effect) in Linear Rubric Aggregation for GRPO/RLVR Reward Modeling**.

@@ -47,7 +47,24 @@ cp assets/sources/* "$dist/assets/sources/"
 cp "$repo_root"/r_analysis/outputs/fig0[1-7]_*.png "$dist/r_analysis/outputs/"
 cp "$repo_root"/r_analysis/tikz/tikz_02_dag_halo.png "$repo_root"/r_analysis/tikz/tikz_02_dag_halo.pdf "$dist/r_analysis/tikz/"
 
-# 4. Copy MP4 videos, transcoding any file > 22 MiB so every file fits Cloudflare's 25 MiB limit
+# 4. Build & bundle Liquid Glass Knowledge Graph Explorer at /graph/
+if [[ -f "$repo_root/graph_app/build_graph.py" ]]; then
+  graph_py=""
+  if [[ -r "$repo_root/graphify-out/.graphify_python" ]]; then
+    graph_py=$(cat "$repo_root/graphify-out/.graphify_python")
+  elif [[ -x "$HOME/.local/share/uv/tools/graphifyy/bin/python" ]]; then
+    graph_py="$HOME/.local/share/uv/tools/graphifyy/bin/python"
+  fi
+  if [[ -n "$graph_py" && -x "$graph_py" ]]; then
+    echo "Refreshing Knowledge Graph data from core research files..."
+    "$graph_py" "$repo_root/graph_app/build_graph.py"
+  fi
+  mkdir -p "$dist/graph/data"
+  cp "$repo_root/graph_app/index.html" "$repo_root/graph_app/styles.css" "$repo_root/graph_app/app.js" "$dist/graph/"
+  cp "$repo_root/graph_app/data/graph-data.js" "$dist/graph/data/"
+fi
+
+# 5. Copy MP4 videos, transcoding any file > 22 MiB so every file fits Cloudflare's 25 MiB limit
 max_bytes=$((22 * 1024 * 1024))
 for mp4 in assets/videos/*.mp4; do
   base=$(basename "$mp4")

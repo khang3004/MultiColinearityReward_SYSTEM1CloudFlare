@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multi_Colinearity · Knowledge Graph Explorer</title>
+  <meta name="description" content="Interactive Apple Liquid Glass knowledge graph for Diagnosing and Remedying Judge-Induced Multicollinearity (Halo Effect) in GRPO/RLVR Reward Modeling." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Full-bleed interactive Retina graph stage (bleeds beneath floating Liquid Glass chrome) -->
+  <main id="canvas-stage" class="canvas-stage" aria-label="Interactive Knowledge Graph">
+    <canvas id="graph-canvas" aria-label="Force-directed knowledge graph canvas"></canvas>
+    <div id="path-banner" class="glass-pill path-banner" hidden role="status" aria-live="polite">
+      <span id="path-banner-text"></span>
+      <button id="clear-path-btn" class="icon-btn-sm" type="button" aria-label="Clear highlighted path">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- Floating Top Liquid Glass Navigation Bar (Apple Music / Podcasts style) -->
+  <header class="top-bar" role="banner">
+    <div class="glass-capsule brand-capsule">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8"/></svg>
+      </span>
+      <div class="brand-copy">
+        <span class="brand-title">Multi_Colinearity</span>
+        <span id="meta-line" class="brand-meta">Loading graph...</span>
+      </div>
+    </div>
+
+    <nav class="glass-capsule segmented-control" aria-label="Workspace views" role="tablist">
+      <button class="seg-btn" role="tab" aria-selected="true" data-view="graph" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 11.2 17 6.8M7 12.8l10 4.4"/></svg>
+        <span>Graph</span>
+      </button>
+      <button class="seg-btn" role="tab" aria-selected="false" data-view="communities" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        <span>Communities</span>
+      </button>
+      <button class="seg-btn" role="tab" aria-selected="false" data-view="path" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 17.5C11 14 13 10 17 6.5"/></svg>
+        <span>Path Tracer</span>
+      </button>
+    </nav>
+
+    <div class="top-actions">
+      <div class="glass-capsule hub-links" aria-label="Project Hub links">
+        <a class="hub-link" href="../" title="Open Live 26-Slide Seminar Deck">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Live Slides</span>
+        </a>
+        <span class="hairline-v" aria-hidden="true"></span>
+        <a class="hub-link" href="../assets/reading/statistical_modeling_report.pdf" target="_blank" rel="noopener" title="Open Quarto PDF Report">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>Quarto PDF</span>
+        </a>
+      </div>
+      <button id="theme-toggle" class="glass-orb" type="button" aria-label="Toggle light or dark appearance" title="Toggle appearance">
+        <svg id="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Secondary Full Views (Communities & Path Tracer) rendered as clean Apple sheets -->
+  <section id="communities-view" class="overlay-view" hidden aria-label="Communities and God Nodes">
+    <div class="overlay-inner">
+      <div class="overlay-header">
+        <div>
+          <h1 class="overlay-title">Communities and God Nodes</h1>
+          <p class="overlay-subtitle">Leiden clusters and highest-degree abstractions across <code>python_preprocess/</code>, <code>r_analysis/</code>, and <code>README.md</code>.</p>
+        </div>
+        <div id="audit-summary" class="audit-strip"></div>
+      </div>
+
+      <h2 class="section-heading">God Nodes</h2>
+      <div id="god-nodes-grid" class="god-grid"></div>
+
+      <h2 class="section-heading">Clusters</h2>
+      <div id="communities-grid" class="community-grid"></div>
+
+      <h2 class="section-heading">Cross-Layer Bridges</h2>
+      <div id="surprises-list" class="bridges-list"></div>
+    </div>
+  </section>
+
+  <section id="path-view" class="overlay-view" hidden aria-label="Shortest Path Tracer">
+    <div class="overlay-inner path-inner">
+      <div class="overlay-header">
+        <div>
+          <h1 class="overlay-title">Shortest Path Tracer</h1>
+          <p class="overlay-subtitle">Trace how any Python extraction function connects through <code>real_clef_reward.csv</code> to R models, research questions, and Quarto figures.</p>
+        </div>
+      </div>
+
+      <form id="path-form" class="path-controls-card">
+        <div class="field-group">
+          <label for="path-source">Start node</label>
+          <select id="path-source" name="source"></select>
+        </div>
+        <button id="swap-path-btn" class="glass-orb swap-btn" type="button" aria-label="Swap start and end nodes" title="Swap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+        </button>
+        <div class="field-group">
+          <label for="path-target">Target node</label>
+          <select id="path-target" name="target"></select>
+        </div>
+        <button class="primary-btn" type="submit">Trace path</button>
+      </form>
+
+      <div id="path-presets" class="preset-row" aria-label="Quick path presets"></div>
+      <div id="path-result" class="path-result"></div>
+    </div>
+  </section>
+
+  <!-- Floating Right Liquid Glass Inspector Sheet (Apple Maps / Podcasts detail sheet) -->
+  <aside id="inspector" class="glass-sheet inspector" aria-label="Node Inspector" hidden>
+    <div class="inspector-header">
+      <div class="inspector-badges">
+        <span id="insp-cat-dot" class="status-dot" aria-hidden="true"></span>
+        <span id="insp-category" class="meta-label"></span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span id="insp-type" class="meta-label"></span>
+      </div>
+      <button id="close-inspector" class="icon-btn-sm" type="button" aria-label="Close inspector">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <h2 id="insp-title" class="inspector-title"></h2>
+    <p id="insp-summary" class="inspector-summary"></p>
+
+    <div class="inspector-meta-box">
+      <div class="meta-row">
+        <span class="meta-key">Source</span>
+        <code id="insp-source" class="meta-val"></code>
+      </div>
+      <div class="meta-row">
+        <span class="meta-key">Community</span>
+        <button id="insp-community-btn" class="inline-link" type="button"></button>
+      </div>
+      <div class="meta-stats">
+        <div class="stat-cell">
+          <span class="meta-key">Connections</span>
+          <span id="insp-degree" class="stat-num">0</span>
+        </div>
+        <div class="stat-cell">
+          <span class="meta-key">Centrality</span>
+          <span id="insp-centrality" class="stat-num">0.000</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="inspector-actions">
+      <button id="insp-trace-btn" class="secondary-btn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 17.5C11 14 13 10 17 6.5"/></svg>
+        <span>Trace path from here</span>
+      </button>
+      <button id="insp-focus-btn" class="secondary-btn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+        <span>Center</span>
+      </button>
+    </div>
+
+    <div class="neighbors-wrap">
+      <div class="neighbors-head">
+        <span class="meta-key">Connected nodes</span>
+        <span id="insp-edge-count" class="meta-val">0</span>
+      </div>
+      <ul id="insp-neighbors" class="neighbors-list"></ul>
+    </div>
+  </aside>
+
+  <!-- Floating Bottom Liquid Glass Search, Filter & Zoom Dock (Apple Music floating bottom dock) -->
+  <footer id="bottom-dock" class="bottom-dock" role="contentinfo">
+    <div class="glass-capsule search-capsule">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-input" type="search" placeholder="Search nodes, RQs, files" autocomplete="off" aria-label="Search knowledge graph nodes" />
+      <kbd class="keycap" aria-hidden="true">⌘K</kbd>
+      <div id="search-results" class="glass-sheet search-dropdown" hidden role="listbox" aria-label="Search suggestions"></div>
+    </div>
+
+    <div id="filter-bar" class="glass-capsule filter-capsule" role="group" aria-label="Filter by layer">
+      <button class="filter-pill" data-cat="all" aria-pressed="true" type="button">All</button>
+      <button class="filter-pill" data-cat="research" aria-pressed="false" type="button"><span class="dot dot-research"></span>Research</button>
+      <button class="filter-pill" data-cat="r_analysis" aria-pressed="false" type="button"><span class="dot dot-r"></span>R Models</button>
+      <button class="filter-pill" data-cat="python_preprocess" aria-pressed="false" type="button"><span class="dot dot-py"></span>Python</button>
+      <button class="filter-pill" data-cat="data" aria-pressed="false" type="button"><span class="dot dot-data"></span>Data</button>
+      <button class="filter-pill" data-cat="output" aria-pressed="false" type="button"><span class="dot dot-out"></span>Figures</button>
+    </div>
+
+    <div class="glass-capsule zoom-capsule" role="group" aria-label="Canvas controls">
+      <button id="zoom-in" class="dock-icon-btn" type="button" aria-label="Zoom in" title="Zoom in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button id="zoom-out" class="dock-icon-btn" type="button" aria-label="Zoom out" title="Zoom out">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+      </button>
+      <button id="zoom-fit" class="dock-icon-btn" type="button" aria-label="Fit graph to screen" title="Fit (0)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <span class="hairline-v" aria-hidden="true"></span>
+      <button id="toggle-labels" class="dock-text-btn" type="button" aria-pressed="true" title="Toggle node labels">Labels</button>
+    </div>
+  </footer>
+
+  <script src="data/graph-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

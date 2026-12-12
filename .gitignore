@@ -41,3 +41,7 @@ r_analysis/final_report.pdf
 
 # Private Vietnamese LaTeX study monograph (never push to GitHub)
 study_monograph/
+
+# Graphify local cache & interpreter pointers (keep graph.json & GRAPH_REPORT.md tracked)
+graphify-out/cache/
+graphify-out/.graphify_*
