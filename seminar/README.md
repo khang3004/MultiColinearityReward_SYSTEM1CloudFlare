@@ -28,7 +28,7 @@ seminar/
 ├── web/                  # 26-slide browser presenter (present.html, player.*, slides.js, slide-data.js, serve.mjs)
 ├── film/                 # R data exporter (export_data.R) + Three.js/Playwright/FFmpeg renderer
 └── assets/
-    ├── brands/           # Checked-in partner/tool marks (Cloudflare, Clef, TypeSafeAI, NVIDIA, HF, GCP, Python, R)
+    ├── brands/           # Checked-in partner/tool marks (Cloudflare, Clef, TypeSafeAI, DeepSeek, NVIDIA, HF, GCP, Colab, Python, R, Positron, Quarto)
     ├── charts/           # R-exported vector PDFs and web previews
     ├── sources/          # Cited paper crops and Faraway cover
     ├── videos/           # (gitignored) 1920x1080 MP4 clips + 60 s 9:16 teaser

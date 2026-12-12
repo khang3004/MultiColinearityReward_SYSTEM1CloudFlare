@@ -100,9 +100,9 @@
   \begin{frame}[plain]
   \begin{keyframe}
     \node[heading,font=\displaytype{27}] at (8,1.25) {\fitline{How a judge becomes a data pipeline}};
-    \node[copy] at (1.27,3.27) {\brand[.64cm]{huggingface}};
-    \node[copy] at (6.09,3.27) {\brand[.64cm]{python}\hspace{.16cm}\brand[.64cm]{googlecloud}\hspace{.16cm}\brand[.64cm]{nvidia}};
-    \node[copy] at (11.03,3.27) {\brand[.64cm]{r}};
+    \node[copy] at (1.27,3.27) {\brand[.64cm]{huggingface}\hspace{.16cm}\brand[.64cm]{nvidia}};
+    \node[copy] at (6.09,3.27) {\brand[.64cm]{python}\hspace{.16cm}\brand[.64cm]{colab}\hspace{.16cm}\brand[.64cm]{googlecloud}\hspace{.16cm}\brand[.64cm]{nvidia}};
+    \node[copy] at (11.03,3.27) {\brand[.64cm]{r}\hspace{.16cm}\brand[.64cm]{positron}\hspace{.16cm}\brand[.64cm]{quarto}};
     \node[copy,font=\displaytype{19}] at (1.27,4.31) {\fitline[3.2cm]{Source}};
     \node[copy,font=\displaytype{19}] at (6.09,4.31) {\fitline[3.4cm]{Score on Colab}};
     \node[copy,font=\displaytype{19}] at (11.03,4.31) {\fitline[3.7cm]{Analyze in R}};
@@ -149,7 +149,7 @@
   \begin{keyframe}
     \node[heading,text=chalk,font=\displaytype{27}] at (8,1.24) {#1};
     \fill[stagepanel,rounded corners=8pt] (1.12,2.31) rectangle (10.50,7.70);
-    \node[copy,text=dim,font=\tagtype] at (1.44,2.96) {\brand{#2}\quad #3};
+    \node[copy,text=dim,font=\tagtype] at (1.44,2.96) {#2\quad #3};
     \node[anchor=north west,align=left,text=chalk,inner sep=0,font=\fontsize{9.4}{13}\selectfont\ttfamily]
       at (1.44,3.54) {#4};
     \node[copy,text=mint,font=\smalltype] at (10.88,3.42) {#5};
@@ -159,7 +159,7 @@
 }
 
 \newcommand{\PythonScoresFrame}{%
-  \CodeFrame{Python extracts the scores}{python}{extract\_features.py · abridged}
+  \CodeFrame{Python extracts the scores}{\brand{python}\hspace{.12cm}\brand{colab}}{extract\_features.py · abridged}
     {request = \{\\
       \strut\hspace{.16cm}"state": \{"prompt": prompt, "response": response\},\\
       \strut\hspace{.16cm}"questions": questions,\\
@@ -173,7 +173,7 @@
 }
 
 \newcommand{\RAuditFrame}{%
-  \CodeFrame{R fits and audits the weights}{r}{R analysis · abridged}
+  \CodeFrame{R fits and audits the weights}{\brand{r}\hspace{.12cm}\brand{positron}\hspace{.12cm}\brand{quarto}}{R analysis · abridged}
     {\strut dat <- load\_and\_split\_data(seed = 42)\\
       \strut fit <- lm(dat\$form\_full, data = dat\$train\_df)\\
       \strut car::vif(fit)\\

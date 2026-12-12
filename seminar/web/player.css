@@ -799,6 +799,9 @@ h1, h2, figure, p { margin: 0; }
 .field-spec strong { color: var(--mint); font-size: 4.3cqw; line-height: .97; letter-spacing: -.06em; }
 .field-spec span, .field-handoff { color: var(--dim); font-size: 1.42cqw; }
 .field-handoff { border-top: 1px solid #53656e; padding-top: .7cqw; }
+.field-brands { display: flex; align-items: center; gap: .62cqw; margin-top: .55cqw; }
+.field-brands .brand-mark { width: 1.95cqw; height: 1.95cqw; }
+.field-brands .brand-sep { color: var(--mint); font-size: 1.35cqw; padding: 0 .15cqw; }
 
 .proof-layout {
   position: absolute; inset: 26% 7% 12%; display: grid;

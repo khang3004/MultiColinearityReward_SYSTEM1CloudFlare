@@ -53,6 +53,7 @@
     widths: ['Mean OLS interval width', 'assets/charts/seminar_scaling_width.png', 'Mean width of the 95% OLS bootstrap intervals on the same training responses.', '../r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png'],
     halo: ['The halo hypothesis', '../r_analysis/tikz/tikz_02_dag_halo.png', 'Project diagram of a possible mechanism. Causal identification would require a separate design.', '../r_analysis/tikz/tikz_02_dag_halo.pdf'],
     grpo: ['PPO and GRPO · DeepSeekMath', 'assets/sources/grpo-figure.png', 'Figure 4, cropped to the diagram. The group of rewards supplies the baseline in GRPO.', reference.grpoFigure],
+    colabLog: ['Colab A100-80GB · Clef 27B run log', 'assets/sources/colab-27b-run.jpg', 'Recorded Colab A100-80GB terminal output: 2,000/2,000 rows in 2,458.6 s, 0 NaNs.'],
   };
   window.seminarCharts = charts;
   const chartButton = (key, label = charts[key][0]) =>
@@ -172,7 +173,10 @@
           <figcaption>A100 hardware family · ${external(sources.nvidiaPhoto, 'NVIDIA product photo')}</figcaption>
         </figure>
         <div class="field-spec" data-build="2"><strong>A100 · 80 GB</strong><span>GPU recorded by Colab</span></div>
-        <p class="field-handoff" data-build="3"><b>Python</b> scores the responses. <b>R</b> fits the weights.</p>
+        <div class="field-handoff" data-build="3">
+          <p><b>Python</b> scores the responses. <b>R</b> fits the weights.</p>
+          <div class="field-brands" aria-hidden="true">${mark('python')}${mark('colab')}${mark('nvidia')}<span class="brand-sep">→</span>${mark('r')}${mark('positron')}${mark('quarto')}</div>
+        </div>
       </div>`,
     },
     {
@@ -199,7 +203,7 @@
       title: 'A run you can trace', theme: 'dark proof-output',
       content: `<div class="proof-layout">
         <section class="proof-source" aria-label="Python source">
-          <div class="brand-line">${mark('python')} <span>extract_features.py · abridged</span></div>
+          <div class="brand-line">${mark('python')} ${mark('colab')} <span>extract_features.py · abridged</span></div>
           <pre><code>request = {
     "state": {"prompt": prompt,
               "response": response},
@@ -216,13 +220,13 @@ answers = result["answers"]</code></pre>
           <div data-build="2"><b>27B inference</b><code>${run.completed} rows in ${run.duration} s<br>${run.perRow} s per row in this run</code></div>
           <div data-build="3"><b>Verified CSV</b><code>${run.rows} × ${run.columns} · ${run.missing} NaNs</code></div>
         </div>
-      </div><p class="slide-foot">colab_runner.ipynb · Recorded run · Output fields abridged</p>`,
+      </div><p class="slide-foot">colab_runner.ipynb · Recorded run · Output fields abridged · ${chartButton('colabLog', 'View Colab log')}</p>`,
     },
     {
       title: 'What comes out of R', theme: 'dark proof-output',
       content: `<div class="proof-layout">
         <section class="proof-source" aria-label="R source">
-          <div class="brand-line">${mark('r')} <span>03_beta_stability_bootstrap.R · abridged</span></div>
+          <div class="brand-line">${mark('r')} ${mark('positron')} ${mark('quarto')} <span>03_beta_stability_bootstrap.R · abridged</span></div>
           <pre><code>dat &lt;- load_and_split_data(seed = 42)
 fits &lt;- run_models_and_pcr(dat)
 
@@ -238,7 +242,7 @@ boot$summary_by_model</code></pre>
           <div data-build="2"><b>Ridge</b><code>${data.RidgeFlipExact}%</code></div>
           <div data-build="3"><b>Lasso</b><code>${data.LassoFlip}%</code></div>
         </div>
-      </div><p class="slide-foot">Results from 1,000 pairs bootstraps · Sign reference from the training marginal correlation</p>`,
+      </div><p class="slide-foot">Results from 1,000 pairs bootstraps · Sign reference from the training marginal correlation · ${chartButton('bootstrap', 'View bootstrap plot')}</p>`,
     },
   ];
 
