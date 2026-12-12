@@ -47,7 +47,11 @@ cp assets/sources/* "$dist/assets/sources/"
 cp "$repo_root"/r_analysis/outputs/fig0[1-7]_*.png "$dist/r_analysis/outputs/"
 cp "$repo_root"/r_analysis/tikz/tikz_02_dag_halo.png "$repo_root"/r_analysis/tikz/tikz_02_dag_halo.pdf "$dist/r_analysis/tikz/"
 
-# 4. Build & bundle Liquid Glass Knowledge Graph Explorer at /graph/
+# 4. Build & bundle Liquid Glass Halo Lab & Knowledge Graph Explorer at /graph/
+if [[ -f "$repo_root/graph_app/export_lab_data.R" ]]; then
+  echo "Refreshing verified R lab data (RQ1–RQ4 + HelpSteer2 sample)..."
+  Rscript "$repo_root/graph_app/export_lab_data.R"
+fi
 if [[ -f "$repo_root/graph_app/build_graph.py" ]]; then
   graph_py=""
   if [[ -r "$repo_root/graphify-out/.graphify_python" ]]; then
@@ -61,7 +65,7 @@ if [[ -f "$repo_root/graph_app/build_graph.py" ]]; then
   fi
   mkdir -p "$dist/graph/data"
   cp "$repo_root/graph_app/index.html" "$repo_root/graph_app/styles.css" "$repo_root/graph_app/app.js" "$dist/graph/"
-  cp "$repo_root/graph_app/data/graph-data.js" "$dist/graph/data/"
+  cp "$repo_root/graph_app/data/graph-data.js" "$repo_root/graph_app/data/lab-data.js" "$dist/graph/data/"
 fi
 
 # 5. Copy MP4 videos, transcoding any file > 22 MiB so every file fits Cloudflare's 25 MiB limit

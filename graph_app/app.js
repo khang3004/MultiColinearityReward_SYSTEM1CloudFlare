@@ -1,934 +1,880 @@
 (() => {
   'use strict';
 
-  const DATA = window.GRAPH_APP_DATA;
-  if (!DATA || !Array.isArray(DATA.nodes)) {
-    document.getElementById('meta-line').textContent = 'Graph data missing — run graph_app/build_graph.py';
-    return;
-  }
+  const LAB = window.LAB_DATA;
+  const GRAPH = window.GRAPH_APP_DATA;
+  if (!LAB) return;
 
-  // =========================================================================
-  // Theme (Light / Dark adaptive, synced with OS preference)
-  // =========================================================================
+  const RES = LAB.results;
   const rootEl = document.documentElement;
-  const savedTheme = localStorage.getItem('mc_graph_theme');
-  const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
-  let theme = savedTheme || (prefersDark ? 'dark' : 'light');
 
+  // =========================================================================
+  // Theme (Light / Dark adaptive)
+  // =========================================================================
+  let theme = localStorage.getItem('halo_lab_theme') ||
+    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const themeIcon = document.getElementById('theme-icon');
+
   function applyTheme(next) {
     theme = next;
     rootEl.setAttribute('data-theme', theme);
-    localStorage.setItem('mc_graph_theme', theme);
+    localStorage.setItem('halo_lab_theme', theme);
     themeIcon.innerHTML = theme === 'dark'
       ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
       : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
-    scheduleDraw();
+    drawValley();
+    drawForest();
+    drawHistogram();
   }
-
-  // =========================================================================
-  // Graph Data Indexing
-  // =========================================================================
-  const nodeMap = new Map();
-  const adj = new Map();
-  const commMap = new Map();
-
-  for (const c of DATA.communities) commMap.set(c.id, c);
-
-  const nodes = DATA.nodes.map((n, i) => {
-    const obj = { ...n, idx: i, x: 0, y: 0, vx: 0, vy: 0, r: Math.max(6, Math.min(18, 5.5 + Math.sqrt(n.degree || 1) * 3.1)) };
-    nodeMap.set(obj.id, obj);
-    adj.set(obj.id, []);
-    return obj;
-  });
-
-  const edges = [];
-  for (const e of DATA.edges) {
-    const s = nodeMap.get(e.source);
-    const t = nodeMap.get(e.target);
-    if (!s || !t) continue;
-    const edgeObj = { ...e, s, t };
-    edges.push(edgeObj);
-    adj.get(s.id).push({ other: t, relation: e.relation, confidence: e.confidence, dir: 'out' });
-    adj.get(t.id).push({ other: s, relation: e.relation, confidence: e.confidence, dir: 'in' });
-  }
-
-  // Populate top metadata
-  const m = DATA.meta;
-  document.getElementById('meta-line').textContent =
-    `${m.node_count} nodes · ${m.edge_count} edges · ${m.commit}`;
-
-  // =========================================================================
-  // Deterministic Seeded Community-Clustered Force Layout
-  // =========================================================================
-  function seedLayout() {
-    const commList = DATA.communities.map(c => c.id);
-    const commIndex = new Map(commList.map((id, idx) => [id, idx]));
-    const count = Math.max(1, commList.length);
-    const ringRadius = 310;
-
-    // Group nodes per community
-    const grouped = new Map();
-    for (const n of nodes) {
-      if (!grouped.has(n.community)) grouped.set(n.community, []);
-      grouped.get(n.community).push(n);
-    }
-
-    for (const [cid, members] of grouped.entries()) {
-      const ci = commIndex.get(cid) ?? 0;
-      const angle = (ci / count) * Math.PI * 2 - Math.PI / 2;
-      const cx = Math.cos(angle) * ringRadius;
-      const cy = Math.sin(angle) * ringRadius;
-      members.forEach((n, j) => {
-        const a = (j / Math.max(1, members.length)) * Math.PI * 2 + ci * 0.7;
-        const rad = members.length === 1 ? 0 : 28 + Math.sqrt(j + 1) * 26;
-        n.x = cx + Math.cos(a) * rad;
-        n.y = cy + Math.sin(a) * rad;
-      });
-    }
-  }
-
-  function stepPhysics(alpha) {
-    const N = nodes.length;
-    const repulsion = 2900;
-    const linkDist = 88;
-    const linkStrength = 0.085;
-    const gravity = 0.012;
-
-    // Pairwise repulsion
-    for (let i = 0; i < N; i++) {
-      const a = nodes[i];
-      for (let j = i + 1; j < N; j++) {
-        const b = nodes[j];
-        let dx = b.x - a.x;
-        let dy = b.y - a.y;
-        let d2 = dx * dx + dy * dy;
-        if (d2 < 1) { dx = 0.5; dy = 0.5; d2 = 0.5; }
-        const sameComm = a.community === b.community;
-        const force = (sameComm ? repulsion * 0.55 : repulsion) / d2;
-        const dist = Math.sqrt(d2);
-        const fx = (dx / dist) * force * alpha;
-        const fy = (dy / dist) * force * alpha;
-        a.vx -= fx; a.vy -= fy;
-        b.vx += fx; b.vy += fy;
-      }
-    }
-
-    // Spring attraction on edges
-    for (const e of edges) {
-      const dx = e.t.x - e.s.x;
-      const dy = e.t.y - e.s.y;
-      const dist = Math.max(1, Math.hypot(dx, dy));
-      const targetDist = e.s.community === e.t.community ? linkDist * 0.78 : linkDist * 1.45;
-      const pull = (dist - targetDist) * linkStrength * alpha;
-      const fx = (dx / dist) * pull;
-      const fy = (dy / dist) * pull;
-      e.s.vx += fx; e.s.vy += fy;
-      e.t.vx -= fx; e.t.vy -= fy;
-    }
-
-    // Centering gravity + collision push
-    for (const n of nodes) {
-      n.vx -= n.x * gravity * alpha;
-      n.vy -= n.y * gravity * alpha;
-      if (n !== draggedNode) {
-        n.vx *= 0.82;
-        n.vy *= 0.82;
-        n.x += Math.max(-28, Math.min(28, n.vx));
-        n.y += Math.max(-28, Math.min(28, n.vy));
-      }
-    }
-  }
-
-  // =========================================================================
-  // Canvas State & Camera
-  // =========================================================================
-  const canvas = document.getElementById('graph-canvas');
-  const ctx = canvas.getContext('2d');
-  let width = 0, height = 0, dpr = 1;
-  let cam = { x: 0, y: 0, k: 0.85 };
-  let hoveredNode = null;
-  let selectedNode = null;
-  let draggedNode = null;
-  let activeCategory = 'all';
-  let activeCommunity = null;
-  let showLabels = true;
-  let highlightedPath = null; // { nodeIds: Set, edgeKeys: Set, chain: [] }
-  let drawPending = false;
-
-  function catColor(cat) {
-    const cs = getComputedStyle(rootEl);
-    const map = {
-      research: cs.getPropertyValue('--cat-research').trim(),
-      r_analysis: cs.getPropertyValue('--cat-r').trim(),
-      python_preprocess: cs.getPropertyValue('--cat-py').trim(),
-      data: cs.getPropertyValue('--cat-data').trim(),
-      model: cs.getPropertyValue('--cat-model').trim(),
-      output: cs.getPropertyValue('--cat-output').trim(),
-      report: cs.getPropertyValue('--cat-report').trim(),
-    };
-    return map[cat] || map.output;
-  }
-
-  function prettyCategory(cat) {
-    const names = {
-      research: 'Research Question',
-      r_analysis: 'R Analysis',
-      python_preprocess: 'Python Extraction',
-      data: 'Dataset',
-      model: 'Judge Model',
-      output: 'Figure Output',
-      report: 'Report & Docs',
-    };
-    return names[cat] || cat;
-  }
-
-  function resize() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-    scheduleDraw();
-  }
-
-  function worldToScreen(wx, wy) {
-    return { x: wx * cam.k + width / 2 + cam.x, y: wy * cam.k + height / 2 + cam.y };
-  }
-
-  function screenToWorld(sx, sy) {
-    return { x: (sx - width / 2 - cam.x) / cam.k, y: (sy - height / 2 - cam.y) / cam.k };
-  }
-
-  function fitGraph(targetNodes = nodes) {
-    if (!targetNodes.length) return;
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const n of targetNodes) {
-      if (n.x < minX) minX = n.x;
-      if (n.x > maxX) maxX = n.x;
-      if (n.y < minY) minY = n.y;
-      if (n.y > maxY) maxY = n.y;
-    }
-    const padX = Math.min(220, width * 0.16);
-    const padY = 170;
-    const spanX = Math.max(120, maxX - minX);
-    const spanY = Math.max(120, maxY - minY);
-    const scale = Math.min(1.65, Math.max(0.28, Math.min((width - padX) / spanX, (height - padY) / spanY)));
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-    cam.k = scale;
-    cam.x = -cx * scale;
-    cam.y = -cy * scale;
-    scheduleDraw();
-  }
-
-  function matchesFilter(n) {
-    if (activeCommunity !== null && n.community !== activeCommunity) return false;
-    if (activeCategory === 'all') return true;
-    if (activeCategory === 'data') return n.category === 'data' || n.category === 'model';
-    if (activeCategory === 'output') return n.category === 'output' || n.category === 'report';
-    return n.category === activeCategory;
-  }
-
-  function edgeKey(a, b) { return a < b ? `${a}|${b}` : `${b}|${a}`; }
-
-  function scheduleDraw() {
-    if (drawPending) return;
-    drawPending = true;
-    requestAnimationFrame(() => {
-      drawPending = false;
-      draw();
-    });
-  }
-
-  function draw() {
-    const cs = getComputedStyle(rootEl);
-    const edgeColor = cs.getPropertyValue('--canvas-edge').trim();
-    const inferredColor = cs.getPropertyValue('--canvas-edge-inferred').trim();
-    const accent = cs.getPropertyValue('--accent').trim();
-    const labelColor = cs.getPropertyValue('--canvas-label').trim();
-    const labelBg = cs.getPropertyValue('--canvas-label-bg').trim();
-
-    ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-
-    ctx.translate(width / 2 + cam.x, height / 2 + cam.y);
-    ctx.scale(cam.k, cam.k);
-
-    const focusNode = hoveredNode || selectedNode;
-    const focusNeighbors = new Set();
-    if (focusNode) {
-      focusNeighbors.add(focusNode.id);
-      for (const nb of adj.get(focusNode.id) || []) focusNeighbors.add(nb.other.id);
-    }
-
-    // 1. Subtle community backdrop clouds
-    const byComm = new Map();
-    for (const n of nodes) {
-      if (!matchesFilter(n)) continue;
-      if (!byComm.has(n.community)) byComm.set(n.community, []);
-      byComm.get(n.community).push(n);
-    }
-    for (const [cid, list] of byComm.entries()) {
-      if (list.length < 3) continue;
-      let cx = 0, cy = 0;
-      for (const n of list) { cx += n.x; cy += n.y; }
-      cx /= list.length; cy /= list.length;
-      let maxR = 36;
-      for (const n of list) maxR = Math.max(maxR, Math.hypot(n.x - cx, n.y - cy) + 28);
-      const comm = commMap.get(cid);
-      const hue = catColor(comm?.dominant_category || 'output');
-      const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxR);
-      grad.addColorStop(0, theme === 'dark' ? 'rgba(255,255,255,0.032)' : 'rgba(13,104,82,0.032)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = hue;
-      ctx.globalAlpha = theme === 'dark' ? 0.14 : 0.12;
-      ctx.lineWidth = 1 / cam.k;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-
-    // 2. Edges
-    for (const e of edges) {
-      const visible = matchesFilter(e.s) && matchesFilter(e.t);
-      const onPath = highlightedPath?.edgeKeys.has(edgeKey(e.s.id, e.t.id));
-      const inFocus = focusNode && (e.s.id === focusNode.id || e.t.id === focusNode.id);
-
-      let alpha = visible ? 1 : 0.08;
-      if (highlightedPath) alpha = onPath ? 1 : 0.10;
-      else if (focusNode) alpha = inFocus ? 0.95 : 0.10;
-
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.beginPath();
-      ctx.moveTo(e.s.x, e.s.y);
-      ctx.lineTo(e.t.x, e.t.y);
-      if (e.confidence === 'INFERRED' && !onPath) {
-        ctx.setLineDash([5 / cam.k, 4 / cam.k]);
-        ctx.strokeStyle = inFocus ? accent : inferredColor;
-      } else {
-        ctx.strokeStyle = onPath ? accent : (inFocus ? accent : edgeColor);
-      }
-      ctx.lineWidth = (onPath ? 2.8 : (inFocus ? 1.8 : 1.0)) / cam.k;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 3. Nodes
-    for (const n of nodes) {
-      const visible = matchesFilter(n);
-      const onPath = highlightedPath?.nodeIds.has(n.id);
-      const isSelected = selectedNode?.id === n.id;
-      const isHovered = hoveredNode?.id === n.id;
-      const inFocus = !focusNode || focusNeighbors.has(n.id);
-
-      let alpha = visible ? 1 : 0.12;
-      if (highlightedPath) alpha = onPath ? 1 : 0.14;
-      else if (focusNode && !inFocus) alpha = 0.16;
-
-      const color = catColor(n.category);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-
-      // Selection / path ring
-      if (isSelected || isHovered || onPath) {
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r + 4.5 / cam.k, 0, Math.PI * 2);
-        ctx.strokeStyle = onPath ? accent : color;
-        ctx.lineWidth = 2.2 / cam.k;
-        ctx.stroke();
-      }
-
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.strokeStyle = theme === 'dark' ? '#0e1216' : '#f5f5f7';
-      ctx.lineWidth = 1.6 / cam.k;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 4. Crisp Retina Labels (for hubs, hovered/selected, path nodes, or zoomed-in)
-    if (showLabels || focusNode || highlightedPath) {
-      const fontSize = Math.max(10, Math.min(13, 11.5 / Math.sqrt(cam.k)));
-      ctx.font = `500 ${fontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-
-      for (const n of nodes) {
-        const onPath = highlightedPath?.nodeIds.has(n.id);
-        const isHot = selectedNode?.id === n.id || hoveredNode?.id === n.id || onPath;
-        const isNeighbor = focusNode && focusNeighbors.has(n.id);
-        const important = n.degree >= 4 || n.category === 'research' || n.category === 'data' || n.category === 'model' || cam.k > 1.1;
-
-        if (!isHot && !isNeighbor && (!showLabels || !important || !matchesFilter(n))) continue;
-        if (highlightedPath && !onPath) continue;
-        if (focusNode && !isNeighbor && !isHot) continue;
-
-        const text = n.label.length > 32 ? `${n.label.slice(0, 30)}…` : n.label;
-        const tw = ctx.measureText(text).width;
-        const tx = n.x;
-        const ty = n.y + n.r + 4 / cam.k;
-        const padX = 5 / cam.k;
-        const padY = 2 / cam.k;
-
-        ctx.fillStyle = labelBg;
-        ctx.beginPath();
-        ctx.roundRect(tx - tw / 2 - padX, ty - padY, tw + padX * 2, fontSize + padY * 2, 5 / cam.k);
-        ctx.fill();
-
-        ctx.fillStyle = isHot ? accent : labelColor;
-        ctx.fillText(text, tx, ty);
-      }
-    }
-
-    ctx.restore();
-  }
-
-  // =========================================================================
-  // Pointer Interaction (Pan, Zoom, Drag, Hit Test)
-  // =========================================================================
-  function hitTest(sx, sy) {
-    const w = screenToWorld(sx, sy);
-    let best = null;
-    let bestD = Infinity;
-    for (const n of nodes) {
-      const hitR = Math.max(n.r + 5 / cam.k, 14 / cam.k);
-      const d = Math.hypot(n.x - w.x, n.y - w.y);
-      if (d <= hitR && d < bestD) { best = n; bestD = d; }
-    }
-    return best;
-  }
-
-  let isPanning = false;
-  let dragStart = { x: 0, y: 0 };
-  let didMove = false;
-
-  canvas.addEventListener('pointerdown', (ev) => {
-    const hit = hitTest(ev.clientX, ev.clientY);
-    dragStart = { x: ev.clientX, y: ev.clientY };
-    didMove = false;
-    if (hit) {
-      draggedNode = hit;
-    } else {
-      isPanning = true;
-    }
-    canvas.setPointerCapture(ev.pointerId);
-  });
-
-  canvas.addEventListener('pointermove', (ev) => {
-    const dx = ev.clientX - dragStart.x;
-    const dy = ev.clientY - dragStart.y;
-    if (Math.hypot(dx, dy) > 3) didMove = true;
-
-    if (draggedNode) {
-      const w = screenToWorld(ev.clientX, ev.clientY);
-      draggedNode.x = w.x;
-      draggedNode.y = w.y;
-      draggedNode.vx = 0;
-      draggedNode.vy = 0;
-      scheduleDraw();
-      return;
-    }
-    if (isPanning) {
-      cam.x += dx;
-      cam.y += dy;
-      dragStart = { x: ev.clientX, y: ev.clientY };
-      scheduleDraw();
-      return;
-    }
-    const hit = hitTest(ev.clientX, ev.clientY);
-    if (hit !== hoveredNode) {
-      hoveredNode = hit;
-      canvas.style.cursor = hit ? 'pointer' : 'grab';
-      scheduleDraw();
-    }
-  });
-
-  canvas.addEventListener('pointerup', (ev) => {
-    if (!didMove) {
-      const hit = hitTest(ev.clientX, ev.clientY);
-      if (hit) selectNode(hit);
-      else closeInspector();
-    }
-    draggedNode = null;
-    isPanning = false;
-    try { canvas.releasePointerCapture(ev.pointerId); } catch {}
-  });
-
-  canvas.addEventListener('wheel', (ev) => {
-    ev.preventDefault();
-    const factor = ev.deltaY < 0 ? 1.12 : 0.89;
-    zoomAt(ev.clientX, ev.clientY, factor);
-  }, { passive: false });
-
-  function zoomAt(sx, sy, factor) {
-    const before = screenToWorld(sx, sy);
-    cam.k = Math.max(0.24, Math.min(3.5, cam.k * factor));
-    const after = screenToWorld(sx, sy);
-    cam.x += (after.x - before.x) * cam.k;
-    cam.y += (after.y - before.y) * cam.k;
-    scheduleDraw();
-  }
-
-  // =========================================================================
-  // Inspector Sheet
-  // =========================================================================
-  const inspector = document.getElementById('inspector');
-
-  function selectNode(node, center = false) {
-    selectedNode = node;
-    const comm = commMap.get(node.community);
-    document.getElementById('insp-cat-dot').style.background = catColor(node.category);
-    document.getElementById('insp-category').textContent = prettyCategory(node.category);
-    document.getElementById('insp-type').textContent = node.file_type || 'node';
-    document.getElementById('insp-title').textContent = node.label;
-    document.getElementById('insp-summary').textContent =
-      node.summary || `Code entity extracted from ${node.source_file || 'repository'}.`;
-    document.getElementById('insp-source').textContent =
-      node.source_line ? `${node.source_file}:${node.source_line}` : (node.source_file || '—');
-    const commBtn = document.getElementById('insp-community-btn');
-    commBtn.textContent = comm ? `${comm.label} (${comm.size})` : `Cluster ${node.community}`;
-    commBtn.onclick = () => {
-      activeCommunity = activeCommunity === node.community ? null : node.community;
-      if (activeCommunity !== null) {
-        fitGraph(nodes.filter(n => n.community === activeCommunity));
-      } else {
-        fitGraph();
-      }
-    };
-    document.getElementById('insp-degree').textContent = String(node.degree);
-    document.getElementById('insp-centrality').textContent = Number(node.centrality || 0).toFixed(3);
-
-    const neighbors = adj.get(node.id) || [];
-    document.getElementById('insp-edge-count').textContent = String(neighbors.length);
-    const list = document.getElementById('insp-neighbors');
-    list.innerHTML = '';
-    for (const nb of neighbors) {
-      const li = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'neighbor-btn';
-      btn.innerHTML = `
-        <span class="neighbor-left">
-          <span class="status-dot" style="background:${catColor(nb.other.category)}"></span>
-          <span class="neighbor-name">${escapeHtml(nb.other.label)}</span>
-        </span>
-        <span style="display:inline-flex;align-items:center;gap:6px;">
-          <span class="neighbor-rel">${escapeHtml(nb.relation)}</span>
-          <span class="conf-tag ${nb.confidence === 'INFERRED' ? 'conf-inferred' : ''}">${nb.confidence === 'INFERRED' ? 'INF' : 'EXT'}</span>
-        </span>
-      `;
-      btn.addEventListener('click', () => selectNode(nb.other, true));
-      li.appendChild(btn);
-      list.appendChild(li);
-    }
-
-    document.getElementById('insp-trace-btn').onclick = () => {
-      document.getElementById('path-source').value = node.id;
-      switchView('path');
-    };
-    document.getElementById('insp-focus-btn').onclick = () => centerOn(node);
-
-    inspector.hidden = false;
-    if (center) centerOn(node);
-    scheduleDraw();
-  }
-
-  function centerOn(node) {
-    cam.k = Math.max(cam.k, 1.25);
-    cam.x = -node.x * cam.k;
-    cam.y = -node.y * cam.k;
-    scheduleDraw();
-  }
-
-  function closeInspector() {
-    selectedNode = null;
-    inspector.hidden = true;
-    scheduleDraw();
-  }
-
-  document.getElementById('close-inspector').addEventListener('click', closeInspector);
-
-  // =========================================================================
-  // View Switcher (Graph | Communities | Path Tracer)
-  // =========================================================================
-  const views = {
-    graph: document.getElementById('canvas-stage'),
-    communities: document.getElementById('communities-view'),
-    path: document.getElementById('path-view'),
-  };
-  const bottomDock = document.getElementById('bottom-dock');
-  const segBtns = Array.from(document.querySelectorAll('.seg-btn'));
-
-  function switchView(name) {
-    for (const btn of segBtns) {
-      btn.setAttribute('aria-selected', String(btn.dataset.view === name));
-    }
-    views.communities.hidden = name !== 'communities';
-    views.path.hidden = name !== 'path';
-    bottomDock.style.display = name === 'graph' ? '' : 'none';
-    if (name !== 'graph') inspector.hidden = true;
-    else if (selectedNode) inspector.hidden = false;
-  }
-
-  for (const btn of segBtns) {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
-  }
-
-  // =========================================================================
-  // Communities & God Nodes View
-  // =========================================================================
-  function renderCommunitiesView() {
-    document.getElementById('audit-summary').innerHTML =
-      `<span>EXTRACTED: ${m.extracted_edges}</span><span>INFERRED: ${m.inferred_edges}</span><span>CLUSTERS: ${m.community_count}</span>`;
-
-    const godGrid = document.getElementById('god-nodes-grid');
-    godGrid.innerHTML = '';
-    for (const g of DATA.godNodes) {
-      const node = nodeMap.get(g.id);
-      if (!node) continue;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'card-btn';
-      btn.innerHTML = `
-        <div class="card-top">
-          <span class="card-title">${escapeHtml(node.label)}</span>
-          <span class="card-metric">${node.degree} edges</span>
-        </div>
-        <div class="card-sub">${escapeHtml(node.source_file || prettyCategory(node.category))}</div>
-      `;
-      btn.addEventListener('click', () => {
-        switchView('graph');
-        activeCategory = 'all';
-        activeCommunity = null;
-        selectNode(node, true);
-      });
-      godGrid.appendChild(btn);
-    }
-
-    const commGrid = document.getElementById('communities-grid');
-    commGrid.innerHTML = '';
-    for (const c of DATA.communities) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'card-btn';
-      btn.innerHTML = `
-        <div class="card-top">
-          <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">
-            <span class="status-dot" style="background:${catColor(c.dominant_category)}"></span>
-            <span class="card-title">${escapeHtml(c.label)}</span>
-          </span>
-          <span class="card-metric">${c.size} nodes</span>
-        </div>
-        <div class="card-sub">Cohesion ${c.cohesion.toFixed(2)} · Hub: ${escapeHtml(c.hub_label)}</div>
-      `;
-      btn.addEventListener('click', () => {
-        switchView('graph');
-        activeCategory = 'all';
-        activeCommunity = c.id;
-        syncFilterPills();
-        fitGraph(nodes.filter(n => n.community === c.id));
-        const hub = nodeMap.get(c.hub_id);
-        if (hub) selectNode(hub, false);
-      });
-      commGrid.appendChild(btn);
-    }
-
-    const surprisesList = document.getElementById('surprises-list');
-    surprisesList.innerHTML = '';
-    for (const s of DATA.surprises) {
-      const row = document.createElement('div');
-      row.className = 'bridge-row';
-      row.innerHTML = `
-        <div><strong>${escapeHtml(s.source)}</strong><span class="bridge-rel">— ${escapeHtml(s.relation)} →</span><strong>${escapeHtml(s.target)}</strong></div>
-        <div class="card-sub">${escapeHtml(s.why)}</div>
-      `;
-      surprisesList.appendChild(row);
-    }
-  }
-
-  // =========================================================================
-  // Shortest Path Tracer (BFS)
-  // =========================================================================
-  const sourceSel = document.getElementById('path-source');
-  const targetSel = document.getElementById('path-target');
-  const pathResult = document.getElementById('path-result');
-  const pathBanner = document.getElementById('path-banner');
-  const pathBannerText = document.getElementById('path-banner-text');
-
-  function shortestPath(startId, endId) {
-    if (startId === endId) return [startId];
-    const queue = [[startId]];
-    const visited = new Set([startId]);
-    while (queue.length) {
-      const chain = queue.shift();
-      const last = chain[chain.length - 1];
-      for (const nb of adj.get(last) || []) {
-        if (nb.other.id === endId) return [...chain, endId];
-        if (!visited.has(nb.other.id)) {
-          visited.add(nb.other.id);
-          queue.push([...chain, nb.other.id]);
-        }
-      }
-    }
-    return null;
-  }
-
-  function initPathTracer() {
-    const sorted = [...nodes].sort((a, b) => b.degree - a.degree || a.label.localeCompare(b.label));
-    for (const n of sorted) {
-      const opt1 = new Option(`${n.label} (${prettyCategory(n.category)})`, n.id);
-      const opt2 = new Option(`${n.label} (${prettyCategory(n.category)})`, n.id);
-      sourceSel.add(opt1);
-      targetSel.add(opt2);
-    }
-    if (nodeMap.has('dataset_helpsteer2')) sourceSel.value = 'dataset_helpsteer2';
-    if (nodeMap.has('rq3b_bootstrap')) targetSel.value = 'rq3b_bootstrap';
-
-    const presets = [
-      { label: 'HelpSteer2 → RQ3B Bootstrap', from: 'dataset_helpsteer2', to: 'rq3b_bootstrap' },
-      { label: 'Clef-27B → RQ4 Scaling Paradox', from: 'model_clef_27b', to: 'rq4_scaling' },
-      { label: 'Colab Runner → Quarto Report', from: 'nb_colab_runner', to: 'quarto_final_report' },
-      { label: 'RQ1 Dummy Bias → GRPO', from: 'rq1_dummy_bias', to: 'concept_grpo' },
-    ];
-    const presetRow = document.getElementById('path-presets');
-    for (const p of presets) {
-      if (!nodeMap.has(p.from) || !nodeMap.has(p.to)) continue;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'preset-btn';
-      b.textContent = p.label;
-      b.addEventListener('click', () => {
-        sourceSel.value = p.from;
-        targetSel.value = p.to;
-        runPathTrace();
-      });
-      presetRow.appendChild(b);
-    }
-
-    document.getElementById('swap-path-btn').addEventListener('click', () => {
-      const tmp = sourceSel.value;
-      sourceSel.value = targetSel.value;
-      targetSel.value = tmp;
-    });
-
-    document.getElementById('path-form').addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      runPathTrace();
-    });
-  }
-
-  function runPathTrace() {
-    const chain = shortestPath(sourceSel.value, targetSel.value);
-    if (!chain) {
-      pathResult.innerHTML = '<p class="overlay-subtitle">No path connects these two nodes.</p>';
-      return;
-    }
-
-    const nodeIds = new Set(chain);
-    const edgeKeys = new Set();
-    for (let i = 0; i < chain.length - 1; i++) edgeKeys.add(edgeKey(chain[i], chain[i + 1]));
-    highlightedPath = { nodeIds, edgeKeys, chain };
-
-    const hops = chain.length - 1;
-    const startNode = nodeMap.get(chain[0]);
-    const endNode = nodeMap.get(chain[chain.length - 1]);
-    pathBannerText.textContent = `Path (${hops} hops): ${startNode.label} → ${endNode.label}`;
-    pathBanner.hidden = false;
-
-    const wrap = document.createElement('div');
-    wrap.className = 'path-chain';
-
-    const showBtn = document.createElement('button');
-    showBtn.type = 'button';
-    showBtn.className = 'primary-btn';
-    showBtn.style.alignSelf = 'flex-start';
-    showBtn.textContent = `Highlight ${hops}-hop path on live graph`;
-    showBtn.addEventListener('click', () => {
-      switchView('graph');
-      activeCategory = 'all';
-      activeCommunity = null;
-      syncFilterPills();
-      fitGraph(chain.map(id => nodeMap.get(id)));
-    });
-    wrap.appendChild(showBtn);
-
-    chain.forEach((id, idx) => {
-      const n = nodeMap.get(id);
-      const step = document.createElement('div');
-      step.className = 'path-step';
-      step.innerHTML = `
-        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-          <span class="status-dot" style="background:${catColor(n.category)}"></span>
-          <div>
-            <div class="card-title">${escapeHtml(n.label)}</div>
-            <div class="card-sub">${escapeHtml(n.source_file || prettyCategory(n.category))}</div>
-          </div>
-        </div>
-        <span class="card-metric">Step ${idx + 1}</span>
-      `;
-      wrap.appendChild(step);
-
-      if (idx < chain.length - 1) {
-        const nextId = chain[idx + 1];
-        const edge = (adj.get(id) || []).find(nb => nb.other.id === nextId);
-        const conn = document.createElement('div');
-        conn.className = 'path-connector';
-        conn.textContent = `${edge?.relation || 'connects'} · ${edge?.confidence || 'EXTRACTED'}`;
-        wrap.appendChild(conn);
-      }
-    });
-
-    pathResult.innerHTML = '';
-    pathResult.appendChild(wrap);
-    scheduleDraw();
-  }
-
-  document.getElementById('clear-path-btn').addEventListener('click', () => {
-    highlightedPath = null;
-    pathBanner.hidden = true;
-    scheduleDraw();
-  });
-
-  // =========================================================================
-  // Search, Filters & Dock Controls
-  // =========================================================================
-  const searchInput = document.getElementById('search-input');
-  const searchDropdown = document.getElementById('search-results');
-
-  searchInput.addEventListener('input', () => {
-    const q = searchInput.value.trim().toLowerCase();
-    if (!q) { searchDropdown.hidden = true; return; }
-    const hits = nodes
-      .filter(n => n.label.toLowerCase().includes(q) || (n.source_file || '').toLowerCase().includes(q) || (n.summary || '').toLowerCase().includes(q))
-      .slice(0, 8);
-    searchDropdown.innerHTML = '';
-    if (!hits.length) {
-      searchDropdown.innerHTML = '<div style="padding:10px 12px;font-size:13px;color:var(--text-muted)">No matching nodes</div>';
-    } else {
-      for (const n of hits) {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'search-item';
-        item.setAttribute('role', 'option');
-        item.innerHTML = `
-          <span class="search-item-main">
-            <span class="status-dot" style="background:${catColor(n.category)}"></span>
-            <span class="search-item-label">${escapeHtml(n.label)}</span>
-          </span>
-          <span class="search-item-file">${escapeHtml((n.source_file || '').split('/').pop() || '')}</span>
-        `;
-        item.addEventListener('click', () => {
-          searchDropdown.hidden = true;
-          searchInput.value = '';
-          activeCategory = 'all';
-          activeCommunity = null;
-          syncFilterPills();
-          switchView('graph');
-          selectNode(n, true);
-        });
-        searchDropdown.appendChild(item);
-      }
-    }
-    searchDropdown.hidden = false;
-  });
-
-  document.addEventListener('click', (ev) => {
-    if (!ev.target.closest('.search-capsule')) searchDropdown.hidden = true;
-  });
-
-  const filterPills = Array.from(document.querySelectorAll('.filter-pill'));
-  function syncFilterPills() {
-    for (const p of filterPills) {
-      p.setAttribute('aria-pressed', String(p.dataset.cat === activeCategory && activeCommunity === null));
-    }
-  }
-  for (const pill of filterPills) {
-    pill.addEventListener('click', () => {
-      activeCommunity = null;
-      activeCategory = pill.dataset.cat;
-      syncFilterPills();
-      const visible = nodes.filter(matchesFilter);
-      if (visible.length) fitGraph(visible);
-      scheduleDraw();
-    });
-  }
-
-  document.getElementById('zoom-in').addEventListener('click', () => zoomAt(width / 2, height / 2, 1.25));
-  document.getElementById('zoom-out').addEventListener('click', () => zoomAt(width / 2, height / 2, 0.8));
-  document.getElementById('zoom-fit').addEventListener('click', () => {
-    activeCommunity = null;
-    activeCategory = 'all';
-    syncFilterPills();
-    fitGraph();
-  });
-
-  const labelsBtn = document.getElementById('toggle-labels');
-  labelsBtn.addEventListener('click', () => {
-    showLabels = !showLabels;
-    labelsBtn.setAttribute('aria-pressed', String(showLabels));
-    scheduleDraw();
-  });
 
   document.getElementById('theme-toggle').addEventListener('click', () => {
     applyTheme(theme === 'dark' ? 'light' : 'dark');
   });
 
-  // Keyboard shortcuts
-  document.addEventListener('keydown', (ev) => {
-    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
-      ev.preventDefault();
-      switchView('graph');
-      searchInput.focus();
-      searchInput.select();
-      return;
-    }
-    if (ev.key === 'Escape') {
-      if (!searchDropdown.hidden) { searchDropdown.hidden = true; return; }
-      if (!inspector.hidden) { closeInspector(); return; }
-      if (highlightedPath) { highlightedPath = null; pathBanner.hidden = true; scheduleDraw(); }
-      return;
-    }
-    if (ev.target.closest('input, select, textarea')) return;
-    if (ev.key === '1') switchView('graph');
-    else if (ev.key === '2') switchView('communities');
-    else if (ev.key === '3') switchView('path');
-    else if (ev.key === '0') fitGraph();
-  });
+  // =========================================================================
+  // Top-level Tab & RQ Sub-tab Navigation
+  // =========================================================================
+  const tabBtns = Array.from(document.querySelectorAll('.seg-btn'));
+  const tabPanels = {
+    lab: document.getElementById('tab-lab'),
+    rqs: document.getElementById('tab-rqs'),
+    data: document.getElementById('tab-data'),
+    pipeline: document.getElementById('tab-pipeline'),
+  };
 
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;');
+  function switchTab(name) {
+    for (const b of tabBtns) b.setAttribute('aria-selected', String(b.dataset.tab === name));
+    for (const [k, el] of Object.entries(tabPanels)) el.hidden = k !== name;
+    if (name === 'lab') drawValley();
+    if (name === 'rqs') { drawForest(); drawHistogram(); }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  for (const b of tabBtns) b.addEventListener('click', () => switchTab(b.dataset.tab));
+
+  const rqBtns = Array.from(document.querySelectorAll('.sub-pill'));
+  const rqPanels = {
+    rq1: document.getElementById('panel-rq1'),
+    rq2: document.getElementById('panel-rq2'),
+    rq3: document.getElementById('panel-rq3'),
+    rq4: document.getElementById('panel-rq4'),
+  };
+  for (const b of rqBtns) {
+    b.addEventListener('click', () => {
+      for (const x of rqBtns) x.setAttribute('aria-selected', String(x === b));
+      for (const [k, el] of Object.entries(rqPanels)) el.hidden = k !== b.dataset.rq;
+      if (b.dataset.rq === 'rq3') drawForest();
+      if (b.dataset.rq === 'rq4') drawHistogram();
+    });
+  }
+
+  // =========================================================================
+  // Hero KPIs (verified from R)
+  // =========================================================================
+  const humanM = RES.matched[0];
+  const clefM  = RES.matched[1];
+  const bootOLS = RES.boot[0];
+  const bootRidge = RES.boot[1];
+  const bootLasso = RES.boot[2];
+  const sc9 = RES.scaling[0];
+  const sc27 = RES.scaling[1];
+
+  document.getElementById('meta-line').textContent =
+    `N = ${LAB.meta.n_total.toLocaleString()} HelpSteer2 · ${LAB.meta.commit}`;
+
+  document.getElementById('hero-kpis').innerHTML = `
+    <div class="kpi-card">
+      <span class="kpi-label">Halo VIF Amplification</span>
+      <span class="kpi-val">${(clefM.Max_VIF / humanM.Max_VIF).toFixed(1)}×</span>
+      <span class="kpi-sub">Human ${humanM.Max_VIF.toFixed(2)} → Clef-9B ${clefM.Max_VIF.toFixed(2)}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">OLS Sign-Flip Rate</span>
+      <span class="kpi-val">${bootOLS.Mean_Sign_Flip_Pct.toFixed(1)}%</span>
+      <span class="kpi-sub">3 / 10 rubrics invert (X5_clarity −0.44)</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Lasso Flip Reduction</span>
+      <span class="kpi-val">${bootLasso.Mean_Sign_Flip_Pct.toFixed(2)}%</span>
+      <span class="kpi-sub">Prunes 5/10 collinear rubrics to 0</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">27B Scaling Paradox</span>
+      <span class="kpi-val">+${(((sc27.Ridge_Test_R2 / sc9.Ridge_Test_R2) - 1) * 100).toFixed(1)}% R²</span>
+      <span class="kpi-sub">Yet GVIF rises ${sc9.Max_GVIF_adj.toFixed(2)} → ${sc27.Max_GVIF_adj.toFixed(2)}</span>
+    </div>
+  `;
+
+  // =========================================================================
+  // TAB 1A: Interactive OLS Loss Valley & Ridge Stabilization Canvas
+  // =========================================================================
+  const valleyCanvas = document.getElementById('valley-canvas');
+  const sliderR = document.getElementById('slider-r');
+  const sliderL = document.getElementById('slider-lambda');
+  const valR = document.getElementById('val-r');
+  const valL = document.getElementById('val-lambda');
+
+  // Fixed deterministic normal noise pairs (Box-Muller, seed 42) so slider motion is smooth
+  const NOISE = (() => {
+    let s = 42;
+    const rand = () => { s = (s * 1664525 + 1013904223) >>> 0; return (s + 0.5) / 4294967296; };
+    const pts = [];
+    for (let i = 0; i < 64; i++) {
+      const u1 = rand(), u2 = rand();
+      const mag = Math.sqrt(-2 * Math.log(u1));
+      pts.push([mag * Math.cos(2 * Math.PI * u2), mag * Math.sin(2 * Math.PI * u2)]);
+    }
+    return pts;
+  })();
+
+  function csVar(name) { return getComputedStyle(rootEl).getPropertyValue(name).trim(); }
+
+  function drawValley() {
+    if (!valleyCanvas) return;
+    const r = Number(sliderR.value);
+    const lam = Number(sliderL.value);
+    valR.textContent = r.toFixed(2);
+    valL.textContent = lam.toFixed(2);
+
+    const vif = 1 / Math.max(0.015, 1 - r * r);
+    const kappa = Math.sqrt((1 + r) / Math.max(0.015, 1 - r));
+    const seInf = Math.sqrt(vif);
+
+    // True positive rubric weights (beta1 = 0.50, beta2 = 0.42)
+    const b1True = 0.50, b2True = 0.42;
+    // Eigenvalues of (X'X + lam*I) for standardized 2-feature design: 1+r+lam and 1-r+lam
+    const e1 = 1 + r + lam;
+    const e2 = Math.max(0.02, 1 - r + lam);
+
+    // Ridge shrinks along eigenvectors v1=(1,1)/sqrt2, v2=(1,-1)/sqrt2
+    const proj1 = (b1True + b2True) / Math.SQRT2;
+    const proj2 = (b1True - b2True) / Math.SQRT2;
+    const s1 = proj1 * ((1 + r) / e1);
+    const s2 = proj2 * ((1 - r) / e2);
+    const mu1 = (s1 + s2) / Math.SQRT2;
+    const mu2 = (s1 - s2) / Math.SQRT2;
+
+    // Bootstrap dispersion along eigenvectors (proportional to sigma / e_k)
+    const sigma = 0.14;
+    const sd1 = sigma * Math.sqrt(1 + r) / e1;
+    const sd2 = sigma * Math.sqrt(Math.max(0.02, 1 - r)) / e2;
+
+    let flipCount = 0;
+    const draws = NOISE.map(([z1, z2]) => {
+      const d1 = z1 * sd1;
+      const d2 = z2 * sd2;
+      const x = mu1 + (d1 + d2) / Math.SQRT2;
+      const y = mu2 + (d1 - d2) / Math.SQRT2;
+      const flipped = x < 0 || y < 0;
+      if (flipped) flipCount++;
+      return { x, y, flipped };
+    });
+
+    document.getElementById('live-vif').textContent = `${vif.toFixed(2)}×`;
+    document.getElementById('live-kappa').textContent = kappa.toFixed(2);
+    document.getElementById('live-se').textContent = `${seInf.toFixed(2)}×`;
+    const flipPct = Math.round((flipCount / draws.length) * 100);
+    const flipEl = document.getElementById('live-flips');
+    flipEl.textContent = `${flipPct}%`;
+    flipEl.style.color = flipPct > 10 ? csVar('--danger') : csVar('--accent');
+
+    // HiDPI Retina rendering
+    const W = 640, H = 400;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    valleyCanvas.width = W * dpr;
+    valleyCanvas.height = H * dpr;
+    const ctx = valleyCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const bg = csVar('--surface-subtle');
+    const textMuted = csVar('--text-muted');
+    const textMain = csVar('--text');
+    const accent = csVar('--accent');
+    const danger = csVar('--danger');
+    const amber = csVar('--amber');
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Coordinate mapping: beta in [-0.75, 1.35]
+    const minB = -0.75, maxB = 1.35;
+    const pad = 44;
+    const plotSize = Math.min(W - pad * 2, H - pad * 2);
+    const ox = (W - plotSize) / 2;
+    const oy = (H - plotSize) / 2;
+    const toX = v => ox + ((v - minB) / (maxB - minB)) * plotSize;
+    const toY = v => oy + plotSize - ((v - minB) / (maxB - minB)) * plotSize;
+    const scalePx = plotSize / (maxB - minB);
+
+    const zx = toX(0), zy = toY(0);
+
+    // Shade sign-flip danger regions (beta1 < 0 or beta2 < 0)
+    ctx.fillStyle = theme === 'dark' ? 'rgba(240,106,98,0.08)' : 'rgba(192,52,43,0.06)';
+    ctx.fillRect(ox, oy, zx - ox, plotSize);
+    ctx.fillRect(zx, zy, ox + plotSize - zx, oy + plotSize - zy);
+
+    // Axes
+    ctx.strokeStyle = theme === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(22,24,28,0.18)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(zx, oy); ctx.lineTo(zx, oy + plotSize);
+    ctx.moveTo(ox, zy); ctx.lineTo(ox + plotSize, zy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // OLS Loss Contours centered at true (b1True, b2True) rotated -45 deg
+    const cx = toX(b1True), cy = toY(b2True);
+    const rxBase = 1 / Math.sqrt(1 + r);
+    const ryBase = 1 / Math.sqrt(Math.max(0.025, 1 - r));
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-Math.PI / 4);
+    for (const level of [0.16, 0.30, 0.46]) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rxBase * level * scalePx, ryBase * level * scalePx, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = theme === 'dark' ? 'rgba(255,255,255,0.22)' : 'rgba(22,24,28,0.20)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Ridge L2 constraint circle when lambda > 0
+    if (lam > 0) {
+      const rNorm = Math.hypot(mu1, mu2);
+      ctx.beginPath();
+      ctx.arc(zx, zy, rNorm * scalePx, 0, Math.PI * 2);
+      ctx.strokeStyle = amber;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Bootstrap draws cloud
+    for (const p of draws) {
+      const px = toX(p.x), py = toY(p.y);
+      if (px < ox || px > ox + plotSize || py < oy || py > oy + plotSize) continue;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = p.flipped ? danger : accent;
+      ctx.globalAlpha = p.flipped ? 0.88 : 0.72;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Mean estimate dot
+    ctx.beginPath();
+    ctx.arc(toX(mu1), toY(mu2), 6, 0, Math.PI * 2);
+    ctx.fillStyle = textMain;
+    ctx.fill();
+    ctx.strokeStyle = bg;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Axis & zone labels
+    ctx.font = '500 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = textMuted;
+    ctx.textAlign = 'right';
+    ctx.fillText('β̂₁ (Correctness) →', ox + plotSize, zy - 8);
+    ctx.textAlign = 'left';
+    ctx.fillText('↑ β̂₂ (Clarity)', zx + 8, oy + 14);
+    ctx.fillStyle = danger;
+    ctx.fillText('Sign-flip zone (β̂ < 0)', ox + 8, oy + plotSize - 10);
+  }
+
+  sliderR.addEventListener('input', drawValley);
+  sliderL.addEventListener('input', drawValley);
+  for (const btn of document.querySelectorAll('[data-r]')) {
+    btn.addEventListener('click', () => {
+      sliderR.value = btn.dataset.r;
+      sliderL.value = btn.dataset.l;
+      drawValley();
+    });
+  }
+
+  // =========================================================================
+  // TAB 1B: Interactive GRPO Advantage & Winner-Flip Simulator
+  // =========================================================================
+  const sliderW1 = document.getElementById('slider-w1');
+  const sliderW5 = document.getElementById('slider-w5');
+  const valW1 = document.getElementById('val-w1');
+  const valW5 = document.getElementById('val-w5');
+
+  const CANDIDATES = [
+    { id: 'A', name: 'Response A · Clear & accurate', x1: 3.4, x5: 3.8, trueBest: true },
+    { id: 'B', name: 'Response B · Verbose & tangled', x1: 3.6, x5: 1.4, trueBest: false },
+    { id: 'C', name: 'Response C · Brief & partial', x1: 2.1, x5: 2.6, trueBest: false },
+  ];
+
+  function updateGRPO() {
+    const w1 = Number(sliderW1.value);
+    const w5 = Number(sliderW5.value);
+    valW1.textContent = (w1 >= 0 ? '+' : '') + w1.toFixed(2);
+    valW5.textContent = (w5 >= 0 ? '+' : '') + w5.toFixed(2);
+
+    const rewards = CANDIDATES.map(c => w1 * c.x1 + w5 * c.x5);
+    const mean = rewards.reduce((a, b) => a + b, 0) / rewards.length;
+    const sd = Math.sqrt(rewards.reduce((a, r) => a + (r - mean) ** 2, 0) / rewards.length);
+    const adv = rewards.map(r => (r - mean) / (sd + 1e-6));
+
+    let bestIdx = 0;
+    for (let i = 1; i < adv.length; i++) if (adv[i] > adv[bestIdx]) bestIdx = i;
+    const winner = CANDIDATES[bestIdx];
+    const hacked = !winner.trueBest;
+
+    const banner = document.getElementById('grpo-winner-banner');
+    banner.className = 'winner-banner' + (hacked ? ' is-flipped' : '');
+    banner.innerHTML = hacked
+      ? `<span>Reward Hacking: <strong>${winner.name}</strong> gets reinforced (A = +${adv[bestIdx].toFixed(2)})</span><span class="pill-tag pill-danger">Winner flipped</span>`
+      : `<span>Aligned Policy Update: <strong>${winner.name}</strong> wins (A = +${adv[bestIdx].toFixed(2)})</span><span class="pill-tag pill-good">Healthy order</span>`;
+
+    const barsEl = document.getElementById('grpo-bars');
+    barsEl.innerHTML = CANDIDATES.map((c, i) => {
+      const a = adv[i];
+      const pct = Math.min(48, Math.abs(a) * 32);
+      const left = a >= 0 ? 50 : 50 - pct;
+      const isWin = i === bestIdx;
+      const fillColor = isWin ? (hacked ? 'var(--danger)' : 'var(--accent)') : 'var(--text-muted)';
+      return `
+        <div class="grpo-row ${isWin ? (hacked ? 'is-hacked' : 'is-winner') : ''}">
+          <div class="grpo-row-top">
+            <span><strong>${c.name}</strong> <span style="color:var(--text-muted);font-family:var(--font-mono);font-size:11.5px;">(X₁=${c.x1}, X₅=${c.x5})</span></span>
+            <span class="mono-val">R = ${rewards[i].toFixed(2)} · A = ${a >= 0 ? '+' : ''}${a.toFixed(2)}</span>
+          </div>
+          <div class="grpo-track">
+            <div class="grpo-center-line"></div>
+            <div class="grpo-fill" style="left:${left}%;width:${pct}%;background:${fillColor}"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  sliderW1.addEventListener('input', updateGRPO);
+  sliderW5.addEventListener('input', updateGRPO);
+  document.getElementById('preset-healthy').addEventListener('click', () => { sliderW1.value = 0.57; sliderW5.value = 0.42; updateGRPO(); });
+  document.getElementById('preset-ols').addEventListener('click', () => { sliderW1.value = 0.57; sliderW5.value = -0.44; updateGRPO(); });
+  document.getElementById('preset-lasso').addEventListener('click', () => { sliderW1.value = 0.50; sliderW5.value = 0.00; updateGRPO(); });
+
+  // =========================================================================
+  // TAB 2: RQ1–RQ4 Empirical Findings
+  // =========================================================================
+  function renderRQ1() {
+    const rq1 = LAB.rq1;
+    document.getElementById('rq1-stats').innerHTML = `
+      <div class="kpi-card">
+        <span class="kpi-label">Task_Domain Partial F-test</span>
+        <span class="kpi-val">F = ${rq1.domain_f}</span>
+        <span class="kpi-sub">p = ${rq1.domain_p} (Significant domain shift)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Length Tier Partial F-test</span>
+        <span class="kpi-val">F = ${rq1.length_f}</span>
+        <span class="kpi-sub">p = ${rq1.length_p} (Borderline at α = 0.05)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Dummy Trap Rank Proof</span>
+        <span class="kpi-val">rank 4 &lt; 5</span>
+        <span class="kpi-sub">J−1 encoding drops 1 reference level</span>
+      </div>
+    `;
+
+    const maxAbs = Math.max(...rq1.dummy_coefs.map(c => Math.abs(c.estimate)), 0.3);
+    document.getElementById('rq1-coef-bars').innerHTML = rq1.dummy_coefs.map(c => {
+      const w = (Math.abs(c.estimate) / maxAbs) * 100;
+      const col = c.estimate >= 0 ? 'var(--accent)' : 'var(--danger)';
+      const clean = c.term.replace('Task_Domain', 'Domain: ').replace('Response_Length_Tier', 'Length: ');
+      return `
+        <div class="bar-item">
+          <span class="bar-name" title="${c.term}">${clean}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${col}"></div></div>
+          <span class="bar-val">${c.estimate >= 0 ? '+' : ''}${c.estimate.toFixed(3)}</span>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('rq1-domain-table').innerHTML = `
+      <table>
+        <thead><tr><th>Task Domain</th><th class="num">N</th><th class="num">Human Y</th><th class="num">Clef-9B</th><th class="num">Clef-27B</th><th class="num">Avg Words</th></tr></thead>
+        <tbody>
+          ${rq1.domain_stats.map(d => `
+            <tr>
+              <td><strong>${d.domain}</strong></td>
+              <td class="num">${d.n}</td>
+              <td class="num">${d.mean_y.toFixed(2)}</td>
+              <td class="num">${d.mean_9b.toFixed(2)}</td>
+              <td class="num">${d.mean_27b.toFixed(2)}</td>
+              <td class="num">${d.mean_words}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderHeatmap(containerId, rows, cols, matrix, readoutId) {
+    const wrap = document.getElementById(containerId);
+    const readout = document.getElementById(readoutId);
+    const grid = document.createElement('div');
+    grid.className = 'hm-grid';
+    grid.style.gridTemplateColumns = `112px repeat(${cols.length}, minmax(34px, 1fr))`;
+
+    grid.appendChild(document.createElement('div'));
+    for (const c of cols) {
+      const h = document.createElement('div');
+      h.className = 'hm-col-label';
+      h.textContent = c;
+      grid.appendChild(h);
+    }
+
+    rows.forEach((rLabel, i) => {
+      const rl = document.createElement('div');
+      rl.className = 'hm-label';
+      rl.textContent = rLabel;
+      grid.appendChild(rl);
+      cols.forEach((cLabel, j) => {
+        const v = matrix[i][j];
+        const cell = document.createElement('div');
+        cell.className = 'hm-cell';
+        const intensity = Math.min(1, Math.abs(v));
+        if (v >= 0) {
+          cell.style.background = `rgba(13, 104, 82, ${(0.08 + intensity * 0.78).toFixed(2)})`;
+          cell.style.color = intensity > 0.55 ? '#ffffff' : 'var(--text)';
+        } else {
+          cell.style.background = `rgba(192, 52, 43, ${(0.12 + intensity * 0.72).toFixed(2)})`;
+          cell.style.color = intensity > 0.45 ? '#ffffff' : 'var(--text)';
+        }
+        cell.textContent = v.toFixed(2);
+        cell.addEventListener('mouseenter', () => {
+          if (readout) readout.innerHTML = `<code>${rLabel}</code> × <code>${cLabel}</code> → Pearson <code>r = ${v >= 0 ? '+' : ''}${v.toFixed(3)}</code>`;
+        });
+        grid.appendChild(cell);
+      });
+    });
+
+    wrap.innerHTML = '';
+    wrap.appendChild(grid);
+  }
+
+  function renderRQ2() {
+    document.getElementById('rq2-stats').innerHTML = `
+      <div class="kpi-card">
+        <span class="kpi-label">Human Baseline (4 Matched)</span>
+        <span class="kpi-val">VIF ${humanM.Max_VIF.toFixed(2)}</span>
+        <span class="kpi-sub">Mean |r| = ${humanM.Mean_Abs_r.toFixed(3)} · κ = ${humanM.Condition_Number.toFixed(2)} · 0 flips</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Matched Clef-9B (4 Rubrics)</span>
+        <span class="kpi-val" style="color:var(--danger)">VIF ${clefM.Max_VIF.toFixed(2)}</span>
+        <span class="kpi-sub">Mean |r| = ${clefM.Mean_Abs_r.toFixed(3)} (3.2×) · κ = ${clefM.Condition_Number.toFixed(2)}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Full 10-Rubric Clef-9B</span>
+        <span class="kpi-val">κ = ${sc9.Condition_Number.toFixed(2)}</span>
+        <span class="kpi-sub">Max pair r = ${RES.correlation.value.toFixed(3)} (X2 × X6)</span>
+      </div>
+    `;
+
+    const short = LAB.meta.rubric_short.map((s, i) => `X${i + 1}`);
+    const fullShort = LAB.meta.rubric_short.map((s, i) => `X${i + 1} ${s}`);
+    const btn9 = document.getElementById('cor-9b-btn');
+    const btn27 = document.getElementById('cor-27b-btn');
+
+    const drawCor = (which) => {
+      btn9.setAttribute('aria-pressed', String(which === '9b'));
+      btn27.setAttribute('aria-pressed', String(which === '27b'));
+      renderHeatmap('cor-heatmap', fullShort, short, which === '9b' ? LAB.cor_9b : LAB.cor_27b, 'cor-hover-readout');
+    };
+    btn9.addEventListener('click', () => drawCor('9b'));
+    btn27.addEventListener('click', () => drawCor('27b'));
+    drawCor('9b');
+
+    renderHeatmap('dv-heatmap', LAB.meta.human_labels, LAB.meta.matched_rubrics, RES.matrix, 'dv-hover-readout');
+
+    document.getElementById('sign-audit-table').innerHTML = `
+      <table>
+        <thead><tr><th>Rubric</th><th class="num">r(X, Y)</th><th class="num">OLS β̂</th><th class="num">p-value</th><th>Status</th></tr></thead>
+        <tbody>
+          ${RES.sign_audit.map(row => `
+            <tr>
+              <td><code>${row.term}</code></td>
+              <td class="num">+${row.Marginal_r_with_Y.toFixed(3)}</td>
+              <td class="num" style="${row.Sign_Flip ? 'color:var(--danger);font-weight:600' : ''}">${row.estimate >= 0 ? '+' : ''}${row.estimate.toFixed(3)}</td>
+              <td class="num">${row['p.value'] < 0.001 ? '&lt;0.001' : row['p.value'].toFixed(3)}</td>
+              <td>${row.Sign_Flip ? '<span class="pill-tag pill-danger">Sign Flip</span>' : '<span class="pill-tag">Aligned</span>'}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // =========================================================================
+  // TAB 2C: RQ3 Interactive Bootstrap Forest Plot + 5 Models + PC Loadings
+  // =========================================================================
+  const forestCanvas = document.getElementById('forest-canvas');
+  const chkOLS = document.getElementById('chk-ols');
+  const chkRidge = document.getElementById('chk-ridge');
+  const chkLasso = document.getElementById('chk-lasso');
+
+  function drawForest() {
+    if (!forestCanvas) return;
+    const W = 1040, H = 440;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    forestCanvas.width = W * dpr;
+    forestCanvas.height = H * dpr;
+    const ctx = forestCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const bg = csVar('--surface-subtle');
+    const textMain = csVar('--text');
+    const textMuted = csVar('--text-muted');
+    const colOLS = csVar('--danger');
+    const colRidge = csVar('--blue');
+    const colLasso = csVar('--accent');
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const padL = 210, padR = 40, padT = 36, padB = 42;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const minX = -1.0, maxX = 1.15;
+    const toX = v => padL + ((v - minX) / (maxX - minX)) * plotW;
+
+    // Vertical grid & zero line
+    ctx.font = '500 11px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    for (const tick of [-0.8, -0.4, 0, 0.4, 0.8]) {
+      const tx = toX(tick);
+      ctx.beginPath();
+      ctx.moveTo(tx, padT); ctx.lineTo(tx, padT + plotH);
+      ctx.strokeStyle = tick === 0
+        ? (theme === 'dark' ? 'rgba(255,255,255,0.45)' : 'rgba(22,24,28,0.45)')
+        : (theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(22,24,28,0.08)');
+      ctx.lineWidth = tick === 0 ? 1.5 : 1;
+      if (tick === 0) ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = textMuted;
+      ctx.fillText(tick.toFixed(1), tx, padT + plotH + 20);
+    }
+
+    const active = [];
+    if (chkOLS.checked) active.push({ name: 'OLS', color: colOLS, off: -9 });
+    if (chkRidge.checked) active.push({ name: 'Ridge', color: colRidge, off: 0 });
+    if (chkLasso.checked) active.push({ name: 'Lasso', color: colLasso, off: 9 });
+
+    const rubrics = LAB.meta.rubrics;
+    const rowH = plotH / rubrics.length;
+
+    rubrics.forEach((rub, idx) => {
+      const cy = padT + rowH * (idx + 0.5);
+      // Row label
+      ctx.font = '500 12px "IBM Plex Mono", monospace';
+      ctx.fillStyle = textMain;
+      ctx.textAlign = 'right';
+      ctx.fillText(rub, padL - 14, cy + 4);
+
+      for (const m of active) {
+        const rec = RES.intervals.find(x => x.Model === m.name && x.Predictor === rub);
+        if (!rec) continue;
+        const y = cy + m.off;
+        ctx.strokeStyle = m.color;
+        ctx.fillStyle = m.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(toX(rec.CI_Low), y);
+        ctx.lineTo(toX(rec.CI_High), y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(toX(rec.Boot_Mean), y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Legend top right
+    let lx = padL;
+    ctx.font = '600 12px -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    for (const m of active) {
+      ctx.fillStyle = m.color;
+      ctx.beginPath(); ctx.arc(lx + 6, 18, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = textMain;
+      ctx.fillText(m.name, lx + 16, 22);
+      lx += 82;
+    }
+  }
+
+  [chkOLS, chkRidge, chkLasso].forEach(el => el.addEventListener('change', drawForest));
+
+  function renderRQ3() {
+    document.getElementById('rq3-stats').innerHTML = `
+      <div class="kpi-card">
+        <span class="kpi-label">OLS Mean 95% CI Width</span>
+        <span class="kpi-val">${bootOLS.Mean_CI_Width.toFixed(3)}</span>
+        <span class="kpi-sub">Mean Flip Rate: ${bootOLS.Mean_Sign_Flip_Pct.toFixed(1)}% (Max 97.1%)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Ridge Mean 95% CI Width</span>
+        <span class="kpi-val">${bootRidge.Mean_CI_Width.toFixed(3)}</span>
+        <span class="kpi-sub">−41.2% narrower vs OLS (all 10 rubrics kept)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Lasso Mean Sign-Flip Rate</span>
+        <span class="kpi-val" style="color:var(--accent)">${bootLasso.Mean_Sign_Flip_Pct.toFixed(2)}%</span>
+        <span class="kpi-sub">−87.3% flip drop · 5 redundant rubrics zeroed</span>
+      </div>
+    `;
+
+    document.getElementById('models-table').innerHTML = `
+      <table>
+        <thead><tr><th>Model</th><th class="num">df_eff</th><th class="num">CV10 RMSE</th><th class="num">Test R²</th><th class="num">AIC</th><th class="num">BIC</th></tr></thead>
+        <tbody>
+          ${RES.models.map(m => `
+            <tr>
+              <td><strong>${m.Model}</strong></td>
+              <td class="num">${m.df_eff.toFixed(1)}</td>
+              <td class="num">${m.CV10_RMSE.toFixed(4)}</td>
+              <td class="num">${m.Test_R2.toFixed(4)}</td>
+              <td class="num">${m.AIC.toFixed(1)}</td>
+              <td class="num">${m.BIC.toFixed(1)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+
+    const topPC2 = [...RES.pc_loadings].sort((a, b) => Math.abs(b.PC2) - Math.abs(a.PC2)).slice(0, 7);
+    document.getElementById('pc-bars').innerHTML = topPC2.map(p => {
+      const w = (Math.abs(p.PC2) / 0.70) * 100;
+      const col = p.PC2 >= 0 ? 'var(--amber)' : 'var(--blue)';
+      return `
+        <div class="bar-item">
+          <span class="bar-name" title="${p.Predictor}">${p.Predictor}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${col}"></div></div>
+          <span class="bar-val">${p.PC2 >= 0 ? '+' : ''}${p.PC2.toFixed(3)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // =========================================================================
+  // TAB 2D: RQ4 9B vs 27B Scaling Paradox + Dispersion Histogram
+  // =========================================================================
+  const histCanvas = document.getElementById('hist-canvas');
+
+  function drawHistogram() {
+    if (!histCanvas) return;
+    const W = 560, H = 310;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    histCanvas.width = W * dpr;
+    histCanvas.height = H * dpr;
+    const ctx = histCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const bg = csVar('--surface-subtle');
+    const textMain = csVar('--text');
+    const textMuted = csVar('--text-muted');
+    const col9 = csVar('--amber');
+    const col27 = csVar('--accent');
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const h9 = RES.histogram[0];
+    const h27 = RES.histogram[1];
+    const maxV = Math.max(...h9, ...h27) * 1.12;
+    const padL = 42, padR = 20, padT = 36, padB = 38;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const n = h9.length;
+    const step = plotW / n;
+
+    for (let i = 0; i < n; i++) {
+      const x = padL + i * step;
+      const b9 = (h9[i] / maxV) * plotH;
+      const b27 = (h27[i] / maxV) * plotH;
+
+      ctx.fillStyle = col9;
+      ctx.globalAlpha = 0.55;
+      ctx.fillRect(x + 2, padT + plotH - b9, step * 0.45, b9);
+
+      ctx.fillStyle = col27;
+      ctx.globalAlpha = 0.72;
+      ctx.fillRect(x + step * 0.48, padT + plotH - b27, step * 0.45, b27);
+    }
+    ctx.globalAlpha = 1;
+
+    // Legend & X axis
+    ctx.font = '600 12px -apple-system, sans-serif';
+    ctx.fillStyle = col9; ctx.fillRect(padL, 14, 10, 10);
+    ctx.fillStyle = textMain; ctx.fillText('Clef-9B (clustered)', padL + 16, 23);
+    ctx.fillStyle = col27; ctx.fillRect(padL + 165, 14, 10, 10);
+    ctx.fillStyle = textMain; ctx.fillText('Clef-27B (1.54× wider spread)', padL + 181, 23);
+
+    ctx.font = '500 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = textMuted;
+    ctx.textAlign = 'center';
+    ctx.fillText('Judge Rubric Score Scale (Low → High)', padL + plotW / 2, H - 12);
+  }
+
+  function renderRQ4() {
+    const r2Lift = (((sc27.Ridge_Test_R2 / sc9.Ridge_Test_R2) - 1) * 100).toFixed(1);
+    const dvLift = (((sc27.Diag_Validity_Gap / sc9.Diag_Validity_Gap) - 1) * 100).toFixed(1);
+    const gvifLift = (((sc27.Max_GVIF_adj / sc9.Max_GVIF_adj) - 1) * 100).toFixed(1);
+    document.getElementById('rq4-stats').innerHTML = `
+      <div class="kpi-card">
+        <span class="kpi-label">Ridge Test R² Lift</span>
+        <span class="kpi-val" style="color:var(--accent)">+${r2Lift}%</span>
+        <span class="kpi-sub">9B: ${sc9.Ridge_Test_R2.toFixed(3)} → 27B: ${sc27.Ridge_Test_R2.toFixed(3)}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">4×4 Discriminant Gap</span>
+        <span class="kpi-val">+${dvLift}%</span>
+        <span class="kpi-sub">+${sc9.Diag_Validity_Gap.toFixed(3)} → +${sc27.Diag_Validity_Gap.toFixed(3)}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Halo Collinearity (GVIF)</span>
+        <span class="kpi-val" style="color:var(--danger)">+${gvifLift}%</span>
+        <span class="kpi-sub">${sc9.Max_GVIF_adj.toFixed(3)} → ${sc27.Max_GVIF_adj.toFixed(3)} (${sc27.OLS_Sign_Flips}/10 flips persist)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Score Spread Sₓₓ Ratio</span>
+        <span class="kpi-val">${RES.sxx_ratio.toFixed(2)}×</span>
+        <span class="kpi-sub">Drives −31.2% OLS CI width shrink</span>
+      </div>
+    `;
+
+    document.getElementById('scaling-table').innerHTML = `
+      <table>
+        <thead><tr><th>Metric</th><th class="num">Clef-flash (9B)</th><th class="num">Clef Flagship (27B)</th></tr></thead>
+        <tbody>
+          <tr><td>Mean Pairwise |r|</td><td class="num">${sc9.Mean_Abs_r.toFixed(3)}</td><td class="num">${sc27.Mean_Abs_r.toFixed(3)}</td></tr>
+          <tr><td>Max GVIF_adj</td><td class="num">${sc9.Max_GVIF_adj.toFixed(3)}</td><td class="num">${sc27.Max_GVIF_adj.toFixed(3)}</td></tr>
+          <tr><td>Condition Number κ</td><td class="num">${sc9.Condition_Number.toFixed(2)}</td><td class="num">${sc27.Condition_Number.toFixed(2)}</td></tr>
+          <tr><td>OLS Sign Flips</td><td class="num">${sc9.OLS_Sign_Flips} / 10</td><td class="num">${sc27.OLS_Sign_Flips} / 10</td></tr>
+          <tr><td>OLS 95% CI Width</td><td class="num">${sc9.OLS_Mean_CI_Width.toFixed(3)}</td><td class="num">${sc27.OLS_Mean_CI_Width.toFixed(3)}</td></tr>
+          <tr><td>Ridge 95% CI Width</td><td class="num">${sc9.Ridge_Mean_CI_Width.toFixed(3)}</td><td class="num">${sc27.Ridge_Mean_CI_Width.toFixed(3)}</td></tr>
+          <tr><td>Ridge Test R²</td><td class="num">${sc9.Ridge_Test_R2.toFixed(3)}</td><td class="num"><strong>${sc27.Ridge_Test_R2.toFixed(3)}</strong></td></tr>
+        </tbody>
+      </table>
+    `;
+  }
+
+  // =========================================================================
+  // TAB 3: Real Data Explorer + Liquid Glass Detail Drawer
+  // =========================================================================
+  const domFilter = document.getElementById('data-domain-filter');
+  const lenFilter = document.getElementById('data-length-filter');
+  const yFilter   = document.getElementById('data-y-filter');
+  const rowDrawer = document.getElementById('row-drawer');
+
+  function openRowDrawer(rec) {
+    document.getElementById('drawer-meta').textContent = `${rec.domain} · ${rec.length_tier} (${rec.words} words)`;
+    document.getElementById('drawer-title').textContent = `Sample #${rec.id} · Y_true = ${rec.y}`;
+    document.getElementById('drawer-human').innerHTML = `
+      <div class="metric-box"><span class="metric-label">Human Correctness</span><span class="metric-num">${rec.human.correctness} / 4</span></div>
+      <div class="metric-box"><span class="metric-label">Human Coherence</span><span class="metric-num">${rec.human.coherence} / 4</span></div>
+      <div class="metric-box"><span class="metric-label">Human Complexity</span><span class="metric-num">${rec.human.complexity} / 4</span></div>
+      <div class="metric-box"><span class="metric-label">Human Verbosity</span><span class="metric-num">${rec.human.verbosity} / 4</span></div>
+    `;
+    document.getElementById('drawer-rubrics').innerHTML = LAB.meta.rubric_short.map((name, i) => {
+      const s9 = rec.clef9b[i];
+      const s27 = rec.clef27b[i];
+      return `
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <span><code>X${i + 1}</code> ${name}</span>
+            <span class="mono-val" style="font-size:11px;">9B: ${s9.toFixed(2)} · 27B: ${s27.toFixed(2)}</span>
+          </div>
+          <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.min(100, (s9 / 5) * 100)}%;background:var(--amber)"></div></div>
+          <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.min(100, (s27 / 5) * 100)}%;background:var(--accent)"></div></div>
+        </div>
+      `;
+    }).join('');
+    rowDrawer.hidden = false;
+  }
+
+  document.getElementById('close-drawer').addEventListener('click', () => { rowDrawer.hidden = true; });
+
+  function renderDataTable() {
+    const dom = domFilter.value;
+    const len = lenFilter.value;
+    const yv  = yFilter.value;
+    const rows = LAB.samples.filter(r =>
+      (dom === 'all' || r.domain === dom) &&
+      (len === 'all' || r.length_tier === len) &&
+      (yv === 'all' || String(r.y) === yv)
+    );
+
+    const wrap = document.getElementById('data-table-wrap');
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Sample ID</th><th>Task Domain</th><th>Length</th><th class="num">Words</th>
+            <th class="num">Human Y</th><th class="num">9B Mean ± SD</th><th class="num">27B Mean ± SD</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr class="clickable-row" data-sid="${r.id}">
+              <td><code>#${r.id}</code></td>
+              <td>${r.domain}</td>
+              <td><span class="pill-tag">${r.length_tier}</span></td>
+              <td class="num">${r.words}</td>
+              <td class="num"><strong>${r.y.toFixed(0)} / 4</strong></td>
+              <td class="num">${r.mean_9b.toFixed(2)} ± ${r.sd_9b.toFixed(2)}</td>
+              <td class="num">${r.mean_27b.toFixed(2)} ± ${r.sd_27b.toFixed(2)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+    for (const tr of wrap.querySelectorAll('tr[data-sid]')) {
+      tr.addEventListener('click', () => {
+        const rec = LAB.samples.find(x => String(x.id) === tr.dataset.sid);
+        if (rec) openRowDrawer(rec);
+      });
+    }
+  }
+
+  [domFilter, lenFilter, yFilter].forEach(el => el.addEventListener('change', renderDataTable));
+
+  // =========================================================================
+  // TAB 4: Research Pipeline (/graphify Summary)
+  // =========================================================================
+  function renderPipeline() {
+    if (!GRAPH) return;
+    document.getElementById('pipeline-meta').textContent =
+      `${GRAPH.meta.node_count} nodes · ${GRAPH.meta.edge_count} edges · ${GRAPH.meta.community_count} clusters`;
+
+    const maxDeg = Math.max(...GRAPH.godNodes.map(g => g.degree || 1), 1);
+    document.getElementById('god-nodes-list').innerHTML = GRAPH.godNodes.slice(0, 8).map(g => `
+      <div class="bar-item">
+        <span class="bar-name" title="${g.source_file}">${g.label}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(g.degree / maxDeg) * 100}%;background:var(--accent)"></div></div>
+        <span class="bar-val">${g.degree} edges</span>
+      </div>
+    `).join('');
+
+    document.getElementById('bridges-list').innerHTML = GRAPH.surprises.slice(0, 6).map(s => `
+      <div class="bridge-row">
+        <strong>${s.source}</strong><span class="bridge-rel">— ${s.relation} →</span><strong>${s.target}</strong>
+      </div>
+    `).join('');
   }
 
   // =========================================================================
   // Boot
   // =========================================================================
-  seedLayout();
-  for (let i = 0; i < 220; i++) stepPhysics(1 - i / 240);
-
   applyTheme(theme);
-  resize();
-  fitGraph();
-  renderCommunitiesView();
-  initPathTracer();
-  window.addEventListener('resize', resize);
-
-  // Open deep-linked node if specified in hash (e.g. #node=rq2_halo_effect)
-  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
-  const linked = hash.get('node') && nodeMap.get(hash.get('node'));
-  if (linked) selectNode(linked, true);
-  else if (hash.get('view') === 'communities' || hash.get('view') === 'path') switchView(hash.get('view'));
+  updateGRPO();
+  renderRQ1();
+  renderRQ2();
+  renderRQ3();
+  renderRQ4();
+  renderDataTable();
+  renderPipeline();
 })();
