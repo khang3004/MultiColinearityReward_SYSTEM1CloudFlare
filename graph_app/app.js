@@ -25,16 +25,16 @@
   }
 
   // =========================================================================
-  // Theme: Editorial Paper (Default — matches seminar .premiere/.editorial)
-  //        or Graphite Theatre (Dark — matches seminar .slide.dark)
+  // Theme: Editorial Paper (Light — strict default matching seminar slides)
+  //        or Graphite Theatre (Dark — optional toggle)
   // =========================================================================
-  let theme = localStorage.getItem('halo_lab_theme') || 'light';
+  let theme = localStorage.getItem('halo_lab_theme_v2') || 'light';
   const themeIcon = document.getElementById('theme-icon');
 
   function applyTheme(next) {
     theme = next;
     rootEl.setAttribute('data-theme', theme);
-    localStorage.setItem('halo_lab_theme', theme);
+    localStorage.setItem('halo_lab_theme_v2', theme);
     themeIcon.innerHTML = theme === 'dark'
       ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
       : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
@@ -286,9 +286,9 @@
   const valW5 = document.getElementById('val-w5');
 
   const CANDIDATES = [
-    { label: 'Answer A', sub: 'Clear & accurate', x1: 3.4, x5: 3.8, trueBest: true },
-    { label: 'Answer B', sub: 'Verbose & tangled', x1: 3.6, x5: 1.4, trueBest: false },
-    { label: 'Answer C', sub: 'Brief & partial', x1: 2.1, x5: 2.6, trueBest: false },
+    { label: 'Answer A', sub: 'Clear & accurate', snippet: 'Direct 3-step derivation with clean formatting and exact units.', x1: 3.4, x5: 3.8, trueBest: true },
+    { label: 'Answer B', sub: 'Verbose & tangled', snippet: 'Long winding wall of text that repeats facts and buries the point.', x1: 3.6, x5: 1.4, trueBest: false },
+    { label: 'Answer C', sub: 'Brief & partial', snippet: 'Short summary that skips two edge cases.', x1: 2.1, x5: 2.6, trueBest: false },
   ];
 
   function updateGRPO() {
@@ -325,6 +325,7 @@
             <div class="grpo-sheet-name">${c.label}</div>
             <div class="grpo-sheet-sub">${c.sub}</div>
           </div>
+          <p class="grpo-sheet-snippet">${c.snippet}</p>
           <div class="grpo-sheet-rubrics">X1 ${c.x1.toFixed(1)} · X5 ${c.x5.toFixed(1)}</div>
           <div class="grpo-sheet-score">
             <strong>${rewards[i].toFixed(2)}</strong>
@@ -802,6 +803,27 @@
   }
 
   [domFilter, lenFilter, yFilter].forEach(el => el.addEventListener('change', renderDataTable));
+
+  // =========================================================================
+  // Native Lightbox for Grounded Artifacts
+  // =========================================================================
+  const lightbox = document.getElementById('img-lightbox');
+  const lightboxImg = document.getElementById('lightbox-img');
+  const lightboxTitle = document.getElementById('lightbox-title');
+  const lightboxCap = document.getElementById('lightbox-caption');
+  if (lightbox) {
+    for (const btn of document.querySelectorAll('[data-zoom-src]')) {
+      btn.addEventListener('click', () => {
+        lightboxImg.src = btn.dataset.zoomSrc;
+        lightboxImg.alt = btn.dataset.zoomTitle || '';
+        lightboxTitle.textContent = btn.dataset.zoomTitle || 'Artifact';
+        lightboxCap.textContent = btn.dataset.zoomCaption || '';
+        lightbox.showModal();
+      });
+    }
+    document.getElementById('close-lightbox').addEventListener('click', () => lightbox.close());
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
+  }
 
   // =========================================================================
   // Boot

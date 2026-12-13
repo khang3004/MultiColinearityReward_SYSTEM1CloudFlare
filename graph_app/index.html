@@ -68,7 +68,7 @@
       </div>
     </aside>
 
-    <!-- Main Focused Stage (ONE story per view) -->
+    <!-- Main Focused Stage (ONE story per view, full laptop width) -->
     <main class="stage-main">
       <!-- =================================================================
            VIEW 1: LOSS VALLEY & RIDGE STABILIZATION
@@ -76,7 +76,13 @@
       <section id="view-valley" class="view-panel" aria-label="OLS Loss Valley and Ridge Stabilization">
         <header class="view-header">
           <div>
-            <p class="view-eyebrow">Interactive Geometry · Multicollinearity</p>
+            <p class="view-eyebrow">
+              <span>Interactive Geometry · Multicollinearity</span>
+              <span class="brand-strip" aria-hidden="true">
+                <img class="brand-logo" src="../assets/brands/r.png" alt="" />
+                <img class="brand-logo" src="../assets/brands/cloudflare.png" alt="" />
+              </span>
+            </p>
             <h1 class="view-title">The loss valley flattens.</h1>
           </div>
           <div class="formula-pill" data-katex="\operatorname{Var}(\hat{\beta}_j) = \frac{\sigma^2}{S_{xx,j}} \cdot \frac{1}{1 - R_j^2}"></div>
@@ -94,7 +100,7 @@
               </div>
             </div>
             <div class="canvas-wrap stage-dark">
-              <canvas id="valley-canvas" width="760" height="480" aria-label="Interactive OLS loss valley and bootstrap draws"></canvas>
+              <canvas id="valley-canvas" width="760" height="450" aria-label="Interactive OLS loss valley and bootstrap draws"></canvas>
             </div>
           </div>
 
@@ -139,11 +145,40 @@
             </div>
 
             <p class="rail-note">
-              As <span data-katex="r \to 0.93"></span>, the loss contours stretch into a narrow trench. Training fit stays almost constant along the valley floor, while <span data-katex="\hat{\beta}_2"></span> drifts across zero into the negative zone. Raising <span data-katex="\lambda > 0"></span> pulls the draws back toward the positive quadrant.
+              As <span data-katex="r \to 0.93"></span>, the loss surface stretches into a narrow trench. Training fit stays almost flat along the valley floor while <span data-katex="\hat{\beta}_2"></span> drifts across zero. Raising <span data-katex="\lambda > 0"></span> pulls the draws back into the positive quadrant.
             </p>
           </div>
         </div>
-        <p class="stage-foot">Illustrative 2-rubric geometry calibrated to observed HelpSteer2 correlations (human 0.20, Clef-9B 0.89, max pair 0.93).</p>
+
+        <div class="visual-strip">
+          <article class="visual-card">
+            <a class="visual-thumb" href="../?play=1#slide-13" title="Watch 3D loss valley film on Slide 13">
+              <img src="../assets/previews/01_loss_valley.gif" alt="3D animated loss surface flattening as rubric correlation rises" loading="lazy" />
+              <span class="visual-badge">3D Clip · 32 s</span>
+            </a>
+            <div class="visual-body">
+              <h2 class="visual-title">Watch the 3D RSS valley flatten</h2>
+              <p class="visual-desc">A rolling ball glides across the flat bottom of the quadratic loss surface as two rubric vectors collapse toward the same direction.</p>
+              <div class="visual-actions">
+                <a class="inline-link-btn" href="../?play=1#slide-13">Play full 1080p clip ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="visual-card is-brick">
+            <button class="visual-thumb is-contain" type="button" data-zoom-src="../assets/sources/faraway.png" data-zoom-title="Linear Models with R · Faraway (3rd ed.)" data-zoom-caption="Chapter 8 derives collinearity variance inflation and condition numbers; Chapter 7 covers residual diagnostics.">
+              <img src="../assets/sources/faraway.png" alt="Linear Models with R by Julian Faraway" loading="lazy" />
+              <span class="visual-badge">Faraway Ch. 8</span>
+            </button>
+            <div class="visual-body">
+              <h2 class="visual-title">Classical variance decomposition</h2>
+              <p class="visual-desc">Every slider number above follows Faraway's exact formula linking residual noise, predictor spread <span data-katex="S_{xx,j}"></span>, and <span data-katex="\operatorname{VIF}_j"></span>.</p>
+              <div class="visual-actions">
+                <button class="inline-link-btn" type="button" data-zoom-src="../assets/sources/faraway.png" data-zoom-title="Linear Models with R · Faraway (3rd ed.)" data-zoom-caption="Chapter 8 derives collinearity variance inflation and condition numbers; Chapter 7 covers residual diagnostics.">Inspect source ↗</button>
+              </div>
+            </div>
+          </article>
+        </div>
       </section>
 
       <!-- =================================================================
@@ -152,7 +187,12 @@
       <section id="view-grpo" class="view-panel" hidden aria-label="GRPO Advantage and Winner Flip">
         <header class="view-header">
           <div>
-            <p class="view-eyebrow">Policy Consequence · GRPO Advantage</p>
+            <p class="view-eyebrow">
+              <span>Policy Consequence · GRPO Advantage</span>
+              <span class="brand-strip" aria-hidden="true">
+                <img class="brand-logo" src="../assets/brands/deepseek.png" alt="" />
+              </span>
+            </p>
             <h1 class="view-title">Same fit. New winner.</h1>
           </div>
           <div class="formula-pill" data-katex="A_i = \frac{R_i - \mu_R}{\sigma_R + \varepsilon}, \quad R_i = \hat{\beta}_0 + \sum_{j=1}^{10} \hat{\beta}_j X_{ij}"></div>
@@ -192,11 +232,40 @@
             </div>
 
             <p class="rail-note">
-              In our OLS fit on 1,598 HelpSteer2 training rows, <code>X5_clarity</code> correlates positively with human helpfulness (<span data-katex="r = +0.424"></span>), yet collinearity pushes its weight to <span data-katex="\hat{\beta}_5 = -0.440"></span> (<span data-katex="p = 0.036"></span>). Under that rule, GRPO gives positive advantage to the verbose, tangled answer instead of the clear one.
+              In our OLS fit on 1,598 HelpSteer2 training rows, <code>X5_clarity</code> correlates positively with human helpfulness (<span data-katex="r = +0.424"></span>), yet collinearity pushes its weight to <span data-katex="\hat{\beta}_5 = -0.440"></span> (<span data-katex="p = 0.036"></span>). GRPO then reinforces the verbose, tangled answer instead of the clear one.
             </p>
           </div>
         </div>
-        <p class="stage-foot">Illustrative candidate group scored with real Clef-9B OLS and Lasso coefficients from R.</p>
+
+        <div class="visual-strip">
+          <article class="visual-card is-brick">
+            <a class="visual-thumb" href="../?play=1#slide-4" title="Watch GRPO winner flip clip on Slide 4">
+              <img src="../assets/previews/02_grpo_flip.gif" alt="Animated score sheets flipping from Answer A to Answer B" loading="lazy" />
+              <span class="visual-badge">3D Clip · 36 s</span>
+            </a>
+            <div class="visual-body">
+              <h2 class="visual-title">Watch one weight flip the ranking</h2>
+              <p class="visual-desc">Both weight rules produce identical rewards on agreeing training rows, yet reverse which new candidate gets positive GRPO advantage.</p>
+              <div class="visual-actions">
+                <a class="inline-link-btn" href="../?play=1#slide-4">Play full 1080p clip ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="visual-card">
+            <button class="visual-thumb is-contain" type="button" data-zoom-src="../assets/sources/grpo-figure.png" data-zoom-title="PPO vs. GRPO · DeepSeekMath (Shao et al., 2024)" data-zoom-caption="Figure 4 from DeepSeekMath (arXiv:2402.03300). GRPO replaces the critic model with group-relative reward standardization.">
+              <img src="../assets/sources/grpo-figure.png" alt="DeepSeekMath Figure 4 comparing PPO and GRPO" loading="lazy" />
+              <span class="visual-badge">DeepSeekMath Fig. 4</span>
+            </button>
+            <div class="visual-body">
+              <h2 class="visual-title">Why GRPO has no critic to catch weight flips</h2>
+              <p class="visual-desc">Because GRPO normalizes rewards within each sampled group, any sign flip in <span data-katex="\hat{\beta}"></span> flows directly into policy gradients.</p>
+              <div class="visual-actions">
+                <button class="inline-link-btn" type="button" data-zoom-src="../assets/sources/grpo-figure.png" data-zoom-title="PPO vs. GRPO · DeepSeekMath (Shao et al., 2024)" data-zoom-caption="Figure 4 from DeepSeekMath (arXiv:2402.03300). GRPO replaces the critic model with group-relative reward standardization.">Enlarge diagram ↗</button>
+              </div>
+            </div>
+          </article>
+        </div>
       </section>
 
       <!-- =================================================================
@@ -205,7 +274,13 @@
       <section id="view-halo" class="view-panel" hidden aria-label="Halo Effect and Domain Bias">
         <header class="view-header">
           <div>
-            <p class="view-eyebrow">RQ1 &amp; RQ2 · Natural vs. Judge-Induced Collinearity</p>
+            <p class="view-eyebrow">
+              <span>RQ1 &amp; RQ2 · Natural vs. Judge-Induced Collinearity</span>
+              <span class="brand-strip" aria-hidden="true">
+                <img class="brand-logo" src="../assets/brands/cloudflare.png" alt="" />
+                <img class="brand-logo" src="../assets/brands/nvidia.png" alt="" />
+              </span>
+            </p>
             <h1 class="view-title">Judge scores move together.</h1>
           </div>
           <div class="sub-segment" role="tablist" aria-label="Halo audit lens">
@@ -263,7 +338,36 @@
             <div id="rq1-domain-table" class="table-wrap"></div>
           </div>
         </div>
-        <p class="stage-foot">Observed R diagnostics on the stratified training split (n = 1,598) and full sample (N = 2,000).</p>
+
+        <div class="visual-strip">
+          <article class="visual-card is-brick">
+            <a class="visual-thumb" href="../?play=1#slide-18" title="Watch Halo Effect 3D clip on Slide 18">
+              <img src="../assets/previews/03_halo_effect.gif" alt="Four judge rubric sliders moving together under one halo impression" loading="lazy" />
+              <span class="visual-badge">3D Clip · 44 s</span>
+            </a>
+            <div class="visual-body">
+              <h2 class="visual-title">One impression driving ten rubrics</h2>
+              <p class="visual-desc">Humans rate correctness, coherence, complexity, and verbosity with low overlap (VIF 1.34). Clef-9B pushes matched VIF up 5.5× to 7.34.</p>
+              <div class="visual-actions">
+                <a class="inline-link-btn" href="../?play=1#slide-18">Play full 1080p clip ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="visual-card">
+            <button class="visual-thumb is-contain" type="button" data-zoom-src="../assets/brands/clef.png" data-zoom-title="Cloudflare Clef · System One Decision Models" data-zoom-caption="Each HelpSteer2 response was scored independently across 10 typed rubric prompts using open-weight Clef-flash (9B) and Clef (27B).">
+              <img src="../assets/brands/clef.png" alt="Cloudflare Clef launch artwork" loading="lazy" />
+              <span class="visual-badge">Cloudflare Clef</span>
+            </button>
+            <div class="visual-body">
+              <h2 class="visual-title">How Clef generates the 10 rubrics</h2>
+              <p class="visual-desc">Clef answers 10 typed scoring questions per response in <code>bfloat16</code>. Shared latent impressions make separate rubrics move in lockstep.</p>
+              <div class="visual-actions">
+                <a class="inline-link-btn" href="../#slide-7">See Jev → Clef slide ↗</a>
+              </div>
+            </div>
+          </article>
+        </div>
       </section>
 
       <!-- =================================================================
@@ -289,19 +393,32 @@
             <span class="toolbar-caption">95% percentile bootstrap intervals across 10 Clef-9B rubrics. Dashed line marks zero.</span>
           </div>
           <div class="canvas-wrap">
-            <canvas id="forest-canvas" width="1080" height="450" aria-label="Pairs bootstrap 95 percent confidence interval forest plot"></canvas>
+            <canvas id="forest-canvas" width="1080" height="430" aria-label="Pairs bootstrap 95 percent confidence interval forest plot"></canvas>
           </div>
         </div>
 
-        <details class="clean-disclosure">
-          <summary>5-model 10-fold CV benchmark and PCR loadings</summary>
-          <div class="disclosure-body">
+        <div class="visual-strip">
+          <div class="stage-canvas-card accent-brick">
+            <div class="stage-toolbar">
+              <span class="toolbar-caption">5-model shared 10-fold CV benchmark (n = 1,598 train, 402 test)</span>
+            </div>
             <div id="models-table" class="table-wrap"></div>
-            <p class="rail-note" style="margin-top:14px;">
-              Unsupervised CV retains <span data-katex="l^* = 13"></span> of 15 principal components. PC1 captures the uniform halo axis; PC2 contrasts <code>Verbose</code> (<span data-katex="+0.661"></span>) and <code>Creative_Writing</code> (<span data-katex="+0.385"></span>) against <code>Medium</code> (<span data-katex="-0.517"></span>) and <code>X8_conciseness</code> (<span data-katex="-0.228"></span>).
-            </p>
           </div>
-        </details>
+
+          <article class="visual-card">
+            <a class="visual-thumb" href="../?play=1#slide-21" title="Watch regularization geometry clip on Slide 21">
+              <img src="../assets/previews/04_regularization.gif" alt="3D geometry comparing Ridge, Lasso, Elastic Net, and PCR" loading="lazy" />
+              <span class="visual-badge">3D Clip · 50 s</span>
+            </a>
+            <div class="visual-body">
+              <h2 class="visual-title">Ridge vs. Lasso vs. PCR in 3D</h2>
+              <p class="visual-desc">All five models land within 0.005 Test RMSE, yet Lasso cuts bootstrap sign flips by 87.3% by pruning 5 redundant rubrics to exact zero. Unsupervised PCR keeps <span data-katex="l^* = 13"></span> of 15 PCs.</p>
+              <div class="visual-actions">
+                <a class="inline-link-btn" href="../?play=1#slide-21">Play full 1080p clip ↗</a>
+              </div>
+            </div>
+          </article>
+        </div>
       </section>
 
       <!-- =================================================================
@@ -310,7 +427,14 @@
       <section id="view-scaling" class="view-panel" hidden aria-label="9B vs 27B Judge Scaling Paradox">
         <header class="view-header">
           <div>
-            <p class="view-eyebrow">RQ4 · Judge Parameter Scaling Audit</p>
+            <p class="view-eyebrow">
+              <span>RQ4 · Judge Parameter Scaling Audit</span>
+              <span class="brand-strip" aria-hidden="true">
+                <img class="brand-logo" src="../assets/brands/nvidia.png" alt="" />
+                <img class="brand-logo" src="../assets/brands/colab.png" alt="" />
+                <img class="brand-logo" src="../assets/brands/cloudflare.png" alt="" />
+              </span>
+            </p>
             <h1 class="view-title">A larger judge, similar collinearity.</h1>
           </div>
           <div class="formula-pill" data-katex="\operatorname{Var}(\hat{\beta}_j) = \frac{\sigma^2 \cdot \operatorname{VIF}_j}{S_{xx,j}}, \quad \frac{S_{xx,27\text{B}}}{S_{xx,9\text{B}}} = 1.54\times"></div>
@@ -324,7 +448,7 @@
               <span class="toolbar-caption">27B narrows intervals because its scores spread 1.54× wider (<span data-katex="S_{xx}"></span>), despite higher GVIF</span>
             </div>
             <div class="canvas-wrap">
-              <canvas id="hist-canvas" width="640" height="360" aria-label="Score dispersion histogram comparing Clef 9B and Clef 27B"></canvas>
+              <canvas id="hist-canvas" width="640" height="340" aria-label="Score dispersion histogram comparing Clef 9B and Clef 27B"></canvas>
             </div>
           </div>
           <div class="stage-canvas-card accent-brick">
@@ -334,7 +458,36 @@
             <div id="scaling-table" class="table-wrap"></div>
           </div>
         </div>
-        <p class="stage-foot">Both judges scored the exact same 2,000 HelpSteer2 responses on Colab A100-80GB in bfloat16.</p>
+
+        <div class="visual-strip">
+          <article class="visual-card">
+            <button class="visual-thumb" type="button" data-zoom-src="../assets/sources/a100-sxm4.jpg" data-zoom-title="NVIDIA A100 SXM4 · 80 GB VRAM" data-zoom-caption="Both Clef-flash (9B) and Clef Flagship (27B) ran sequentially in bfloat16 on one Colab A100-80GB GPU.">
+              <img src="../assets/sources/a100-sxm4.jpg" alt="NVIDIA A100 SXM4 hardware module" loading="lazy" />
+              <span class="visual-badge">A100 · 80 GB</span>
+            </button>
+            <div class="visual-body">
+              <h2 class="visual-title">Sequential 9B + 27B GPU run</h2>
+              <p class="visual-desc">Both judges scored the exact same 2,000 HelpSteer2 rows in <code>bfloat16</code> with 25-row JSONL checkpoints so scaling comparisons stay strictly paired.</p>
+              <div class="visual-actions">
+                <a class="inline-link-btn" href="../?play=1#slide-23">Play 9B vs 27B clip ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="visual-card is-brick">
+            <button class="visual-thumb" type="button" data-zoom-src="../assets/sources/colab-27b-run.jpg" data-zoom-title="Recorded Colab A100-80GB Run Log · Clef 27B" data-zoom-caption="Verified Colab terminal output: 2,000/2,000 rows completed in 41.07 min (1.23 s/row), shape=(2000, 29), 0 NaNs.">
+              <img src="../assets/sources/colab-27b-run.jpg" alt="Colab A100-80GB run log showing 2000 rows completed with zero NaNs" loading="lazy" />
+              <span class="visual-badge">41.07 min · 0 NaNs</span>
+            </button>
+            <div class="visual-body">
+              <h2 class="visual-title">Verified Colab extraction log</h2>
+              <p class="visual-desc">2,000 rows × 29 columns exported to <code>data/real_clef_reward.csv</code> with zero missing values and zero synthetic fallbacks.</p>
+              <div class="visual-actions">
+                <button class="inline-link-btn" type="button" data-zoom-src="../assets/sources/colab-27b-run.jpg" data-zoom-title="Recorded Colab A100-80GB Run Log · Clef 27B" data-zoom-caption="Verified Colab terminal output: 2,000/2,000 rows completed in 41.07 min (1.23 s/row), shape=(2000, 29), 0 NaNs.">Inspect run log ↗</button>
+              </div>
+            </div>
+          </article>
+        </div>
       </section>
 
       <!-- =================================================================
@@ -343,7 +496,15 @@
       <section id="view-data" class="view-panel" hidden aria-label="Real HelpSteer2 Data Explorer">
         <header class="view-header">
           <div>
-            <p class="view-eyebrow">Grounded Evidence · data/real_clef_reward.csv</p>
+            <p class="view-eyebrow">
+              <span>Grounded Evidence · data/real_clef_reward.csv</span>
+              <span class="brand-strip" aria-hidden="true">
+                <img class="brand-logo" src="../assets/brands/nvidia.png" alt="" />
+                <img class="brand-logo" src="../assets/brands/huggingface.png" alt="" />
+                <img class="brand-logo" src="../assets/brands/python.png" alt="" />
+                <img class="brand-logo" src="../assets/brands/r.png" alt="" />
+              </span>
+            </p>
             <h1 class="view-title">Inside HelpSteer2.</h1>
           </div>
           <div class="filter-controls">
@@ -371,10 +532,39 @@
           </div>
         </header>
 
+        <div class="visual-strip" style="margin-top:0;margin-bottom:20px;">
+          <article class="visual-card">
+            <button class="visual-thumb" type="button" data-zoom-src="../assets/sources/helpsteer2-viewer.png" data-zoom-title="Hugging Face Data Studio · nvidia/HelpSteer2" data-zoom-caption="Public training split of nvidia/HelpSteer2 showing prompt, response, and 5 human ratings (0-4).">
+              <img src="../assets/sources/helpsteer2-viewer.png" alt="Hugging Face Data Studio viewer for nvidia/HelpSteer2" loading="lazy" />
+              <span class="visual-badge">Raw Source</span>
+            </button>
+            <div class="visual-body">
+              <h2 class="visual-title">Raw Hugging Face dataset</h2>
+              <p class="visual-desc"><code>helpfulness</code> (0–4) serves as target <span data-katex="Y"></span>. The four auxiliary human labels stay strictly outside the AI reward model matrix.</p>
+              <div class="visual-actions">
+                <button class="inline-link-btn" type="button" data-zoom-src="../assets/sources/helpsteer2-viewer.png" data-zoom-title="Hugging Face Data Studio · nvidia/HelpSteer2" data-zoom-caption="Public training split of nvidia/HelpSteer2 showing prompt, response, and 5 human ratings (0-4).">Enlarge viewer ↗</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="visual-card is-brick">
+            <button class="visual-thumb" type="button" data-zoom-src="../assets/sources/real-csv-preview.png" data-zoom-title="Preprocessed CSV · data/real_clef_reward.csv" data-zoom-caption="Tidy 2,000 × 29 table combining human ground truth, domain/length factors, Clef-9B (X1-X10), and Clef-27B (X1-X10).">
+              <img src="../assets/sources/real-csv-preview.png" alt="Preprocessed real_clef_reward.csv table preview" loading="lazy" />
+              <span class="visual-badge">2,000 × 29 CSV</span>
+            </button>
+            <div class="visual-body">
+              <h2 class="visual-title">Click any row below to inspect all 20 scores</h2>
+              <p class="visual-desc">Each row opens a side-by-side Clef-9B vs. Clef-27B rubric breakdown against the human annotator's 4 ratings.</p>
+              <div class="visual-actions">
+                <button class="inline-link-btn" type="button" data-zoom-src="../assets/sources/real-csv-preview.png" data-zoom-title="Preprocessed CSV · data/real_clef_reward.csv" data-zoom-caption="Tidy 2,000 × 29 table combining human ground truth, domain/length factors, Clef-9B (X1-X10), and Clef-27B (X1-X10).">Preview CSV ↗</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
         <div class="stage-canvas-card">
           <div id="data-table-wrap" class="table-wrap"></div>
         </div>
-        <p class="stage-foot">Click any row to compare all 10 Clef-9B and Clef-27B rubric scores against human ground truth.</p>
       </section>
     </main>
   </div>
@@ -397,6 +587,16 @@
     </div>
     <div id="drawer-rubrics" class="drawer-rubrics"></div>
   </aside>
+
+  <!-- Native Lightbox Dialog for Grounded Artifacts -->
+  <dialog id="img-lightbox" class="lightbox-dialog" aria-labelledby="lightbox-title">
+    <div class="lightbox-head">
+      <h2 id="lightbox-title">Artifact</h2>
+      <button id="close-lightbox" class="inline-link-btn" type="button">Close</button>
+    </div>
+    <img id="lightbox-img" src="" alt="" />
+    <p id="lightbox-caption" class="lightbox-caption"></p>
+  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script src="data/lab-data.js"></script>
