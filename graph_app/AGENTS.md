@@ -8,7 +8,8 @@
 
 ## Visual Craft, Math & UX Invariants
 - **LaTeX math via KaTeX:** Render every statistical formula with KaTeX (`data-katex="..."`), never raw Unicode math approximations.
-- **Editorial typography & Liquid Glass scope:** Use `Instrument Serif` (display headings), `Plus Jakarta Sans` (UI), and `JetBrains Mono` (`tabular-nums`). Apply translucent Apple Liquid Glass strictly to floating navigation chrome (Apple Music/Podcasts-style left sidebar rail on desktop, floating bottom bar on mobile, and floating detail drawers) with `prefers-reduced-transparency` fallbacks.
+- **Seminar-synchronized visual system:** Match `seminar/web/player.css` exactly — **Editorial Paper** default (`#eee8d7` paper, `#f7f3e7` score-sheets with 3px top Cobalt `#2249be` / Brick `#9e4120` accent bars, `#202521` ink, `#afa68e` rules) and **Graphite Theatre** dark mode (`#08090d` canvas, `#141b24` panels, `#a1e3cb` mint, `#f1bc7d` gold), with `#101a20` dark instrument stage for 2D geometry plots.
+- **Typography & Liquid Glass scope:** Use `Georgia` (bold display headings & hero numbers with `lining-nums tabular-nums`), `Avenir Next` (UI), and `IBM Plex Mono` (data & footnotes). Apply translucent Liquid Glass strictly to floating navigation chrome (left sidebar rail with pointer glint, mobile bottom bar, and floating sample drawer) with `prefers-reduced-transparency` fallbacks.
 - **One focused story per view:** Keep each sidebar view uncluttered (never stack multiple heavy simulators or dense grids onto one screen).
 - **Minimal chrome:** Omit `Quarto PDF` buttons from the app chrome — keep only `Live Seminar Deck` (`../`) and the Light/Dark toggle.
 

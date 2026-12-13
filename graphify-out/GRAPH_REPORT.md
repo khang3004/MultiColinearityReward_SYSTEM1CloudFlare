@@ -1,4 +1,4 @@
-# Graph Report - Multi_Colinearity  (2026-12-12)
+# Graph Report - Multi_Colinearity  (2026-12-13)
 
 ## Corpus Check
 - 11 files · ~18,500 words
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6e98c2d`
+- Built from commit: `b7ad72d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

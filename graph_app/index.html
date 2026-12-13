@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Halo Lab · Interactive Multicollinearity &amp; GRPO Studio</title>
-  <meta name="description" content="Interactive Apple Liquid Glass research studio for Judge-Induced Multicollinearity (Halo Effect) in GRPO/RLVR Reward Modeling." />
+  <title>Same fit. New winner. · Halo Lab</title>
+  <meta name="description" content="Interactive Multicollinearity, GRPO Winner Flip, and RQ1-RQ4 statistical lab synchronized with the seminar deck." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-frame">
-    <!-- Floating Apple Music / Podcasts Liquid Glass Left Sidebar -->
+    <!-- Floating Liquid Glass Sidebar (matches seminar .glass-dock craft) -->
     <aside class="glass-sidebar" aria-label="Primary navigation">
       <div class="sidebar-brand">
         <span class="brand-mark" aria-hidden="true">
@@ -25,7 +25,7 @@
         </div>
       </div>
 
-      <nav class="sidebar-nav" role="tablist" aria-label="Studio views">
+      <nav class="sidebar-nav" role="tablist" aria-label="Lab views">
         <div class="nav-group-label">Interactive Lab</div>
         <button class="nav-item" role="tab" aria-selected="true" data-view="valley" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="1.5"/></svg>
@@ -62,13 +62,13 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           <span>Live Seminar Deck</span>
         </a>
-        <button id="theme-toggle" class="glass-orb" type="button" aria-label="Toggle light or dark appearance" title="Toggle appearance">
-          <svg id="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <button id="theme-toggle" class="glass-orb" type="button" aria-label="Switch between Editorial Paper and Graphite Theatre" title="Switch Paper / Graphite theme">
+          <svg id="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
       </div>
     </aside>
 
-    <!-- Main Focused Stage (ONE clear story per view) -->
+    <!-- Main Focused Stage (ONE story per view) -->
     <main class="stage-main">
       <!-- =================================================================
            VIEW 1: LOSS VALLEY & RIDGE STABILIZATION
@@ -77,7 +77,7 @@
         <header class="view-header">
           <div>
             <p class="view-eyebrow">Interactive Geometry · Multicollinearity</p>
-            <h1 class="view-title">Why collinear rubrics flatten the loss valley</h1>
+            <h1 class="view-title">The loss valley flattens.</h1>
           </div>
           <div class="formula-pill" data-katex="\operatorname{Var}(\hat{\beta}_j) = \frac{\sigma^2}{S_{xx,j}} \cdot \frac{1}{1 - R_j^2}"></div>
         </header>
@@ -93,13 +93,13 @@
                 <button class="chip-btn" type="button" data-r="0.93" data-l="0.22">+ Ridge Fix</button>
               </div>
             </div>
-            <div class="canvas-wrap">
+            <div class="canvas-wrap stage-dark">
               <canvas id="valley-canvas" width="760" height="480" aria-label="Interactive OLS loss valley and bootstrap draws"></canvas>
             </div>
           </div>
 
           <div class="control-rail">
-            <div class="rail-card">
+            <div class="rail-card accent-brick">
               <div class="rail-formula" data-katex="\hat{\beta}_{\text{Ridge}} = (X^\top X + \lambda I)^{-1} X^\top y"></div>
 
               <label class="slider-field">
@@ -112,7 +112,7 @@
 
               <label class="slider-field">
                 <span class="slider-head">
-                  <span>Ridge Penalty <span data-katex="\lambda"></span></span>
+                  <span>Ridge penalty <span data-katex="\lambda"></span></span>
                   <output id="val-lambda" class="mono-num">0.00</output>
                 </span>
                 <input id="slider-lambda" type="range" min="0" max="0.50" step="0.01" value="0.00" />
@@ -128,21 +128,22 @@
                   <span id="live-kappa" class="stat-val">—</span>
                 </div>
                 <div class="stat-tile">
-                  <span class="stat-label">SE Inflation</span>
+                  <span class="stat-label">SE inflation</span>
                   <span id="live-se" class="stat-val">—</span>
                 </div>
                 <div class="stat-tile">
-                  <span class="stat-label">Sign-Flip Draws</span>
+                  <span class="stat-label">Sign-flip draws</span>
                   <span id="live-flips" class="stat-val">—</span>
                 </div>
               </div>
             </div>
 
             <p class="rail-note">
-              When <span data-katex="r \to 0.93"></span>, the loss surface becomes a narrow trench: the fit barely changes along the valley, yet <span data-katex="\hat{\beta}_2"></span> easily crosses zero into the red sign-flip zone. Adding <span data-katex="\lambda > 0"></span> pulls the cloud back inside the positive quadrant.
+              As <span data-katex="r \to 0.93"></span>, the loss contours stretch into a narrow trench. Training fit stays almost constant along the valley floor, while <span data-katex="\hat{\beta}_2"></span> drifts across zero into the negative zone. Raising <span data-katex="\lambda > 0"></span> pulls the draws back toward the positive quadrant.
             </p>
           </div>
         </div>
+        <p class="stage-foot">Illustrative 2-rubric geometry calibrated to observed HelpSteer2 correlations (human 0.20, Clef-9B 0.89, max pair 0.93).</p>
       </section>
 
       <!-- =================================================================
@@ -151,8 +152,8 @@
       <section id="view-grpo" class="view-panel" hidden aria-label="GRPO Advantage and Winner Flip">
         <header class="view-header">
           <div>
-            <p class="view-eyebrow">Policy Consequence · Reward Hacking</p>
-            <h1 class="view-title">The fit stays. The winner flips.</h1>
+            <p class="view-eyebrow">Policy Consequence · GRPO Advantage</p>
+            <h1 class="view-title">Same fit. New winner.</h1>
           </div>
           <div class="formula-pill" data-katex="A_i = \frac{R_i - \mu_R}{\sigma_R + \varepsilon}, \quad R_i = \hat{\beta}_0 + \sum_{j=1}^{10} \hat{\beta}_j X_{ij}"></div>
         </header>
@@ -160,11 +161,11 @@
         <div class="split-stage">
           <div class="stage-canvas-card">
             <div class="stage-toolbar">
-              <span class="toolbar-caption">Group-relative policy advantage across 3 candidate answers</span>
+              <span class="toolbar-caption">Three candidate answers scored under the same linear reward rule</span>
               <div class="preset-row">
-                <button class="chip-btn" type="button" id="preset-healthy">Healthy Weights</button>
-                <button class="chip-btn" type="button" id="preset-ols">Real OLS Flip</button>
-                <button class="chip-btn" type="button" id="preset-lasso">Lasso Pruned</button>
+                <button class="chip-btn" type="button" id="preset-healthy">Healthy weights</button>
+                <button class="chip-btn" type="button" id="preset-ols">Real OLS flip</button>
+                <button class="chip-btn" type="button" id="preset-lasso">Lasso pruned</button>
               </div>
             </div>
             <div id="grpo-winner-banner" class="winner-banner"></div>
@@ -172,7 +173,7 @@
           </div>
 
           <div class="control-rail">
-            <div class="rail-card">
+            <div class="rail-card accent-brick">
               <label class="slider-field">
                 <span class="slider-head">
                   <span>Weight <span data-katex="\hat{\beta}_1"></span> (Correctness)</span>
@@ -191,20 +192,21 @@
             </div>
 
             <p class="rail-note">
-              In our R OLS model on 1,598 HelpSteer2 training rows, <code>X5_clarity</code> correlates positively with human helpfulness (<span data-katex="r = +0.424"></span>), yet multicollinearity flips its weight to <span data-katex="\hat{\beta}_5 = -0.440"></span> (<span data-katex="p = 0.036"></span>). GRPO then penalizes clarity and reinforces verbose, tangled output.
+              In our OLS fit on 1,598 HelpSteer2 training rows, <code>X5_clarity</code> correlates positively with human helpfulness (<span data-katex="r = +0.424"></span>), yet collinearity pushes its weight to <span data-katex="\hat{\beta}_5 = -0.440"></span> (<span data-katex="p = 0.036"></span>). Under that rule, GRPO gives positive advantage to the verbose, tangled answer instead of the clear one.
             </p>
           </div>
         </div>
+        <p class="stage-foot">Illustrative candidate group scored with real Clef-9B OLS and Lasso coefficients from R.</p>
       </section>
 
       <!-- =================================================================
-           VIEW 3: HALO EFFECT & DOMAIN BIAS (RQ1 + RQ2 — ONE FOCUS AT A TIME)
+           VIEW 3: HALO EFFECT & DOMAIN BIAS (RQ1 + RQ2)
            ================================================================= -->
       <section id="view-halo" class="view-panel" hidden aria-label="Halo Effect and Domain Bias">
         <header class="view-header">
           <div>
             <p class="view-eyebrow">RQ1 &amp; RQ2 · Natural vs. Judge-Induced Collinearity</p>
-            <h1 class="view-title">Clef amplifies collinearity 5.5× over humans</h1>
+            <h1 class="view-title">Judge scores move together.</h1>
           </div>
           <div class="sub-segment" role="tablist" aria-label="Halo audit lens">
             <button class="sub-seg-btn" role="tab" aria-selected="true" data-halo="cor" type="button">10×10 Correlation</button>
@@ -218,7 +220,7 @@
         <!-- Lens A: 10x10 Correlation Matrix -->
         <div id="lens-cor" class="stage-canvas-card">
           <div class="stage-toolbar">
-            <span id="cor-hover-readout" class="toolbar-caption">Hover any cell to inspect exact pairwise Pearson <span data-katex="r(X_i, X_j)"></span></span>
+            <span id="cor-hover-readout" class="toolbar-caption">Hover any cell to read exact pairwise Pearson <span data-katex="r(X_i, X_j)"></span></span>
             <div class="preset-row">
               <button class="chip-btn" type="button" id="cor-9b-btn" aria-pressed="true">Clef-flash (9B)</button>
               <button class="chip-btn" type="button" id="cor-27b-btn" aria-pressed="false">Clef Flagship (27B)</button>
@@ -235,12 +237,12 @@
             </div>
             <div id="dv-heatmap" class="heatmap-wrap"></div>
             <p class="rail-note" style="margin-top:16px;">
-              <strong>Key insight:</strong> <code>X4_depth</code> correlates equally with <code>human_verbosity</code> (<span data-katex="+0.365"></span>) and <code>human_complexity</code> (<span data-katex="+0.365"></span>) — direct evidence the judge conflates length with depth.
+              <code>X4_depth</code> correlates equally with <code>human_verbosity</code> (<span data-katex="+0.365"></span>) and <code>human_complexity</code> (<span data-katex="+0.365"></span>), showing that the judge conflates length with depth.
             </p>
           </div>
-          <div class="stage-canvas-card">
+          <div class="stage-canvas-card accent-brick">
             <div class="stage-toolbar">
-              <span class="toolbar-caption">OLS Sign-Flip Paradox (3 of 10 rubrics invert negative)</span>
+              <span class="toolbar-caption">OLS sign-flip audit (3 of 10 rubrics turn negative)</span>
             </div>
             <div id="sign-audit-table" class="table-wrap"></div>
           </div>
@@ -254,13 +256,14 @@
             </div>
             <div id="rq1-coef-bars" class="bar-list"></div>
           </div>
-          <div class="stage-canvas-card">
+          <div class="stage-canvas-card accent-brick">
             <div class="stage-toolbar">
-              <span class="toolbar-caption">Real HelpSteer2 Domain Means (<span data-katex="N = 2{,}000"></span>)</span>
+              <span class="toolbar-caption">Observed HelpSteer2 domain means (<span data-katex="N = 2{,}000"></span>)</span>
             </div>
             <div id="rq1-domain-table" class="table-wrap"></div>
           </div>
         </div>
+        <p class="stage-foot">Observed R diagnostics on the stratified training split (n = 1,598) and full sample (N = 2,000).</p>
       </section>
 
       <!-- =================================================================
@@ -269,8 +272,8 @@
       <section id="view-bootstrap" class="view-panel" hidden aria-label="Pairs Bootstrap Weight Stability">
         <header class="view-header">
           <div>
-            <p class="view-eyebrow">RQ3 · Non-Parametric Pairs Bootstrap (R = 1,000)</p>
-            <h1 class="view-title">Lasso cuts sign flips by 87.3%</h1>
+            <p class="view-eyebrow">RQ3 · Pairs Bootstrap (R = 1,000)</p>
+            <h1 class="view-title">Three ways to stabilize weights.</h1>
           </div>
           <div class="preset-row">
             <label class="toggle-chip"><input type="checkbox" id="chk-ols" checked /> <span>OLS</span></label>
@@ -283,7 +286,7 @@
 
         <div class="stage-canvas-card">
           <div class="stage-toolbar">
-            <span class="toolbar-caption">95% Percentile Bootstrap CIs across 10 Clef-9B rubrics — dashed vertical line marks zero (sign-flip boundary)</span>
+            <span class="toolbar-caption">95% percentile bootstrap intervals across 10 Clef-9B rubrics. Dashed line marks zero.</span>
           </div>
           <div class="canvas-wrap">
             <canvas id="forest-canvas" width="1080" height="450" aria-label="Pairs bootstrap 95 percent confidence interval forest plot"></canvas>
@@ -291,11 +294,11 @@
         </div>
 
         <details class="clean-disclosure">
-          <summary>View 5-Model Shared 10-Fold CV Benchmark &amp; PCR Loadings</summary>
+          <summary>5-model 10-fold CV benchmark and PCR loadings</summary>
           <div class="disclosure-body">
             <div id="models-table" class="table-wrap"></div>
             <p class="rail-note" style="margin-top:14px;">
-              <strong>PCR insight:</strong> Unsupervised CV retains <span data-katex="l^* = 13"></span> of 15 PCs. PC1 is the uniform Halo axis; PC2 contrasts <code>Verbose</code> (<span data-katex="+0.661"></span>) and <code>Creative_Writing</code> (<span data-katex="+0.385"></span>) against <code>Medium</code> (<span data-katex="-0.517"></span>) and <code>X8_conciseness</code> (<span data-katex="-0.228"></span>).
+              Unsupervised CV retains <span data-katex="l^* = 13"></span> of 15 principal components. PC1 captures the uniform halo axis; PC2 contrasts <code>Verbose</code> (<span data-katex="+0.661"></span>) and <code>Creative_Writing</code> (<span data-katex="+0.385"></span>) against <code>Medium</code> (<span data-katex="-0.517"></span>) and <code>X8_conciseness</code> (<span data-katex="-0.228"></span>).
             </p>
           </div>
         </details>
@@ -308,7 +311,7 @@
         <header class="view-header">
           <div>
             <p class="view-eyebrow">RQ4 · Judge Parameter Scaling Audit</p>
-            <h1 class="view-title">3× larger judge does not cure the Halo</h1>
+            <h1 class="view-title">A larger judge, similar collinearity.</h1>
           </div>
           <div class="formula-pill" data-katex="\operatorname{Var}(\hat{\beta}_j) = \frac{\sigma^2 \cdot \operatorname{VIF}_j}{S_{xx,j}}, \quad \frac{S_{xx,27\text{B}}}{S_{xx,9\text{B}}} = 1.54\times"></div>
         </header>
@@ -318,19 +321,20 @@
         <div class="split-stage">
           <div class="stage-canvas-card">
             <div class="stage-toolbar">
-              <span class="toolbar-caption">Why 27B narrows CIs despite higher GVIF: wider score dispersion (<span data-katex="S_{xx}"></span>)</span>
+              <span class="toolbar-caption">27B narrows intervals because its scores spread 1.54× wider (<span data-katex="S_{xx}"></span>), despite higher GVIF</span>
             </div>
             <div class="canvas-wrap">
               <canvas id="hist-canvas" width="640" height="360" aria-label="Score dispersion histogram comparing Clef 9B and Clef 27B"></canvas>
             </div>
           </div>
-          <div class="stage-canvas-card">
+          <div class="stage-canvas-card accent-brick">
             <div class="stage-toolbar">
-              <span class="toolbar-caption">Clef-flash (9B) vs. Clef Flagship (27B) side-by-side</span>
+              <span class="toolbar-caption">Clef-flash (9B) vs. Clef Flagship (27B) on identical rows</span>
             </div>
             <div id="scaling-table" class="table-wrap"></div>
           </div>
         </div>
+        <p class="stage-foot">Both judges scored the exact same 2,000 HelpSteer2 responses on Colab A100-80GB in bfloat16.</p>
       </section>
 
       <!-- =================================================================
@@ -340,7 +344,7 @@
         <header class="view-header">
           <div>
             <p class="view-eyebrow">Grounded Evidence · data/real_clef_reward.csv</p>
-            <h1 class="view-title">Inspect real HelpSteer2 responses</h1>
+            <h1 class="view-title">Inside HelpSteer2.</h1>
           </div>
           <div class="filter-controls">
             <select id="data-domain-filter" aria-label="Filter by Task Domain">
@@ -370,11 +374,12 @@
         <div class="stage-canvas-card">
           <div id="data-table-wrap" class="table-wrap"></div>
         </div>
+        <p class="stage-foot">Click any row to compare all 10 Clef-9B and Clef-27B rubric scores against human ground truth.</p>
       </section>
     </main>
   </div>
 
-  <!-- Floating Apple Liquid Glass Detail Sheet for Real Data Rows -->
+  <!-- Floating Liquid Glass Detail Sheet for Real Data Rows -->
   <aside id="row-drawer" class="glass-sheet row-drawer" hidden aria-label="Response Rubric Breakdown">
     <div class="drawer-head">
       <div>

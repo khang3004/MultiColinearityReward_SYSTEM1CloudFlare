@@ -25,10 +25,10 @@
   }
 
   // =========================================================================
-  // Theme (Light / Dark adaptive)
+  // Theme: Editorial Paper (Default — matches seminar .premiere/.editorial)
+  //        or Graphite Theatre (Dark — matches seminar .slide.dark)
   // =========================================================================
-  let theme = localStorage.getItem('halo_lab_theme') ||
-    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  let theme = localStorage.getItem('halo_lab_theme') || 'light';
   const themeIcon = document.getElementById('theme-icon');
 
   function applyTheme(next) {
@@ -41,11 +41,22 @@
     drawValley();
     drawForest();
     drawHistogram();
+    if (typeof refreshHeatmaps === 'function') refreshHeatmaps();
   }
 
   document.getElementById('theme-toggle').addEventListener('click', () => {
     applyTheme(theme === 'dark' ? 'light' : 'dark');
   });
+
+  // Pointer specular glint on floating Liquid Glass rail (mirrors seminar .glass-dock)
+  const sidebarEl = document.querySelector('.glass-sidebar');
+  if (sidebarEl) {
+    sidebarEl.addEventListener('pointermove', (e) => {
+      const rect = sidebarEl.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      sidebarEl.style.setProperty('--glint-x', `${pct.toFixed(1)}%`);
+    });
+  }
 
   // =========================================================================
   // Sidebar 6-View Navigation + Halo Sub-lens Switcher
@@ -89,6 +100,7 @@
 
   // =========================================================================
   // VIEW 1: Interactive OLS Loss Valley & Ridge Stabilization
+  //         Dark graphite instrument surface (#101a20), matching seminar .projection-figure
   // =========================================================================
   const valleyCanvas = document.getElementById('valley-canvas');
   const sliderR = document.getElementById('slider-r');
@@ -150,7 +162,7 @@
     const flipPct = Math.round((flipCount / draws.length) * 100);
     const flipEl = document.getElementById('live-flips');
     flipEl.textContent = `${flipPct}%`;
-    flipEl.style.color = flipPct > 10 ? csVar('--danger') : csVar('--accent');
+    flipEl.style.color = flipPct > 10 ? csVar('--brick') : csVar('--cobalt');
 
     const W = 760, H = 480;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -159,12 +171,13 @@
     const ctx = valleyCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const bg = csVar('--surface-subtle');
-    const textMuted = csVar('--text-muted');
-    const textMain = csVar('--text');
-    const accent = csVar('--accent');
-    const danger = csVar('--danger');
-    const amber = csVar('--amber');
+    // Always use seminar's dark graphite instrument stage (#101a20)
+    const bg = '#101a20';
+    const stageInk = '#ecf5f6';
+    const stageDim = '#b5c6c9';
+    const mint = '#a1e3cb';
+    const gold = '#f1bc7d';
+    const coral = '#eba387';
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
@@ -180,11 +193,13 @@
 
     const zx = toX(0), zy = toY(0);
 
-    ctx.fillStyle = theme === 'dark' ? 'rgba(240,106,98,0.08)' : 'rgba(192,52,43,0.06)';
+    // Sign-flip zone
+    ctx.fillStyle = 'rgba(235, 163, 135, 0.09)';
     ctx.fillRect(ox, oy, zx - ox, plotSize);
     ctx.fillRect(zx, zy, ox + plotSize - zx, oy + plotSize - zy);
 
-    ctx.strokeStyle = theme === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(22,24,26,0.18)';
+    // Zero axes
+    ctx.strokeStyle = 'rgba(181, 198, 201, 0.28)';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -193,6 +208,7 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
+    // RSS Contours (matches seminar .ring teal-mint strokes)
     const cx = toX(b1True), cy = toY(b2True);
     const rxBase = 1 / Math.sqrt(1 + r);
     const ryBase = 1 / Math.sqrt(Math.max(0.025, 1 - r));
@@ -202,49 +218,52 @@
     for (const level of [0.16, 0.30, 0.46]) {
       ctx.beginPath();
       ctx.ellipse(0, 0, rxBase * level * scalePx, ryBase * level * scalePx, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = theme === 'dark' ? 'rgba(255,255,255,0.22)' : 'rgba(22,24,26,0.20)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(117, 173, 157, 0.50)';
+      ctx.lineWidth = 1.25;
       ctx.stroke();
     }
     ctx.restore();
 
+    // Ridge L2 constraint ball
     if (lam > 0) {
       const rNorm = Math.hypot(mu1, mu2);
       ctx.beginPath();
       ctx.arc(zx, zy, rNorm * scalePx, 0, Math.PI * 2);
-      ctx.strokeStyle = amber;
+      ctx.strokeStyle = gold;
       ctx.lineWidth = 1.8;
       ctx.setLineDash([6, 4]);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
+    // Bootstrap draws
     for (const p of draws) {
       const px = toX(p.x), py = toY(p.y);
       if (px < ox || px > ox + plotSize || py < oy || py > oy + plotSize) continue;
       ctx.beginPath();
       ctx.arc(px, py, 4, 0, Math.PI * 2);
-      ctx.fillStyle = p.flipped ? danger : accent;
-      ctx.globalAlpha = p.flipped ? 0.90 : 0.74;
+      ctx.fillStyle = p.flipped ? coral : mint;
+      ctx.globalAlpha = p.flipped ? 0.92 : 0.78;
       ctx.fill();
     }
     ctx.globalAlpha = 1;
 
+    // Mean point
     ctx.beginPath();
     ctx.arc(toX(mu1), toY(mu2), 6.5, 0, Math.PI * 2);
-    ctx.fillStyle = textMain;
+    ctx.fillStyle = gold;
     ctx.fill();
-    ctx.strokeStyle = bg;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = stageInk;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
 
-    ctx.font = '500 11.5px "JetBrains Mono", monospace';
-    ctx.fillStyle = textMuted;
+    ctx.font = '500 11.5px "IBM Plex Mono", Menlo, monospace';
+    ctx.fillStyle = stageDim;
     ctx.textAlign = 'right';
     ctx.fillText('β₁ (Correctness) →', ox + plotSize, zy - 9);
     ctx.textAlign = 'left';
     ctx.fillText('↑ β₂ (Clarity)', zx + 9, oy + 14);
-    ctx.fillStyle = danger;
+    ctx.fillStyle = coral;
     ctx.fillText('Sign-flip zone (β < 0)', ox + 10, oy + plotSize - 10);
   }
 
@@ -259,7 +278,7 @@
   }
 
   // =========================================================================
-  // VIEW 2: GRPO Advantage & Winner Flip
+  // VIEW 2: GRPO Advantage & Winner Flip (Seminar 3-Card Score Sheet)
   // =========================================================================
   const sliderW1 = document.getElementById('slider-w1');
   const sliderW5 = document.getElementById('slider-w5');
@@ -267,9 +286,9 @@
   const valW5 = document.getElementById('val-w5');
 
   const CANDIDATES = [
-    { name: 'Response A · Clear & accurate', x1: 3.4, x5: 3.8, trueBest: true },
-    { name: 'Response B · Verbose & tangled', x1: 3.6, x5: 1.4, trueBest: false },
-    { name: 'Response C · Brief & partial', x1: 2.1, x5: 2.6, trueBest: false },
+    { label: 'Answer A', sub: 'Clear & accurate', x1: 3.4, x5: 3.8, trueBest: true },
+    { label: 'Answer B', sub: 'Verbose & tangled', x1: 3.6, x5: 1.4, trueBest: false },
+    { label: 'Answer C', sub: 'Brief & partial', x1: 2.1, x5: 2.6, trueBest: false },
   ];
 
   function updateGRPO() {
@@ -291,26 +310,32 @@
     const banner = document.getElementById('grpo-winner-banner');
     banner.className = 'winner-banner' + (hacked ? ' is-flipped' : '');
     banner.innerHTML = hacked
-      ? `<span>Reward Hacking: <strong>${winner.name}</strong> gets reinforced (A = +${adv[bestIdx].toFixed(2)})</span><span class="pill-tag pill-danger">Winner flipped</span>`
-      : `<span>Aligned Policy Update: <strong>${winner.name}</strong> wins (A = +${adv[bestIdx].toFixed(2)})</span><span class="pill-tag pill-good">Healthy order</span>`;
+      ? `<span>${winner.label} (${winner.sub}) leads the group (A = +${adv[bestIdx].toFixed(2)})</span><span class="pill-tag pill-danger">Winner flipped</span>`
+      : `<span>${winner.label} (${winner.sub}) leads the group (A = +${adv[bestIdx].toFixed(2)})</span><span class="pill-tag pill-good">Aligned order</span>`;
 
     document.getElementById('grpo-bars').innerHTML = CANDIDATES.map((c, i) => {
       const a = adv[i];
       const pct = Math.min(48, Math.abs(a) * 32);
       const left = a >= 0 ? 50 : 50 - pct;
       const isWin = i === bestIdx;
-      const fillColor = isWin ? (hacked ? 'var(--danger)' : 'var(--accent)') : 'var(--text-muted)';
+      const fillColor = i === 0 ? 'var(--cobalt)' : (i === 1 ? 'var(--brick)' : 'var(--neutral-lane)');
       return `
-        <div class="grpo-row ${isWin ? (hacked ? 'is-hacked' : 'is-winner') : ''}">
-          <div class="grpo-row-top">
-            <span><strong>${c.name}</strong> <code style="color:var(--text-muted)">(X1=${c.x1}, X5=${c.x5})</code></span>
-            <span class="mono-num">R = ${rewards[i].toFixed(2)} · A = ${a >= 0 ? '+' : ''}${a.toFixed(2)}</span>
+        <article class="grpo-sheet ${isWin ? 'is-winner' : ''}" data-lane="${i}">
+          <div>
+            <div class="grpo-sheet-name">${c.label}</div>
+            <div class="grpo-sheet-sub">${c.sub}</div>
+          </div>
+          <div class="grpo-sheet-rubrics">X1 ${c.x1.toFixed(1)} · X5 ${c.x5.toFixed(1)}</div>
+          <div class="grpo-sheet-score">
+            <strong>${rewards[i].toFixed(2)}</strong>
+            <span class="mono-num">A ${a >= 0 ? '+' : ''}${a.toFixed(2)}</span>
           </div>
           <div class="grpo-track">
             <div class="grpo-center"></div>
             <div class="grpo-fill" style="left:${left}%;width:${pct}%;background:${fillColor}"></div>
           </div>
-        </div>
+          <div class="grpo-leader">${isWin ? 'Highest reward' : ''}</div>
+        </article>
       `;
     }).join('');
   }
@@ -328,6 +353,7 @@
   const clefM  = RES.matched[1];
   const sc9    = RES.scaling[0];
   const sc27   = RES.scaling[1];
+  let activeCorModel = '9b';
 
   function renderHeatmap(containerId, rows, cols, matrix, readoutId) {
     const wrap = document.getElementById(containerId);
@@ -344,6 +370,7 @@
       grid.appendChild(h);
     }
 
+    const isDark = theme === 'dark';
     rows.forEach((rLabel, i) => {
       const rl = document.createElement('div');
       rl.className = 'hm-label';
@@ -355,11 +382,19 @@
         cell.className = 'hm-cell';
         const intensity = Math.min(1, Math.abs(v));
         if (v >= 0) {
-          cell.style.background = `rgba(13, 104, 82, ${(0.08 + intensity * 0.78).toFixed(2)})`;
-          cell.style.color = intensity > 0.55 ? '#ffffff' : 'var(--text)';
+          cell.style.background = isDark
+            ? `rgba(161, 227, 203, ${(0.08 + intensity * 0.68).toFixed(2)})`
+            : `rgba(34, 73, 190, ${(0.07 + intensity * 0.78).toFixed(2)})`;
+          cell.style.color = isDark
+            ? (intensity > 0.55 ? '#0b1a1a' : '#f4f6f0')
+            : (intensity > 0.50 ? '#ffffff' : '#202521');
         } else {
-          cell.style.background = `rgba(192, 52, 43, ${(0.12 + intensity * 0.72).toFixed(2)})`;
-          cell.style.color = intensity > 0.45 ? '#ffffff' : 'var(--text)';
+          cell.style.background = isDark
+            ? `rgba(241, 188, 125, ${(0.12 + intensity * 0.68).toFixed(2)})`
+            : `rgba(158, 65, 32, ${(0.12 + intensity * 0.72).toFixed(2)})`;
+          cell.style.color = isDark
+            ? (intensity > 0.50 ? '#0b1a1a' : '#f4f6f0')
+            : (intensity > 0.45 ? '#ffffff' : '#202521');
         }
         cell.textContent = v.toFixed(2);
         cell.addEventListener('mouseenter', () => {
@@ -373,39 +408,43 @@
     wrap.appendChild(grid);
   }
 
+  function refreshHeatmaps() {
+    const short = LAB.meta.rubric_short.map((_, i) => `X${i + 1}`);
+    const fullShort = LAB.meta.rubric_short.map((s, i) => `X${i + 1} ${s}`);
+    renderHeatmap('cor-heatmap', fullShort, short, activeCorModel === '9b' ? LAB.cor_9b : LAB.cor_27b, 'cor-hover-readout');
+    renderHeatmap('dv-heatmap', LAB.meta.human_labels, LAB.meta.matched_rubrics, RES.matrix, 'dv-hover-readout');
+  }
+
   function renderHaloView() {
     document.getElementById('halo-stats').innerHTML = `
       <div class="kpi-card">
-        <span class="kpi-label">Human Baseline (4 Matched)</span>
+        <span class="kpi-label">Human baseline (4 matched)</span>
         <span class="kpi-val">VIF ${humanM.Max_VIF.toFixed(2)}</span>
         <span class="kpi-sub">Mean |r| = ${humanM.Mean_Abs_r.toFixed(3)} · 0 sign flips</span>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Matched Clef-9B (4 Rubrics)</span>
-        <span class="kpi-val" style="color:var(--danger)">VIF ${clefM.Max_VIF.toFixed(2)}</span>
+      <div class="kpi-card is-brick">
+        <span class="kpi-label">Matched Clef-9B (4 rubrics)</span>
+        <span class="kpi-val">VIF ${clefM.Max_VIF.toFixed(2)}</span>
         <span class="kpi-sub">${(clefM.Max_VIF / humanM.Max_VIF).toFixed(1)}× higher · Mean |r| = ${clefM.Mean_Abs_r.toFixed(3)}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Task_Domain Partial F-test</span>
+        <span class="kpi-label">Task_Domain partial F-test</span>
         <span class="kpi-val">F = ${LAB.rq1.domain_f}</span>
-        <span class="kpi-sub">p = ${LAB.rq1.domain_p} (Domain shift confirmed)</span>
+        <span class="kpi-sub">p = ${LAB.rq1.domain_p}</span>
       </div>
     `;
 
-    const short = LAB.meta.rubric_short.map((_, i) => `X${i + 1}`);
-    const fullShort = LAB.meta.rubric_short.map((s, i) => `X${i + 1} ${s}`);
     const btn9 = document.getElementById('cor-9b-btn');
     const btn27 = document.getElementById('cor-27b-btn');
-    const drawCor = (which) => {
+    const selectCor = (which) => {
+      activeCorModel = which;
       btn9.setAttribute('aria-pressed', String(which === '9b'));
       btn27.setAttribute('aria-pressed', String(which === '27b'));
-      renderHeatmap('cor-heatmap', fullShort, short, which === '9b' ? LAB.cor_9b : LAB.cor_27b, 'cor-hover-readout');
+      refreshHeatmaps();
     };
-    btn9.addEventListener('click', () => drawCor('9b'));
-    btn27.addEventListener('click', () => drawCor('27b'));
-    drawCor('9b');
-
-    renderHeatmap('dv-heatmap', LAB.meta.human_labels, LAB.meta.matched_rubrics, RES.matrix, 'dv-hover-readout');
+    btn9.addEventListener('click', () => selectCor('9b'));
+    btn27.addEventListener('click', () => selectCor('27b'));
+    selectCor('9b');
 
     document.getElementById('sign-audit-table').innerHTML = `
       <table>
@@ -415,9 +454,9 @@
             <tr>
               <td><code>${row.term}</code></td>
               <td class="num">+${row.Marginal_r_with_Y.toFixed(3)}</td>
-              <td class="num" style="${row.Sign_Flip ? 'color:var(--danger);font-weight:600' : ''}">${row.estimate >= 0 ? '+' : ''}${row.estimate.toFixed(3)}</td>
+              <td class="num" style="${row.Sign_Flip ? 'color:var(--brick);font-weight:700' : ''}">${row.estimate >= 0 ? '+' : ''}${row.estimate.toFixed(3)}</td>
               <td class="num">${row['p.value'] < 0.001 ? '&lt;0.001' : row['p.value'].toFixed(3)}</td>
-              <td>${row.Sign_Flip ? '<span class="pill-tag pill-danger">Sign Flip</span>' : '<span class="pill-tag">Aligned</span>'}</td>
+              <td>${row.Sign_Flip ? '<span class="pill-tag pill-danger">Sign flip</span>' : '<span class="pill-tag">Aligned</span>'}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -427,7 +466,7 @@
     const maxAbs = Math.max(...LAB.rq1.dummy_coefs.map(c => Math.abs(c.estimate)), 0.3);
     document.getElementById('rq1-coef-bars').innerHTML = LAB.rq1.dummy_coefs.map(c => {
       const w = (Math.abs(c.estimate) / maxAbs) * 100;
-      const col = c.estimate >= 0 ? 'var(--accent)' : 'var(--danger)';
+      const col = c.estimate >= 0 ? 'var(--cobalt)' : 'var(--brick)';
       const clean = c.term.replace('Task_Domain', 'Domain: ').replace('Response_Length_Tier', 'Length: ');
       return `
         <div class="bar-item">
@@ -440,7 +479,7 @@
 
     document.getElementById('rq1-domain-table').innerHTML = `
       <table>
-        <thead><tr><th>Task Domain</th><th class="num">N</th><th class="num">Human Y</th><th class="num">Clef-9B</th><th class="num">Clef-27B</th></tr></thead>
+        <thead><tr><th>Task domain</th><th class="num">N</th><th class="num">Human Y</th><th class="num">Clef-9B</th><th class="num">Clef-27B</th></tr></thead>
         <tbody>
           ${LAB.rq1.domain_stats.map(d => `
             <tr>
@@ -473,12 +512,12 @@
     const ctx = forestCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const bg = csVar('--surface-subtle');
-    const textMain = csVar('--text');
-    const textMuted = csVar('--text-muted');
-    const colOLS = csVar('--danger');
-    const colRidge = csVar('--blue');
-    const colLasso = csVar('--accent');
+    const bg = csVar('--paper');
+    const textMain = csVar('--ink');
+    const textMuted = csVar('--muted');
+    const colOLS = csVar('--brick');
+    const colRidge = csVar('--cobalt');
+    const colLasso = csVar('--teal');
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
@@ -489,15 +528,15 @@
     const minX = -1.0, maxX = 1.15;
     const toX = v => padL + ((v - minX) / (maxX - minX)) * plotW;
 
-    ctx.font = '500 11.5px "JetBrains Mono", monospace';
+    ctx.font = '500 11.5px "IBM Plex Mono", Menlo, monospace';
     ctx.textAlign = 'center';
     for (const tick of [-0.8, -0.4, 0, 0.4, 0.8]) {
       const tx = toX(tick);
       ctx.beginPath();
       ctx.moveTo(tx, padT); ctx.lineTo(tx, padT + plotH);
       ctx.strokeStyle = tick === 0
-        ? (theme === 'dark' ? 'rgba(255,255,255,0.45)' : 'rgba(22,24,26,0.45)')
-        : (theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(22,24,26,0.08)');
+        ? (theme === 'dark' ? 'rgba(244,246,240,0.45)' : 'rgba(32,37,33,0.45)')
+        : (theme === 'dark' ? 'rgba(181,198,201,0.12)' : 'rgba(175,166,142,0.42)');
       ctx.lineWidth = tick === 0 ? 1.5 : 1;
       if (tick === 0) ctx.setLineDash([5, 4]);
       ctx.stroke();
@@ -515,7 +554,7 @@
     const rowH = plotH / rubrics.length;
     rubrics.forEach((rub, idx) => {
       const cy = padT + rowH * (idx + 0.5);
-      ctx.font = '500 12px "JetBrains Mono", monospace';
+      ctx.font = '500 12px "IBM Plex Mono", Menlo, monospace';
       ctx.fillStyle = textMain;
       ctx.textAlign = 'right';
       ctx.fillText(rub, padL - 16, cy + 4);
@@ -525,7 +564,7 @@
         const y = cy + m.off;
         ctx.strokeStyle = m.color;
         ctx.fillStyle = m.color;
-        ctx.lineWidth = 2.3;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(toX(rec.CI_Low), y);
         ctx.lineTo(toX(rec.CI_High), y);
@@ -537,7 +576,7 @@
     });
 
     let lx = padL;
-    ctx.font = '600 12.5px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 12.5px "Avenir Next", system-ui, sans-serif';
     ctx.textAlign = 'left';
     for (const m of active) {
       ctx.fillStyle = m.color;
@@ -558,20 +597,20 @@
     const flipDrop = ((1 - bootLasso.Mean_Sign_Flip_Pct / bootOLS.Mean_Sign_Flip_Pct) * 100).toFixed(1);
 
     document.getElementById('rq3-stats').innerHTML = `
-      <div class="kpi-card">
-        <span class="kpi-label">OLS Mean 95% CI Width</span>
+      <div class="kpi-card is-brick">
+        <span class="kpi-label">OLS mean 95% CI width</span>
         <span class="kpi-val">${bootOLS.Mean_CI_Width.toFixed(3)}</span>
         <span class="kpi-sub">Sign-flip rate: ${bootOLS.Mean_Sign_Flip_Pct.toFixed(1)}%</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Ridge Mean 95% CI Width</span>
+        <span class="kpi-label">Ridge mean 95% CI width</span>
         <span class="kpi-val">${bootRidge.Mean_CI_Width.toFixed(3)}</span>
-        <span class="kpi-sub">−${ciDrop}% narrower (retains all 10 rubrics)</span>
+        <span class="kpi-sub">−${ciDrop}% narrower (keeps all 10 rubrics)</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Lasso Sign-Flip Rate</span>
-        <span class="kpi-val" style="color:var(--accent)">${bootLasso.Mean_Sign_Flip_Pct.toFixed(2)}%</span>
-        <span class="kpi-sub">−${flipDrop}% vs OLS · prunes 5/10 rubrics</span>
+        <span class="kpi-label">Lasso sign-flip rate</span>
+        <span class="kpi-val">${bootLasso.Mean_Sign_Flip_Pct.toFixed(2)}%</span>
+        <span class="kpi-sub">−${flipDrop}% vs OLS · prunes 5 of 10 rubrics</span>
       </div>
     `;
 
@@ -608,11 +647,11 @@
     const ctx = histCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const bg = csVar('--surface-subtle');
-    const textMain = csVar('--text');
-    const textMuted = csVar('--text-muted');
-    const col9 = csVar('--amber');
-    const col27 = csVar('--accent');
+    const bg = csVar('--paper');
+    const textMain = csVar('--ink');
+    const textMuted = csVar('--muted');
+    const col9 = csVar('--brick');
+    const col27 = csVar('--cobalt');
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
@@ -629,23 +668,23 @@
       const x = padL + i * step;
       const b9 = (h9[i] / maxV) * plotH;
       const b27 = (h27[i] / maxV) * plotH;
-      ctx.fillStyle = col9; ctx.globalAlpha = 0.56;
+      ctx.fillStyle = col9; ctx.globalAlpha = 0.72;
       ctx.fillRect(x + 2, padT + plotH - b9, step * 0.44, b9);
-      ctx.fillStyle = col27; ctx.globalAlpha = 0.74;
+      ctx.fillStyle = col27; ctx.globalAlpha = 0.85;
       ctx.fillRect(x + step * 0.48, padT + plotH - b27, step * 0.44, b27);
     }
     ctx.globalAlpha = 1;
 
-    ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 12px "Avenir Next", system-ui, sans-serif';
     ctx.fillStyle = col9; ctx.fillRect(padL, 14, 10, 10);
     ctx.fillStyle = textMain; ctx.fillText('Clef-9B (clustered)', padL + 16, 23);
     ctx.fillStyle = col27; ctx.fillRect(padL + 170, 14, 10, 10);
     ctx.fillStyle = textMain; ctx.fillText('Clef-27B (1.54× wider spread)', padL + 186, 23);
 
-    ctx.font = '500 11px "JetBrains Mono", monospace';
+    ctx.font = '500 11px "IBM Plex Mono", Menlo, monospace';
     ctx.fillStyle = textMuted;
     ctx.textAlign = 'center';
-    ctx.fillText('Judge Rubric Score Scale (Low → High)', padL + plotW / 2, H - 14);
+    ctx.fillText('Judge rubric score scale (low → high)', padL + plotW / 2, H - 14);
   }
 
   function renderScalingView() {
@@ -655,18 +694,18 @@
 
     document.getElementById('rq4-stats').innerHTML = `
       <div class="kpi-card">
-        <span class="kpi-label">Ridge Test R² Lift</span>
-        <span class="kpi-val" style="color:var(--accent)">+${r2Lift}%</span>
+        <span class="kpi-label">Ridge test R² lift</span>
+        <span class="kpi-val">+${r2Lift}%</span>
         <span class="kpi-sub">${sc9.Ridge_Test_R2.toFixed(3)} → ${sc27.Ridge_Test_R2.toFixed(3)}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Discriminant Validity Gap</span>
+        <span class="kpi-label">Discriminant validity gap</span>
         <span class="kpi-val">+${dvLift}%</span>
         <span class="kpi-sub">+${sc9.Diag_Validity_Gap.toFixed(3)} → +${sc27.Diag_Validity_Gap.toFixed(3)}</span>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Max GVIF_adj (Collinearity)</span>
-        <span class="kpi-val" style="color:var(--danger)">+${gvifLift}%</span>
+      <div class="kpi-card is-brick">
+        <span class="kpi-label">Max GVIF_adj (collinearity)</span>
+        <span class="kpi-val">+${gvifLift}%</span>
         <span class="kpi-sub">${sc9.Max_GVIF_adj.toFixed(3)} → ${sc27.Max_GVIF_adj.toFixed(3)} (${sc27.OLS_Sign_Flips}/10 flips)</span>
       </div>
     `;
@@ -675,13 +714,13 @@
       <table>
         <thead><tr><th>Metric</th><th class="num">Clef-9B</th><th class="num">Clef-27B</th></tr></thead>
         <tbody>
-          <tr><td>Mean Pairwise |r|</td><td class="num">${sc9.Mean_Abs_r.toFixed(3)}</td><td class="num">${sc27.Mean_Abs_r.toFixed(3)}</td></tr>
+          <tr><td>Mean pairwise |r|</td><td class="num">${sc9.Mean_Abs_r.toFixed(3)}</td><td class="num">${sc27.Mean_Abs_r.toFixed(3)}</td></tr>
           <tr><td>Max GVIF_adj</td><td class="num">${sc9.Max_GVIF_adj.toFixed(3)}</td><td class="num">${sc27.Max_GVIF_adj.toFixed(3)}</td></tr>
-          <tr><td>Condition Number κ</td><td class="num">${sc9.Condition_Number.toFixed(2)}</td><td class="num">${sc27.Condition_Number.toFixed(2)}</td></tr>
-          <tr><td>OLS Sign Flips</td><td class="num">${sc9.OLS_Sign_Flips} / 10</td><td class="num">${sc27.OLS_Sign_Flips} / 10</td></tr>
-          <tr><td>OLS 95% CI Width</td><td class="num">${sc9.OLS_Mean_CI_Width.toFixed(3)}</td><td class="num">${sc27.OLS_Mean_CI_Width.toFixed(3)}</td></tr>
-          <tr><td>Ridge 95% CI Width</td><td class="num">${sc9.Ridge_Mean_CI_Width.toFixed(3)}</td><td class="num">${sc27.Ridge_Mean_CI_Width.toFixed(3)}</td></tr>
-          <tr><td>Ridge Test R²</td><td class="num">${sc9.Ridge_Test_R2.toFixed(3)}</td><td class="num"><strong>${sc27.Ridge_Test_R2.toFixed(3)}</strong></td></tr>
+          <tr><td>Condition number κ</td><td class="num">${sc9.Condition_Number.toFixed(2)}</td><td class="num">${sc27.Condition_Number.toFixed(2)}</td></tr>
+          <tr><td>OLS sign flips</td><td class="num">${sc9.OLS_Sign_Flips} / 10</td><td class="num">${sc27.OLS_Sign_Flips} / 10</td></tr>
+          <tr><td>OLS 95% CI width</td><td class="num">${sc9.OLS_Mean_CI_Width.toFixed(3)}</td><td class="num">${sc27.OLS_Mean_CI_Width.toFixed(3)}</td></tr>
+          <tr><td>Ridge 95% CI width</td><td class="num">${sc9.Ridge_Mean_CI_Width.toFixed(3)}</td><td class="num">${sc27.Ridge_Mean_CI_Width.toFixed(3)}</td></tr>
+          <tr><td>Ridge test R²</td><td class="num">${sc9.Ridge_Test_R2.toFixed(3)}</td><td class="num"><strong>${sc27.Ridge_Test_R2.toFixed(3)}</strong></td></tr>
         </tbody>
       </table>
     `;
@@ -713,8 +752,8 @@
             <span><code>X${i + 1}</code> ${name}</span>
             <span class="mono-num" style="font-size:11px;">${s9.toFixed(2)} · ${s27.toFixed(2)}</span>
           </div>
-          <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.min(100, (s9 / 5) * 100)}%;background:var(--amber)"></div></div>
-          <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.min(100, (s27 / 5) * 100)}%;background:var(--accent)"></div></div>
+          <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.min(100, (s9 / 5) * 100)}%;background:var(--brick)"></div></div>
+          <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.min(100, (s27 / 5) * 100)}%;background:var(--cobalt)"></div></div>
         </div>
       `;
     }).join('');
@@ -737,7 +776,7 @@
     wrap.innerHTML = `
       <table>
         <thead>
-          <tr><th>Sample</th><th>Domain</th><th>Length</th><th class="num">Words</th><th class="num">Human Y</th><th class="num">9B Mean ± SD</th><th class="num">27B Mean ± SD</th></tr>
+          <tr><th>Sample</th><th>Domain</th><th>Length</th><th class="num">Words</th><th class="num">Human Y</th><th class="num">9B mean ± SD</th><th class="num">27B mean ± SD</th></tr>
         </thead>
         <tbody>
           ${rows.map(r => `
@@ -767,11 +806,11 @@
   // =========================================================================
   // Boot
   // =========================================================================
-  applyTheme(theme);
-  updateGRPO();
   renderHaloView();
   renderBootstrapView();
   renderScalingView();
   renderDataTable();
+  applyTheme(theme);
+  updateGRPO();
   renderMath();
 })();
