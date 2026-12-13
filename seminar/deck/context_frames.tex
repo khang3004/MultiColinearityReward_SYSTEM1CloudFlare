@@ -8,98 +8,118 @@
 \newcommand{\studyproof}[7]{%
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading,font=\displaytype{25}] at (8,1.25) {\fitline{#1}};
-    \node[copy,text=teal,font=\displaytype{27}] at (1.25,2.73) {#2};
-    \node[copy,font=\smalltype,text=muted] at (1.25,3.50) {#3};
-    \node[copy,text=teal,font=\displaytype{27}] at (1.25,4.51) {#4};
-    \node[copy,font=\smalltype,text=muted] at (1.25,5.29) {#5};
-    \fill[pale,rounded corners=8pt] (1.10,5.95) rectangle (14.88,7.99);
-    \node[copy,text=teal,font=\displaytype{25}] at (1.38,6.67) {#6};
+    \node[editorialheading,font=\editorialtype{25}] at (1.14,1.25) {\fitline{#1}};
+    \fill[sheet] (1.10,2.52) rectangle (7.78,5.55);
+    \fill[sheet] (8.04,2.52) rectangle (14.88,5.55);
+    \draw[rubricA,line width=2pt] (1.10,2.52)--(7.78,2.52);
+    \draw[rubricB,line width=2pt] (8.04,2.52)--(14.88,2.52);
+    \node[copy,text=rubricA,font=\displaytype{22}] at (1.36,3.39) {\fitline[6.12cm]{#2}};
+    \node[copy,font=\smalltype,text=muted,text width=6.12cm] at (1.36,4.78) {#3};
+    \node[copy,text=rubricB,font=\displaytype{22}] at (8.30,3.39) {\fitline[6.22cm]{#4}};
+    \node[copy,font=\smalltype,text=muted,text width=6.22cm] at (8.30,4.78) {#5};
+    \fill[sheet] (1.10,5.95) rectangle (14.88,7.99);
+    \draw[rubricB,line width=2pt] (1.10,5.95)--(14.88,5.95);
+    \node[copy,text=rubricA,font=\displaytype{25}] at (1.38,6.67) {#6};
     \node[copy,font=\smalltype,text=muted] at (1.38,7.49) {#7};
   \end{keyframe}
   \end{frame}
 }
 
 \newcommand{\RankHookFrame}{%
-  {\darkstage
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading,text=chalk,font=\displaytype{27}] at (8,1.13) {Pick the answer to reinforce.};
-    \node[copy,text=dim,font=\smalltype] at (1.15,2.27) {On training rows $(x,x)$, both rules predict $2x$.};
-    \draw[dim!55!graphite] (8.00,3.04)--(8.00,6.65);
-    \node[copy,text=dim,font=\tier] at (1.18,3.30) {Equal weights $(1,1)$};
-    \node[copy,text=dim,font=\tier] at (8.50,3.30) {Shifted weights $(3,-1)$};
-    \node[copy,text=mint,font=\displaytype{36}] at (1.18,4.77) {A wins};
-    \node[copy,text=gold,font=\displaytype{36}] at (8.50,4.77) {B wins};
-    \node[copy,text=chalk,font=\tier] at (1.18,6.03) {A: 7 \quad B: 6 \quad C: 4};
-    \node[copy,text=chalk,font=\tier] at (8.50,6.03) {A: 5 \quad B: 10 \quad C: 4};
-    \node[copy,text=mint,font=\smalltype] at (1.18,7.44)
-      {\href{\SeminarURL/present.html\#slide-2}{Try the weight switch in the live deck $\to$}};
-    \node[source,text=dim] at (1.16,8.53) {Toy inputs: A $(3,4)$ · B $(4,2)$ · C $(2,2)$};
+    \node[editorialheading,font=\editorialtype{29}] at (1.16,1.14) {\fitline{Pick the answer to reinforce}};
+    \foreach \x/\label/\rubrics/\startReward/\endReward/\accent in {
+      1.16/A/{3 / 4}/7/5/rubricA, 5.83/B/{4 / 2}/6/10/rubricB, 10.50/C/{2 / 2}/4/4/muted} {
+      \fill[white!66!paper] (\x,2.36) rectangle ({\x+4.28},6.56);
+      \draw[\accent,line width=3pt] (\x,2.38)--({\x+4.28},2.38);
+      \node[copy,text=\accent,font=\displaytype{17}] at ({\x+.28},2.99) {Answer \label};
+      \node[copy,text=muted,font=\tagtype] at ({\x+.28},3.66) {Rubrics 1 / 2: \rubrics};
+      \draw[rulecolor] ({\x+.28},4.17)--({\x+4.0},4.17);
+      \node[copy,text=\accent,font=\editorialtype{29}] at ({\x+.28},5.27) {\startReward{} $\to$ \endReward};
+    }
+    \node[copy,font=\smalltype] at (1.16,7.12) {Weights $(1,1) \to (3,-1)$. On rows $(x,x)$, both give $2x$.};
+    \node[copy,text=rubricA,font=\smalltype] at (1.16,7.89)
+      {\href{\SeminarURL/present.html\#slide-2}{Try the weight switch $\to$}};
+    \provenance{Illustrative rubric scores and rewards}
   \end{keyframe}
-  \end{frame}}
+  \end{frame}
 }
 
 \newcommand{\RewardSignalFrame}{%
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading,font=\displaytype{26}] at (8,1.18) {\fitline{How DeepSeek teaches a model to reason}};
+    \node[editorialheading,font=\editorialtype{26}] at (1.14,1.18) {\fitline{How DeepSeek teaches a model to reason}};
     \node[copy] at (1.18,2.42) {\brand[.62cm]{deepseek}\quad\textbf{DeepSeekMath introduced GRPO}};
     \node[copy,font=\smalltype] at (1.22,3.25) {Sample · Score · Compare};
     \node at (4.80,5.23) {%
       \href{https://arxiv.org/pdf/2402.03300\#page=13}{\includegraphics[width=7.16cm]{assets/sources/grpo-figure.png}}};
-    \node[copy,font=\tagtype,text=teal] at (1.24,7.20)
+    \node[copy,font=\tagtype,text=rubricA] at (1.24,7.20)
       {\href{https://arxiv.org/pdf/2402.03300\#page=13}{DeepSeekMath · Shao et al. (2024) $\nearrow$}};
     \node[copy,font=\tagtype,text=muted] at (1.24,7.58) {Fig. 4 · PPO and GRPO (crop)};
     \draw[rulecolor] (8.65,2.56)--(8.65,7.40);
-    \node[copy,font=\displaytype{16},text=teal] at (9.04,2.56) {From V3-Base to R1};
+    \node[copy,font=\displaytype{16},text=rubricA] at (9.04,2.56) {From V3-Base to R1};
     \node[copy,font=\smalltype,text=muted] at (9.07,3.22) {R1-Zero used RL on V3-Base.};
     \node[copy,font=\smalltype] at (9.07,4.12) {1. Start with worked examples};
     \node[copy,font=\smalltype] at (9.07,4.84) {2. Train on verifiable reasoning tasks};
     \node[copy,font=\smalltype] at (9.07,5.56) {3. Filter outputs and fine-tune V3-Base};
     \node[copy,font=\smalltype] at (9.07,6.28) {4. Run broad reinforcement learning};
-    \node[copy] at (9.07,7.44) {%
-      \href{https://arxiv.org/abs/2501.12948v1}{\includegraphics[width=1.90cm]{assets/sources/deepseek-r1.png}}};
-    \node[copy,font=\tagtype,text=teal] at (11.23,7.28)
+    \node[copy] at (9.07,7.42) {%
+      \href{https://arxiv.org/abs/2501.12948v1}{\includegraphics[width=2.80cm]{assets/sources/deepseek-r1.png}}};
+    \node[copy,font=\tagtype,text=rubricA] at (12.05,7.28)
       {\href{https://arxiv.org/abs/2501.12948v1}{DeepSeek-R1 (2025) $\nearrow$}};
-    \node[copy,font=\tagtype,text=muted] at (11.23,7.65) {DeepSeek-AI · \S{} 2.2–2.3};
+    \node[copy,font=\tagtype,text=muted] at (12.05,7.65) {DeepSeek-AI · \S{} 2.2–2.3};
     \provenance{\href{\SeminarURL/present.html\#slide-\insertframenumber}{Interactive GRPO example $\nearrow$}}
   \end{keyframe}
   \end{frame}
 }
 
 \newcommand{\scorebar}[3]{%
-  \pgfmathsetmacro{\barTop}{6.95-3.20*(#3)/max(\HelpZero,\HelpOne,\HelpTwo,\HelpThree,\HelpFour)}
-  \fill[teal,rounded corners=1.5pt] ({#1-.37},\barTop) rectangle ({#1+.37},6.95);
-  \node[text=ink,font=\tagtype] at (#1,{\barTop-.29}) {#3};
-  \node[text=muted,font=\tagtype] at (#1,7.29) {#2};
+  \pgfmathsetmacro{\barTop}{5.24-2.47*(#3)/max(\HelpZero,\HelpOne,\HelpTwo,\HelpThree,\HelpFour)}
+  \fill[rubricA] ({#1-.36},\barTop) rectangle ({#1+.36},5.24);
+  \node[text=ink,font=\tagtype] at (#1,{\barTop-.23}) {#3};
+  \node[text=muted,font=\tagtype] at (#1,5.53) {#2};
 }
 
 \newcommand{\HelpSteerFrame}{%
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading] at (8,1.25) {What is in HelpSteer2?};
-    \node[copy] at (1.28,2.87) {\brand{nvidia}\hspace{.18cm}\brand{huggingface}};
-    \node[copy,font=\displaytype{17}] at (2.72,2.87) {\fitline[5.2cm]{nvidia/HelpSteer2}};
-    \fill[pale,rounded corners=5pt] (1.16,3.45) rectangle (7.63,7.23);
-    \node[copy,font=\smalltype,text=muted] at (1.42,3.85) {Prompt};
-    \node[copy,font=\smalltype] at (1.42,4.26) {write a joke};
-    \node[copy,font=\smalltype,text=muted] at (1.42,4.83) {Response};
-    \node[copy,font=\fontsize{10}{12}\selectfont] at (1.42,5.55) {What did the janitor say when he\\jumped out of the closet? Supplies!};
-    \node[copy,font=\displaytype{13},text=teal] at (1.42,6.30) {Helpfulness 3 / 4};
-    \node[copy,font=\tagtype] at (1.42,6.88) {\fitline[5.95cm]{Correctness 4 · Coherence 4 · Complexity 1 · Verbosity 0}};
-    \node[copy,font=\tagtype,text=teal] at (1.24,7.67) {\href{https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0\&row=68}{Public training row 68 $\nearrow$}};
-    \node[copy,font=\smalltype] at (8.28,2.87) {Human helpfulness in our \SampleSize{} rows};
-    \draw[rulecolor] (8.25,6.95)--(14.67,6.95);
+    \node[editorialheading] at (1.14,1.25) {Inside HelpSteer2};
+    \node[copy] at (1.24,2.23) {\brand{nvidia}\hspace{.18cm}\brand{huggingface}};
+    \node[copy,font=\displaytype{16}] at (2.63,2.23) {nvidia/HelpSteer2};
+    \node[anchor=north west,inner sep=0] at (1.16,2.65) {%
+      \href{https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0\&row=68}
+        {\includegraphics[width=6.76cm,trim=0 645 0 347,clip]{assets/sources/helpsteer2-viewer.png}}};
+    \draw[rubricA,line width=1.7pt] (1.16,2.65)--(7.92,2.65);
+    \node[copy,font=\fontsize{7.6}{9}\selectfont,text=rubricA] at (1.16,5.80) {%
+      \href{https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0\&row=68}
+        {Hugging Face Data Studio · Public training row 68 $\nearrow$}};
+    \node[copy,font=\smalltype] at (8.38,2.22) {Human helpfulness in our \SampleSize{} rows};
+    \draw[rulecolor] (8.33,5.24)--(14.72,5.24);
     \scorebar{8.90}{0}{\HelpZero}
     \scorebar{10.18}{1}{\HelpOne}
     \scorebar{11.46}{2}{\HelpTwo}
     \scorebar{12.74}{3}{\HelpThree}
     \scorebar{14.02}{4}{\HelpFour}
-    \node[copy,font=\tagtype,text=teal] at (8.28,7.90)
-      {\href{https://arxiv.org/abs/2406.08673}{HelpSteer2 · Wang et al. (2024) $\nearrow$}};
-    \provenance{Public training split · Stratified sample · Seed 42 ·
-      \href{https://huggingface.co/datasets/nvidia/HelpSteer2}{Dataset card $\nearrow$}}
+    \draw[rulecolor] (1.16,6.01)--(14.87,6.01);
+    \node[copy] at (1.16,7.08)
+      {\href{https://arxiv.org/abs/2406.08673}{\includegraphics[width=3.30cm]{assets/sources/helpsteer2.png}}};
+    \node[copy,font=\fontsize{7.6}{9}\selectfont,text=rubricA] at (1.16,8.16)
+      {\href{https://arxiv.org/abs/2406.08673}{HelpSteer2 · NeurIPS 2024 $\nearrow$}};
+    \node[copy] at (5.08,6.57)
+      {\href{https://huggingface.co/datasets/nvidia/HelpSteer2}{\includegraphics[width=2.74cm]{assets/brands/scale-ai.png}}};
+    \node[copy,font=\smalltype] at (5.08,7.13) {\textbf{Human ratings and review}};
+    \node[copy,font=\fontsize{7.4}{9}\selectfont,text=muted] at (5.08,7.84)
+      {Scale AI managed annotation and review.\\NVIDIA independently checked the ratings.};
+    \node[copy] at (10.31,7.25)
+      {\href{https://commons.wikimedia.org/wiki/File:Alexandr_Wang,_Chief_A.I._Officer,_Meta.jpg}{\includegraphics[height=2.20cm]{assets/sources/alexandr-wang.jpg}}};
+    \node[copy,font=\editorialtype{12}] at (12.03,6.55) {Alexandr Wang};
+    \node[copy,font=\fontsize{8}{10}\selectfont] at (12.03,7.08) {Scale AI founder\\and former CEO};
+    \node[copy,font=\fontsize{8}{10}\selectfont,text=rubricA] at (12.03,7.65)
+      {\href{https://scale.com/blog/scale-ai-announces-next-phase-of-company-evolution}{Joined Meta in 2025 $\nearrow$}};
+    \node[copy,font=\fontsize{7}{8}\selectfont,text=muted] at (12.03,8.13)
+      {Photo by Meta Platforms, Inc.\\\href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0 $\nearrow$}};
+    \provenance{NVIDIA release · Stratified public training sample · Seed 42}
   \end{keyframe}
   \end{frame}
 }
@@ -124,61 +144,63 @@
 \newcommand{\DecisionModelsFrame}{%
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading] at (8,1.25) {From Jev to Clef};
+    \node[editorialheading] at (1.14,1.25) {\fitline{From Jev to Clef}};
     \node[copy,font=\tier,text=muted] at (1.27,2.53) {\fitline{System One decision models answer typed questions about an input.}};
-    \draw[rulecolor] (1.27,3.25)--(5.97,3.25);
-    \fill[pale,rounded corners=8pt] (6.32,3.23) rectangle (14.74,6.92);
+    \fill[sheet] (1.27,3.25) rectangle (5.97,6.92);
+    \fill[sheet] (6.32,3.25) rectangle (14.74,6.92);
+    \draw[rubricA,line width=2pt] (1.27,3.25)--(5.97,3.25);
+    \draw[rubricB,line width=2pt] (6.32,3.25)--(14.74,3.25);
     \node[copy,font=\smalltype] at (1.34,3.89) {\brand{typesafe}\quad TypeSafe AI};
     \node[copy,font=\smalltype] at (6.65,3.89) {\brand{cloudflare}\quad Cloudflare};
     \node[copy,font=\displaytype{24}] at (1.34,4.79) {Jev};
     \node[copy,font=\displaytype{17}] at (6.65,4.79) {\fitline[5.7cm]{Clef-flash 9B · Clef 27B}};
     \node[copy,font=\smalltype,text=muted] at (1.34,5.66) {Early System One model};
     \node[copy,font=\smalltype,text=muted] at (6.65,5.66) {Judges used in this study};
-    \node[copy,font=\tagtype,text=teal] at (1.34,6.39)
+    \node[copy,font=\tagtype,text=rubricA] at (1.34,6.39)
       {\href{https://typesafe.ai/blog/introducing-system-one-models-and-jev}{TypeSafe announcement $\nearrow$}};
-    \node[copy,font=\tagtype,text=teal] at (6.65,6.39)
+    \node[copy,font=\tagtype,text=rubricA] at (6.65,6.39)
       {\href{https://blog.cloudflare.com/clef-decision-models/}{Cloudflare announcement $\nearrow$}};
     \node[anchor=east,inner sep=0] at (14.44,5.51)
       {\includegraphics[width=1.65cm]{assets/brands/clef.png}};
-    \node[copy,font=\displaytype{16},text=teal] at (1.27,7.91)
+    \node[copy,font=\displaytype{16},text=rubricA] at (1.27,7.91)
       {\fitline{One response × 10 typed scoring questions $\rightarrow$ 10 rubric features}};
   \end{keyframe}
   \end{frame}
 }
 
 \newcommand{\CodeFrame}[6]{%
-  {\darkstage
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading,text=chalk,font=\displaytype{28}] at (8,1.23) {#1};
-    \fill[stagepanel,rounded corners=8pt] (1.13,2.31) rectangle (8.72,7.72);
+    \node[editorialheading] at (1.14,1.23) {\fitline{#1}};
+    \fill[stagepanel] (1.13,2.31) rectangle (8.72,7.72);
+    \fill[sheet] (9.02,2.31) rectangle (14.83,7.72);
+    \draw[rubricA,line width=2pt] (1.13,2.31)--(8.72,2.31);
+    \draw[rubricB,line width=2pt] (9.02,2.31)--(14.83,2.31);
     \node[copy,text=dim,font=\tagtype] at (1.46,2.94) {\brand{#2}\quad #3};
     \node[anchor=north west,align=left,text=chalk,inner sep=0,font=\fontsize{8.6}{13.5}\selectfont\ttfamily]
       at (1.46,3.57) {#4};
-    \node[copy,text=dim,font=\tagtype] at (9.15,2.97) {#5};
-    \node[copy,text=mint,font=\fontsize{12}{19}\selectfont\ttfamily] at (9.15,5.39) {#6};
-    \node[source,text=dim] at (1.16,8.56) {Source and output excerpts};
+    \node[copy,text=muted,font=\tagtype] at (9.26,2.97) {#5};
+    \node[copy,text=rubricA,font=\fontsize{10.5}{17}\selectfont\ttfamily] at (9.26,5.39) {#6};
+    \provenance{Source and output excerpts}
   \end{keyframe}
-  \end{frame}}
+  \end{frame}
 }
 
 \newcommand{\PythonScoresFrame}{%
-  \CodeFrame{A run you can trace}{python}{extract\_features.py · abridged}
-    {request = \{\\
-      \strut\hspace{.16cm}"state": \{"prompt": prompt,\\
-      \strut\hspace{.16cm}\phantom{"state": \{}"response": response\},\\
-      \strut\hspace{.16cm}"questions": questions,\\
-      \strut\hspace{.16cm}"model": request\_model\_name,\\
-      \strut\}\\
-      \strut resp = joint\_schema\_model.systemone(\\
-      \strut\hspace{.16cm}model, processor, request)\\
-      \strut answers = resp["answers"]}
-    {Saved Colab output · selected fields}
-    {9B: \RunRestored{} rows restored\\
-     27B: \RunCompleted{} rows completed\\
-     Elapsed: \RunDuration{} s (\RunPerRow{} s/row)\\[.24cm]
-     CSV: \RunRows{} × \RunColumns\\
-     Validation: \RunMissing{} NaNs}
+  \begin{frame}[plain]
+  \begin{keyframe}
+    \node[editorialheading] at (1.14,1.15) {The preprocessed CSV};
+    \node[copy,font=\smalltype] at (1.16,1.98) {\textbf{Target} · Human helpfulness};
+    \node[copy,font=\smalltype] at (7.99,1.98) {\textbf{Predictors} · Clef scores, domain, length};
+    \node[anchor=north west,inner sep=0] at (1.14,2.40) {%
+      \href{\SeminarURL/present.html\#slide-\insertframenumber}
+        {\includegraphics[width=13.72cm]{assets/sources/real-csv-preview.png}}};
+    \node[copy,font=\smalltype,text=muted] at (1.16,7.66)
+      {First 6 rows · Selected columns · \SampleSize{} × \RunColumns{} · \RunMissing{} missing values};
+    \node[copy,font=\tagtype,text=rubricA] at (1.16,8.44) {%
+      \href{\SeminarURL/present.html\#slide-\insertframenumber}{Open CSV preview, Colab logs and Python excerpt $\nearrow$}};
+  \end{keyframe}
+  \end{frame}
 }
 
 \newcommand{\RAuditFrame}{%
@@ -197,7 +219,7 @@
 }
 
 \newcommand{\ExactDependenceFrame}{%
-  \studyproof{Exact dependence makes weights non-unique}
+  \studyproof{One fit. Many sets of weights.}
     {$Xv=0,\quad v\ne 0$}{A nonzero direction disappears in the design matrix.}
     {$X(\beta+tv)=X\beta$}{Move along that direction. Predictions and RSS stay fixed.}
     {$\mathbf{1}=D_1+D_2+D_3+D_4$}{Keep an intercept and omit one domain level.}
@@ -214,19 +236,19 @@
 \newcommand{\UniqueVariationFrame}{%
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading,font=\displaytype{27}] at (8,1.20) {\fitline{Watch the unique signal disappear.}};
+    \node[editorialheading,font=\editorialtype{27}] at (1.14,1.20) {\fitline{Watch the unique signal disappear.}};
     \draw[rulecolor,line width=.75pt] (1.23,6.12)--(7.94,6.12);
     \draw[ink,line width=1.65pt,-{Latex}] (1.67,6.12)--(6.59,4.48);
-    \draw[teal,line width=1.8pt,-{Latex}] (1.67,6.12)--(6.59,6.12);
+    \draw[rubricA,line width=1.8pt,-{Latex}] (1.67,6.12)--(6.59,6.12);
     \draw[orange!70!ink,densely dashed,line width=1.65pt] (6.59,6.12)--(6.59,4.48);
     \node[copy,font=\tier] at (6.75,4.47) {$x_j$};
     \node[copy,font=\tier,text=orange!70!ink] at (6.78,5.44) {$z_j$};
     \node[copy,font=\smalltype,text=muted] at (1.66,6.75) {Span of the other predictors};
     \node[copy,font=\smalltype] at (8.71,3.15) {90\% of predictor variation explained};
-    \node[copy,font=\displaytype{58},text=teal] at (8.68,4.43) {10×};
+    \node[copy,font=\displaytype{58},text=rubricA] at (8.68,4.43) {10×};
     \node[copy,font=\tier] at (8.73,5.60) {Coefficient variance};
     \node[copy,font=\smalltype] at (8.73,6.51) {$z_j=x_j-\hat x_j$ \quad $\mathrm{VIF}_j=1/(1-R_j^2)$};
-    \node[copy,text=teal,font=\smalltype] at (1.20,7.63)
+    \node[copy,text=rubricA,font=\smalltype] at (1.20,7.63)
       {\href{\SeminarURL/present.html\#slide-14}{Drag the projection in the live deck $\to$}};
     \provenance{Toy projection · Hold residual noise and predictor spread fixed}
   \end{keyframe}
@@ -236,18 +258,18 @@
 \newcommand{\SharedImpressionFrame}{%
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading,font=\displaytype{24}] at (8,1.25) {\fitline{A shared impression can drive several scores}};
-    \node[copy,text=teal,font=\displaytype{27}] at (1.27,2.87) {$x_j=\lambda_j h+e_j$};
+    \node[editorialheading,font=\editorialtype{24}] at (1.14,1.25) {\fitline{A shared impression can drive several scores}};
+    \node[copy,text=rubricA,font=\displaytype{27}] at (1.27,2.87) {$x_j=\lambda_j h+e_j$};
     \node[copy,font=\smalltype,text=muted] at (1.27,3.63) {A common impression $h$ can pull\\rubrics together.};
     \node[copy,font=\displaytype{16}] at (1.27,4.68) {Same rows, two score sets};
     \node[copy,font=\smalltype,text=muted] at (1.27,5.34) {Compare overlap within each\\four-score design.};
     \node[copy,font=\displaytype{16}] at (1.27,6.31) {Compare across sources};
     \node[copy,font=\smalltype,text=muted] at (1.27,7.12) {Do matched attributes correlate more\\than off-diagonal pairs?};
-    \node[copy,text=teal,font=\displaytype{15}] at (9.07,2.68) {Human};
-    \node[copy,text=teal,font=\displaytype{15}] at (11.99,2.68) {Clef 9B};
+    \node[copy,text=rubricA,font=\displaytype{15}] at (9.07,2.68) {Human};
+    \node[copy,text=rubricA,font=\displaytype{15}] at (11.99,2.68) {Clef 9B};
     \foreach \y/\human/\judge in {3.59/Correctness/Correctness,4.44/Coherence/Coherence,
         5.29/Complexity/Depth*,6.14/Verbosity/Conciseness*} {
-      \fill[pale,rounded corners=1.5pt] (8.89,{\y-.33}) rectangle (14.66,{\y+.33});
+      \fill[sheet] (8.89,{\y-.33}) rectangle (14.66,{\y+.33});
       \node[copy,font=\smalltype] at (9.07,\y) {\human};
       \node[copy,font=\smalltype] at (11.99,\y) {\judge};
     }
@@ -257,15 +279,20 @@
 }
 
 \newcommand{\remedybox}[5]{%
-  \fill[pale,rounded corners=7pt] (#1,#2) rectangle ({#1+6.72},{#2+2.36});
+  \fill[sheet] (#1,#2) rectangle ({#1+6.72},{#2+2.36});
+  \ifdim#1pt>5pt
+    \draw[rubricB,line width=2pt] (#1,#2)--({#1+6.72},#2);
+  \else
+    \draw[rubricA,line width=2pt] (#1,#2)--({#1+6.72},#2);
+  \fi
   \node[copy,font=\displaytype{15}] at ({#1+.28},{#2+.46}) {#3};
-  \node[copy,text=teal,font=\displaytype{23}] at ({#1+.28},{#2+1.16}) {#4};
+  \node[copy,text=rubricA,font=\displaytype{23}] at ({#1+.28},{#2+1.16}) {#4};
   \node[copy,font=\smalltype,text=muted] at ({#1+.28},{#2+1.94}) {#5};
 }
 \newcommand{\RemedyTheoryFrame}{%
   \begin{frame}[plain]
   \begin{keyframe}
-    \node[heading] at (8,1.25) {\fitline{How each remedy changes the fit}};
+    \node[editorialheading] at (1.14,1.25) {\fitline{How each remedy changes the fit}};
     \remedybox{1.21}{2.53}{Ridge}{$\lambda\lVert\beta\rVert_2^2$}{Shrinks weak directions smoothly.}
     \remedybox{8.07}{2.53}{Lasso}{$\lambda\lVert\beta\rVert_1$}{Can set redundant weights to zero.}
     \remedybox{1.21}{5.03}{Elastic Net}{$L_1+L_2$}{Balances selection and shrinkage.}

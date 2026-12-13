@@ -13,13 +13,14 @@
 \input{film/results.tex}
 \input{film/run-evidence.tex}
 
-\definecolor{paper}{HTML}{F8F7F2}
-\definecolor{ink}{HTML}{142321}
-\definecolor{muted}{HTML}{4C605B}
-\definecolor{rulecolor}{HTML}{C0CEC6}
-\definecolor{teal}{HTML}{006557}
-\definecolor{pale}{HTML}{E8EFE8}
-\definecolor{mist}{HTML}{DCEBE3}
+\definecolor{paper}{HTML}{EEE8D7}
+\definecolor{sheet}{HTML}{F7F3E7}
+\definecolor{rubricA}{HTML}{2249BE}
+\definecolor{rubricB}{HTML}{A14420}
+\definecolor{ink}{HTML}{202521}
+\definecolor{muted}{HTML}{4D5146}
+\definecolor{rulecolor}{HTML}{AFA68E}
+
 \definecolor{graphite}{HTML}{08090D}
 \definecolor{stagepanel}{HTML}{141B24}
 \definecolor{chalk}{HTML}{F4F6F0}
@@ -30,11 +31,12 @@
 \setbeamertemplate{navigation symbols}{}
 \setbeamercolor{background canvas}{bg=paper}
 \setbeamercolor{normal text}{fg=ink}
-\hypersetup{hidelinks,pdftitle={The fit stays. The winner flips.},
+\hypersetup{hidelinks,pdftitle={Same fit. New winner.},
   pdfauthor={HCMUS Statistical Modeling Seminar}}
 
 \newcommand{\darkstage}{\setbeamercolor{background canvas}{bg=graphite}}
 \newcommand{\displaytype}[1]{\fontsize{#1}{#1}\selectfont\bfseries}
+\newcommand{\editorialtype}[1]{\rmfamily\displaytype{#1}}
 \newcommand{\tier}{\fontsize{16}{19}\selectfont}
 \newcommand{\smalltype}{\fontsize{11}{13}\selectfont}
 \newcommand{\tagtype}{\fontsize{9}{11}\selectfont\ttfamily}
@@ -43,14 +45,14 @@
   \begin{scope}[shift={(current page.north west)},x=1cm,y=-1cm]
   \tikzset{copy/.style={inner sep=0pt,align=left,anchor=west,text=ink},
     heading/.style={inner sep=0pt,align=center,text=ink,font=\displaytype{29}},
+    editorialheading/.style={copy,font=\editorialtype{29}},
     support/.style={inner sep=0pt,align=center,text=muted,font=\smalltype},
     source/.style={inner sep=0pt,anchor=west,text=muted,font=\tagtype},
     lightcopy/.style={copy,text=chalk},
-    reveal/.style={copy,text=teal,font=\displaytype{77}}}
+    reveal/.style={copy,text=rubricA,font=\displaytype{77}}}
 }{\end{scope}\end{tikzpicture}}
 
 \newcommand{\provenance}[1]{\node[source] at (1.1,8.55) {#1};}
-
 
 % The video links open the matching slide in the local HTML presenter.
 % Top-left (1.90 cm, 1.52 cm), width 12.20 cm, native 16:9.
@@ -73,19 +75,20 @@
 \begin{document}
 
 % The handout cover opens the matching live presentation.
-{\darkstage
+{
 \begin{frame}[plain]
 \begin{keyframe}
-  \node[inner sep=0] at (11.97,4.63) {%
-    \includegraphics[width=7.40cm]{assets/posters/seminar-cover.png}};
-  \node[copy,text=mint,font=\tagtype] at (1.12,1.02) {HCMUS · Statistical Modeling Seminar};
-  \node[lightcopy,font=\fontsize{34}{39}\selectfont\bfseries] at (1.08,3.78)
-    {The fit stays.\\The winner\\flips.};
-  \node[copy,text=dim,font=\smalltype] at (1.15,6.50) {Multicollinearity in AI reward models};
-  \fill[mint,rounded corners=12pt] (1.12,7.13) rectangle (6.15,8.02);
-  \node[copy,text=graphite,font=\displaytype{12}] at (1.48,7.57)
+  \node[inner sep=0] at (11.33,4.88) {%
+    \includegraphics[width=8.65cm]{assets/posters/seminar-cover.png}};
+  \node[copy] at (1.01,1.33) {\includegraphics[width=2.30cm]{assets/brands/hcmus.png}};
+  \node[copy,text=rubricA,font=\tagtype] at (3.64,1.33) {Statistical Modeling};
+  \node[copy,font=\rmfamily\fontsize{31}{32}\selectfont\bfseries] at (1.08,3.69)
+    {Same fit.\\\fitline[6.47cm]{New winner.}};
+  \node[copy,text=muted,font=\smalltype] at (1.15,5.70) {How overlapping rubric scores\\can change which answer a model\\learns from.};
+  \fill[rubricA,rounded corners=3pt] (1.12,7.13) rectangle (5.87,8.02);
+  \node[copy,text=white,font=\displaytype{12}] at (1.41,7.57)
     {\href{\SeminarURL/present.html\#slide-1}{Open live deck $\to$}};
-  \node[source,text=dim] at (1.14,8.56) {Handout · \SampleSize{} HelpSteer2 responses};
+  \node[source] at (1.14,8.56) {Handout · \SampleSize{} HelpSteer2 responses};
 \end{keyframe}
 \end{frame}}
 
@@ -102,18 +105,18 @@
 % Start with the geometric intuition before revealing the loss surface.
 \begin{frame}[plain]
 \begin{keyframe}
-  \node[heading] at (8,1.30) {Same fit. Different weights.};
+  \node[editorialheading] at (1.14,1.30) {\fitline{Same fit. Different weights.}};
   \begin{scope}[shift={(2.1,6.70)}]
     \draw[rulecolor,line width=.65pt] (0,0)--(6.3,0);
     \draw[rulecolor,line width=.65pt] (0,.08)--(0,-3.5);
-    \draw[teal,line width=2.65pt,-{Latex[length=3.2mm]}] (0,0)--(5.9,0);
-    \draw[teal!52!muted,line width=2.65pt,-{Latex[length=3.2mm]}] (0,0)--(5.48,-2.18);
-    \draw[teal,line width=1.0pt] (2.05,0) arc[start angle=0,end angle=-21.7,radius=2.05];
+    \draw[rubricA,line width=2.65pt,-{Latex[length=3.2mm]}] (0,0)--(5.9,0);
+    \draw[rubricA!52!muted,line width=2.65pt,-{Latex[length=3.2mm]}] (0,0)--(5.48,-2.18);
+    \draw[rubricA,line width=1.0pt] (2.05,0) arc[start angle=0,end angle=-21.7,radius=2.05];
     \node[copy,font=\tier] at (6.05,-.03) {$x_1$};
     \node[copy,font=\tier] at (5.61,-2.31) {$x_2$};
-    \node[copy,font=\tier,text=teal] at (2.42,-.42) {$\theta$};
+    \node[copy,font=\tier,text=rubricA] at (2.42,-.42) {$\theta$};
   \end{scope}
-  \node[copy,font=\displaytype{44},text=teal] at (9.14,4.58) {$r=\cos\theta$};
+  \node[copy,font=\displaytype{44},text=rubricA] at (9.14,4.58) {$r=\cos\theta$};
   \node[copy,font=\tier,text=muted] at (9.20,5.81) {Centered columns\\Unit length};
 \end{keyframe}
 \end{frame}
@@ -127,15 +130,18 @@
 
 \begin{frame}[plain]
 \begin{keyframe}
-  \node[heading] at (8,1.24) {Would you trust this weight?};
+  \node[editorialheading] at (1.14,1.24) {\fitline{Would you trust this weight?}};
   \node[copy,font=\displaytype{16}] at (1.11,2.65) {Clarity};
-  \draw[rulecolor] (1.12,3.17)--(14.85,3.17);
-  \node[copy,font=\smalltype,text=muted] at (1.14,3.65) {Compared on its own};
-  \node[copy,font=\displaytype{43},text=teal] at (1.14,4.67) {\ClarityR};
-  \node[copy,font=\smalltype] at (1.14,5.60) {Marginal correlation with helpfulness};
-  \node[copy,font=\smalltype,text=muted] at (8.20,3.65) {Holding other inputs fixed};
-  \node[copy,font=\displaytype{43},text=gold!28!ink] at (8.20,4.67) {$\ClarityBeta$};
-  \node[copy,font=\smalltype] at (8.20,5.60) {OLS coefficient in the full model};
+  \fill[sheet] (1.12,3.17) rectangle (7.72,6.04);
+  \fill[sheet] (8.15,3.17) rectangle (14.85,6.04);
+  \draw[rubricA,line width=2pt] (1.12,3.17)--(7.72,3.17);
+  \draw[rubricB,line width=2pt] (8.15,3.17)--(14.85,3.17);
+  \node[copy,font=\smalltype,text=muted] at (1.35,3.65) {Compared on its own};
+  \node[copy,font=\editorialtype{43},text=rubricA] at (1.35,4.67) {\ClarityR};
+  \node[copy,font=\smalltype] at (1.35,5.60) {Marginal correlation with helpfulness};
+  \node[copy,font=\smalltype,text=muted] at (8.39,3.65) {Holding other inputs fixed};
+  \node[copy,font=\editorialtype{43},text=rubricB] at (8.39,4.67) {$\ClarityBeta$};
+  \node[copy,font=\smalltype] at (8.39,5.60) {OLS coefficient in the full model};
   \draw[rulecolor] (1.12,6.33)--(14.85,6.33);
   \node[copy,font=\tier] at (1.12,7.03) {$[\ClarityLow,\ \ClarityHigh]$};
   \node[copy,font=\smalltype] at (5.48,7.03) {95\% bootstrap interval for the Clarity weight};
@@ -145,16 +151,16 @@
 
 \begin{frame}[plain]
 \begin{keyframe}
-  \node[heading] at (8,1.27) {Does task domain add information?};
+  \node[editorialheading] at (1.14,1.27) {\fitline{Does task domain add information?}};
   \node[copy,font=\tier] at (1.14,3.53) {Rubrics + length};
   \node[copy,font=\tier] at (1.14,4.53) {+ Task domain};
   \fill[rulecolor,rounded corners=1.2pt] (5.70,3.39) rectangle (12.66,3.65);
   \pgfmathsetmacro{\domend}{5.70+6.96*\DomainResidual/100}
-  \fill[teal,rounded corners=1.2pt] (5.70,4.39) rectangle (\domend,4.65);
+  \fill[rubricA,rounded corners=1.2pt] (5.70,4.39) rectangle (\domend,4.65);
   \node[copy,font=\tier] at (12.99,3.53) {100\%};
   \node[copy,font=\tier] at (12.99,4.53) {\DomainResidual\%};
   \node[copy,text=muted,font=\smalltype] at (5.70,5.26) {Training RSS relative to the reduced model};
-  \node[copy,font=\displaytype{35},text=teal] at (1.13,6.82) {\DomainGain\%};
+  \node[copy,font=\displaytype{35},text=rubricA] at (1.13,6.82) {\DomainGain\%};
   \node[copy,font=\tier] at (5.72,6.61) {Less residual variation};
   \node[copy,font=\smalltype,text=muted] at (5.72,7.36)
     {$F_{\DomainDf,\DomainResidDf}=\DomainF\qquad p=\DomainPMantissa\times 10^{\DomainPExponent}$};
@@ -168,8 +174,8 @@
 
 \begin{frame}[plain]
 \begin{keyframe}
-  \node[heading] at (8,1.20) {More overlap in Clef scores};
-  \node[reveal,font=\displaytype{63}] at (1.14,3.60) {\VifRatio{}×};
+  \node[editorialheading] at (1.14,1.20) {\fitline{More overlap in Clef scores}};
+  \node[reveal,font=\editorialtype{63}] at (1.14,3.60) {\VifRatio{}×};
   \node[copy,font=\displaytype{17}] at (1.24,4.89) {Maximum VIF};
   \node[copy,font=\smalltype,text=muted] at (1.25,5.71) {Clef 9B \MatchJudgeVif{} · Human \MatchHumanVif};
   \node at (10.39,4.92) {\href{\SeminarURL/assets/charts/seminar_cross_method.pdf}{%
@@ -184,8 +190,8 @@
 
 \begin{frame}[plain]
 \begin{keyframe}
-  \node[heading] at (8,1.15) {Lasso cuts sign reversals};
-  \node[reveal,font=\displaytype{58}] at (1.13,3.60) {\fitline[4.92cm]{\LassoFlip\%}};
+  \node[editorialheading] at (1.14,1.15) {\fitline{Lasso cuts sign reversals}};
+  \node[reveal,font=\editorialtype{58}] at (1.13,3.60) {\fitline[4.92cm]{\LassoFlip\%}};
   \node[copy,font=\displaytype{16}] at (1.24,4.84) {\fitline[4.72cm]{Lasso opposite signs}};
   \node[copy,font=\smalltype,text=muted] at (1.24,5.55) {OLS \OlsFlip\% · Ridge \RidgeFlip\%};
   \node[copy,font=\smalltype,text=muted] at (1.24,6.49) {Vertical line marks zero.};
@@ -200,12 +206,12 @@
 
 \begin{frame}[plain]
 \begin{keyframe}
-  \node[heading] at (8,1.16) {Narrower intervals at 27B};
-  \node[reveal,font=\displaytype{63}] at (1.11,3.54) {\IntervalDrop\%};
+  \node[editorialheading] at (1.14,1.16) {\fitline{Narrower intervals at 27B}};
+  \node[reveal,font=\editorialtype{63}] at (1.11,3.54) {\IntervalDrop\%};
   \node[copy,font=\displaytype{16}] at (1.24,4.79) {\fitline[4.63cm]{Narrower OLS intervals}};
   \node[copy,font=\smalltype,text=muted] at (1.24,5.55) {\fitline[4.65cm]{Mean width · \SmallCI{} $\to$ \LargeCI}};
   \node[copy,font=\smalltype,text=muted] at (1.24,6.23) {\fitline[4.65cm]{Condition no. · \SmallKappa{} $\to$ \LargeKappa}};
-  \node[copy,font=\smalltype,text=teal] at (1.24,6.89) {Mean $S_{xx}$ grows \SpreadRatio$\times$};
+  \node[copy,font=\smalltype,text=rubricA] at (1.24,6.89) {Mean $S_{xx}$ grows \SpreadRatio$\times$};
   \node at (10.51,4.94) {%
     \href{\SeminarURL/r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png}{%
       \includegraphics[width=8.66cm,height=5.40cm,keepaspectratio]{assets/charts/seminar_scaling_width.png}}};
@@ -241,20 +247,24 @@
 
 \begin{frame}[plain]
 \begin{keyframe}
-  \node[heading] at (8,1.30) {Evidence and methods};
-  \node at (2.90,4.31) {\href{https://arxiv.org/abs/2402.03300}{%
-    \includegraphics[width=3.48cm,height=3.52cm,keepaspectratio]{assets/sources/deepseekmath.png}}};
-  \node at (6.42,4.31) {\href{https://arxiv.org/abs/2501.12948}{%
-    \includegraphics[width=3.40cm,height=3.52cm,keepaspectratio]{assets/sources/deepseek-r1.png}}};
-  \node at (10.06,4.31) {\href{https://arxiv.org/abs/2406.08673}{%
-    \includegraphics[width=3.40cm,height=3.52cm,keepaspectratio]{assets/sources/helpsteer2.png}}};
-  \node at (13.67,4.31) {\href{https://julianfaraway.github.io/faraway/LMR/}{%
-    \includegraphics[width=2.93cm,height=3.52cm,keepaspectratio]{assets/sources/faraway.png}}};
-  \node[font=\tagtype,text=teal] at (2.90,6.42) {DeepSeekMath};
-  \node[font=\tagtype,text=teal] at (6.42,6.42) {DeepSeek-R1};
-  \node[font=\tagtype,text=teal] at (10.06,6.42) {HelpSteer2};
-  \node[font=\tagtype,text=teal] at (13.67,6.42) {Linear Models with R};
-  \node[copy,text=teal,font=\tagtype] at (1.23,7.29) {%
+  \node[editorialheading] at (1.14,1.30) {\fitline{Evidence and methods}};
+  \foreach \x/\accent in {1.14/rubricA,4.65/rubricB,8.29/rubricA,11.96/rubricB} {
+    \fill[sheet] (\x,2.36) rectangle ({\x+3.37},6.56);
+    \draw[\accent,line width=2pt] (\x,2.36)--({\x+3.37},2.36);
+  }
+  \node at (2.83,4.30) {\href{https://arxiv.org/abs/2402.03300}{%
+    \includegraphics[width=3.28cm,height=3.66cm,keepaspectratio]{assets/sources/deepseekmath.png}}};
+  \node at (6.34,4.30) {\href{https://arxiv.org/abs/2501.12948}{%
+    \includegraphics[width=3.28cm,height=3.66cm,keepaspectratio]{assets/sources/deepseek-r1.png}}};
+  \node at (9.98,4.30) {\href{https://arxiv.org/abs/2406.08673}{%
+    \includegraphics[width=3.28cm,height=3.66cm,keepaspectratio]{assets/sources/helpsteer2.png}}};
+  \node at (13.65,4.30) {\href{https://julianfaraway.github.io/faraway/LMR/}{%
+    \includegraphics[width=3.24cm,height=3.66cm,keepaspectratio]{assets/sources/faraway.png}}};
+  \node[font=\tagtype,text=rubricA] at (2.90,6.42) {DeepSeekMath};
+  \node[font=\tagtype,text=rubricA] at (6.42,6.42) {DeepSeek-R1};
+  \node[font=\tagtype,text=rubricA] at (10.06,6.42) {HelpSteer2};
+  \node[font=\tagtype,text=rubricA] at (13.67,6.42) {Linear Models with R};
+  \node[copy,text=rubricA,font=\tagtype] at (1.23,7.29) {%
     \href{\SeminarURL/assets/reading/statistical_modeling_report.pdf}{Full study $ \nearrow $}\quad
     \href{\SeminarURL/assets/charts/seminar_cross_method.pdf}{Matched heatmap $ \nearrow $}\quad
     \href{\SeminarURL/assets/charts/seminar_bootstrap.pdf}{Bootstrap intervals $ \nearrow $}\quad

@@ -21,10 +21,7 @@ mkdir -p "$dist/web" \
          "$dist/r_analysis/outputs" \
          "$dist/r_analysis/tikz"
 
-# 1. Web presenter entrypoints (preserve web/ layout & root-relative base URL)
-sed 's|<base href="\.\./">|<base href="/">|' web/present.html > "$dist/index.html"
-cp "$dist/index.html" "$dist/present.html"
-cp "$dist/index.html" "$dist/web/present.html"
+# 1. Stage presenter dependencies before writing the entrypoints.
 cp web/player.css web/player.js web/slide-data.js "$dist/web/"
 # Rewrite repo-relative r_analysis/ path for standalone static hosting
 sed 's|\.\./r_analysis/|r_analysis/|g' web/slides.js > "$dist/web/slides.js"
@@ -42,6 +39,20 @@ elif [[ -r "$repo_root/r_analysis/final_report.pdf" ]]; then
   cp "$repo_root/r_analysis/final_report.pdf" "$dist/assets/reading/statistical_modeling_report.pdf"
 fi
 cp assets/sources/* "$dist/assets/sources/"
+
+# Give the stylesheet, scripts, and data one content-derived revision.
+# A newly loaded deck then requests its own files even with an older deck in cache.
+presenter_assets=(web/player.css web/player.js web/slides.js web/slide-data.js assets/sources/colab-run.js)
+revision=$(cd "$dist" && cat "${presenter_assets[@]}" | shasum -a 256 | cut -c 1-16)
+entrypoint_rules=(-e 's|<base href="\.\./">|<base href="/">|')
+for asset in "${presenter_assets[@]}"; do
+  versioned="${asset%.*}.${revision}.${asset##*.}"
+  mv "$dist/$asset" "$dist/$versioned"
+  entrypoint_rules+=(-e "s|\"${asset}[^\"]*\"|\"${versioned}\"|")
+done
+sed "${entrypoint_rules[@]}" web/present.html > "$dist/index.html"
+cp "$dist/index.html" "$dist/present.html"
+cp "$dist/index.html" "$dist/web/present.html"
 
 # 3. Copy R analysis figures referenced in interactive lightboxes
 cp "$repo_root"/r_analysis/outputs/fig0[1-7]_*.png "$dist/r_analysis/outputs/"

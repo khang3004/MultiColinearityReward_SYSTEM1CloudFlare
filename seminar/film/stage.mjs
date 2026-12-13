@@ -19,15 +19,15 @@ async function loadImage(file) {
   await asset.decode();
   return asset;
 }
-const [deepseek, grpoFigure, infrastructure, a100, forest, scalingWidth] = await Promise.all(
-  ['deepseek.png', 'grpo-figure.png', 'datacenter-team.jpg', 'a100-sxm4.jpg', 'bootstrap.png', 'scaling.png'].map(loadImage));
+const [grpoFigure, infrastructure, a100, forest, scalingWidth] = await Promise.all(
+  ['grpo-figure.png', 'datacenter-team.jpg', 'a100-sxm4.jpg', 'bootstrap.png', 'scaling.png'].map(loadImage));
 const graphite = {
   bg: '#08090d', panel: '#08090d', ink: '#f6f8f7', muted: '#c0c9cf',
   quiet: '#a4b1bc', line: '#33454f', cyan: '#82e2eb', gold: '#ffc878', coral: '#f89683',
 };
 const paper = {
-  bg: '#f8f7f2', panel: '#f8f7f2', ink: '#142321', muted: '#4c605b',
-  quiet: '#596961', line: '#a4b6ad', cyan: '#006557', gold: '#8a4b05', coral: '#a24135',
+  bg: '#eee8d7', panel: '#eee8d7', ink: '#202521', muted: '#4d5146',
+  quiet: '#575745', line: '#afa68e', cyan: '#2249be', gold: '#a14420', coral: '#a24135',
 };
 let C = graphite;
 const Sans = '"Avenir Next","Helvetica Neue",sans-serif';
@@ -261,28 +261,6 @@ function groupAdvantage(p) {
 }
 
 // Carry the same three marks through the change in weights and the final ranking.
-function rewardMorph(p, finalShot) {
-  graphTitle('Same responses · same reward axis');
-  const progress = finalShot ? 1 : smooth((p - .12) / .72);
-  const b1 = mix(1, 3, progress);
-  const b2 = 2 - b1;
-  const rewards = toyReward([b1, b2]);
-  const px = axis(145, 904, 488, 0, 10, [0, 2, 4, 6, 8, 10]);
-  const winner = rewards[0] >= rewards[1] ? 0 : 1;
-  const colors = [C.cyan, C.gold, C.quiet];
-  text(`β₁ = ${dec(b1, 1)}     β₂ = ${dec(b2, 1)}`, 145, 144, 33, C.ink, { mono: true });
-  rewards.forEach((reward, i) => {
-    const y = 220 + i * 86;
-    const color = colors[i];
-    line(px(0), y, px(reward), y, color, i === winner ? 9 : 5);
-    dot(px(reward), y, i === winner ? 14 : 10, color);
-    text(['A', 'B', 'C'][i], 114, y, 29, color, { align: 'right', weight: 700 });
-    text(dec(reward, 1), px(reward), y - 32, 27, color, { mono: true, align: 'center',
-      weight: i === winner ? 700 : 500 });
-  });
-  text('When the two scores are equal, both weight sets predict 2x.', 500, 551, 27, C.muted, { align: 'center' });
-}
-
 function pairedLabels(p) {
   graphTitle('Match the closest attributes');
   const humans = ['Correctness', 'Coherence', 'Complexity', 'Verbosity'];
@@ -578,7 +556,7 @@ function drawViz(kind, p, rect, vertical, wide) {
     const graphs = {
       runProof: () => runProof(p), vectors: () => equality(p), sign: () => coefficients(p, kind), vif: () => vif(p),
       trainingTie: () => trainingTie(p), advantage: () => groupAdvantage(p),
-      weight: () => rewardMorph(p, false), rank: () => rewardMorph(p, true),
+      weight: () => crossover(p),
       labels: () => pairedLabels(p), matched: () => matched(p), audit: () => signAudit(p),
       ridge: () => coefficients(p, kind), sparse: () => coefficients(p, kind),
       back: () => backProjection(p), intervals: () => intervals(p), stability: () => stability(p),
@@ -599,38 +577,107 @@ function drawViz(kind, p, rect, vertical, wide) {
   }
 }
 
-function highlight(kind, p) {
-  switch (kind) {
-    case 'predictions': return ['β₁, β₂', 'Different weight allocations'];
-    case 'valley': return ['1 − r', 'Curvature along the valley floor'];
-    case 'vectors': return ['r = cos θ', 'Angle between predictor columns'];
-    case 'sign': return ['β₂ = 0', 'Sign-change threshold'];
-    case 'vif': return [`${dec(1 / (1 - rmax * rmax))}×`, `VIF at r = ${dec(rmax, 3)}`];
-    case 'responses': return ['A / B', 'Two rubric scores'];
-    case 'trainingTie': return ['R = 2x', 'Training reward under either rule'];
-    case 'advantage': return ['A → B', 'Above-average advantage changes hands'];
-    case 'weight': return ['2', 'Sum of the two weights'];
-    case 'rank': return ['A → B', 'Highest-reward response'];
-    case 'branches': return ['2,000', 'HelpSteer2 responses'];
-    case 'labels': return ['4 ↔ 4', 'Attributes in the matched audit'];
-    case 'halo': return ['?', 'A possible shared-impression effect'];
-    case 'matched': return p < .64 ? [`+${dec(small.Diag_Validity_Gap, 3)}`, 'Matched vs. off-diagonal gap'] : [`${dec(vifs[1] / vifs[0], 1)}×`, 'Ratio of matched-set maximum VIFs'];
-    case 'audit': return ['3 / 10', 'Opposite to the marginal correlation'];
-    case 'ridge': return ['L₂', 'Coefficient shrinkage'];
-    case 'sparse': return p < .64 ? ['L₁', 'A weight can reach zero'] : ['L₁ + L₂', 'Shrinkage and variable selection'];
-    case 'pca': return ['PC1–3', 'Three illustrated axes'];
-    case 'back': return [String(data.pcs), 'Components selected in R'];
-    case 'intervals': return ['95%', 'Percentile bootstrap intervals'];
-    case 'stability': return [`${dec(data.boot[0].Mean_Sign_Flip_Pct, 1)}% → ${dec(data.boot[2].Mean_Sign_Flip_Pct, 2)}%`, 'Mean opposite-sign rate · OLS → Lasso'];
-    case 'module': return ['80 GB', 'Recorded in the project notebook'];
-    case 'runProof': return ['2,000', 'Responses in the verified export'];
-    case 'judges': return ['9B / 27B', 'Same train and test rows'];
-    case 'scale': return [`${Math.round(100 * (1 - large.OLS_Mean_CI_Width / small.OLS_Mean_CI_Width))}%`, 'Narrower mean OLS bootstrap intervals'];
-    case 'spread': return [`× ${dec(data.sxx_ratio, 2)}`, 'Ratio of mean Sₓₓ'];
-    case 'variance': return ['σ² · VIF', 'Numerator of the variance formula'];
-    case 'questions': return ['β', 'Check weight signs before use'];
-    default: return ['', ''];
+const cobalt = '#2249be';
+const rust = '#a14420';
+const answerInk = [cobalt, rust];
+const Serif = '"Georgia", serif';
+
+function editorialTitle(label, x, y, maxWidth, size) {
+  ctx.font = `700 ${size}px ${Serif}`;
+  const fitted = Math.min(size, size * maxWidth / ctx.measureText(label).width);
+  ctx.font = `700 ${fitted}px ${Serif}`;
+  ctx.fillStyle = C.ink;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y);
+}
+
+function caseDocuments(p, result, width, height, portrait) {
+  const rows = portrait;
+  const span = rows ? 812 : 666;
+  const cardHeight = rows ? 370 : 530;
+  const places = rows ? [[width / 2, 523], [width / 2, 960]] : [[565, 505], [1355, 540]];
+  for (const [i, [x, y]] of places.entries()) {
+    const q = smooth((p - .06 - i * .045) / .36);
+    const accent = answerInk[i];
+    ctx.save();
+    ctx.translate(x, y + (1 - q) * 44);
+    if (!rows) ctx.rotate((i === 0 ? -.065 : .054) * (.55 + .45 * q));
+    const left = -span / 2;
+    const top = -cardHeight / 2;
+    ctx.save();
+    ctx.shadowColor = '#16191737';
+    ctx.shadowBlur = rows ? 30 : 44;
+    ctx.shadowOffsetY = 18;
+    block(left, top, span, cardHeight, '#f8f5e9');
+    ctx.restore();
+    block(left, top, span, 9, accent);
+    text(`ANSWER ${['A', 'B'][i]}`, left + 45, top + 56, 26, accent, { mono: true, weight: 700 });
+    text('RUBRIC 1', left + 46, top + 110, 21, C.quiet, { mono: true });
+    text('RUBRIC 2', left + span * .53, top + 110, 21, C.quiet, { mono: true });
+    text(toyScores[i][0], left + 46, top + 160, 58, C.ink, { weight: 700 });
+    text(toyScores[i][1], left + span * .53, top + 160, 58, C.ink, { weight: 700 });
+    line(left + 46, top + 207, left + span - 46, top + 207, '#b8ad96');
+    if (result) {
+      const revealed = smooth((p - .12 - i * .12) / .43);
+      text('REWARD', left + 46, top + 247, 21, C.quiet, { mono: true });
+      text(`${ranking[i]} → ${lastRanking[i]}`, left + 44, top + 308, rows ? 64 : 80, accent, { weight: 730 });
+      if (i === 1) {
+        ctx.globalAlpha = revealed;
+        text('NEW LEADER', left + span - 43, top + cardHeight - 49, rows ? 24 : 28, rust,
+          { mono: true, weight: 700, align: 'right' });
+      }
+    } else {
+      const lead = i === 0 ? 'Higher on rubric 2' : 'Higher on rubric 1';
+      text(lead, left + 46, top + 274, rows ? 28 : 36, accent, { weight: 650 });
+    }
+    ctx.restore();
   }
+}
+
+function crossover(p) {
+  const x1 = 123, x2 = 823, y1 = 83, y2 = 486;
+  const x = weight => mix(x1, x2, (weight - 1) / 2);
+  const y = reward => mix(y2, y1, (reward - 4) / 6);
+  const current = mix(1, 3, smooth((p - .09) / .66));
+  const crossing = 4 / 3;
+  text('REWARD', x1, 38, 21, C.quiet, { mono: true });
+  for (const mark of [4, 6, 8, 10]) {
+    line(x1, y(mark), x2, y(mark), '#cec5b2', 1.2);
+    text(mark, x1 - 26, y(mark), 21, C.quiet, { align: 'right', mono: true });
+  }
+  const signals = [w => toyReward([w, 2 - w])[0], w => toyReward([w, 2 - w])[1]];
+  const midY = y(signals[0](crossing));
+  line(x(crossing), midY, x(crossing), y2, '#918671', 2);
+  for (const [index, signal] of signals.entries()) {
+    const ys = y(signal(1)), yt = y(signal(current)), ye = y(signal(3));
+    ctx.save();
+    ctx.globalAlpha = .19;
+    line(x1, ys, x2, ye, answerInk[index], 5);
+    ctx.restore();
+    line(x1, ys, x(current), yt, answerInk[index], 6);
+    dot(x(current), yt, 9, answerInk[index]);
+    text(`${['A', 'B'][index]} · ${signal(current).toFixed(1)}`,
+      x(current) + 21, yt + (index === 0 ? -25 : 24), 30, answerInk[index], { weight: 700 });
+  }
+  if (current >= crossing) {
+    dot(x(crossing), midY, 7, C.ink);
+    line(x(crossing), midY - 11, x(crossing), midY - 64, C.quiet, 1.5);
+    text('Same reward', x(crossing), midY - 87, 23, C.ink, { weight: 650, align: 'center' });
+  }
+  text('1', x1, 517, 22, C.quiet, { mono: true, align: 'center' });
+  text('3', x2, 517, 22, C.quiet, { mono: true, align: 'center' });
+  text('WEIGHT ON RUBRIC 1', (x1 + x2) / 2, 555, 21, C.quiet, { mono: true, align: 'center' });
+  text('β₁ + β₂ = 2', 930, 38, 26, C.ink, { mono: true, align: 'right' });
+}
+
+function layoutFooter(caption, label, w, h, portrait, poster) {
+  const pad = portrait ? 84 : 112;
+  const top = portrait ? 1490 : 905;
+  line(pad, top, w - pad, top, C.line, 2);
+  if (!poster) wrap(caption, pad, top + (portrait ? 64 : 48), w - pad * 2, portrait ? 51 : 37,
+    portrait ? 39 : 32, C.ink);
+  text(label, pad, h - (portrait ? 103 : 48), portrait ? 23 : 19, C.quiet, { mono: true });
 }
 
 function renderFrame(clipId, requestedFrame, { poster = false, width, height } = {}) {
@@ -652,63 +699,57 @@ function renderFrame(clipId, requestedFrame, { poster = false, width, height } =
     canvas.height = height;
   }
   ctx.setTransform(width / logicalW, 0, 0, height / logicalH, 0, 0);
-  const wide = !portrait && (cinematic.has(shot.scene) || shot.scene === 'field' || shot.scene === 'paperFigure');
-  const light = ['vectors', 'vif', 'trainingTie', 'advantage', 'matched', 'stability', 'scale', 'paperFigure', 'intervals'].includes(shot.scene);
-  C = light ? paper : graphite;
+  const caseScene = shot.scene === 'caseOpen' || shot.scene === 'rank';
+  const dark = cinematic.has(shot.scene) || shot.scene === 'field' || shot.scene === 'module';
+  C = dark ? graphite : paper;
   block(0, 0, logicalW, logicalH, C.bg);
-  const [value, note] = highlight(shot.scene, p);
-  const margin = portrait ? 84 : 108;
+  const margin = portrait ? 84 : 112;
   const credits = {
     field: 'Google Data Centers photo gallery · Infrastructure context',
-    runProof: 'Project notebook · Selected Colab log fields',
+    runProof: 'Project notebook · Colab logs',
+    labels: 'HelpSteer2 · Published by NVIDIA · Human annotation via Scale AI',
+    module: 'Recorded environment',
+    paperFigure: 'Primary source · DeepSeekMath',
   };
   const source = credits[shot.scene] || (evidence.has(shot.scene) ? 'HelpSteer2 · Results from R' :
-    shot.scene === 'judges' || shot.scene === 'branches' ? 'Study design' : 'Illustration');
-  const heading = poster ? clip.title : shot.scene === 'sparse' && p >= .64 ? 'Elastic Net combines penalties' : shot.heading;
-  const titleReveal = poster || shot.start === 0 ? 1 : .86 + .14 * smooth(t / .32);
-  const shift = (1 - titleReveal) * 42;
-  const stage = portrait
-    ? cinematic.has(shot.scene) ? [margin, 440, 912, 758] : [margin, 530, 912, 646]
-    : wide ? [0, 162, 1920, 706] : [691, 167, 1165, 699];
-  drawViz(shot.scene, p, stage, portrait, wide);
+    shot.scene === 'judges' ? 'Study design' : 'Illustrative example');
+  const heading = poster ? clip.title :
+    shot.scene === 'sparse' && p >= .64 ? 'Elastic Net blends the penalties' : shot.heading;
 
-  ctx.save();
-  ctx.globalAlpha = titleReveal;
-  if (wide) {
-    text(heading, logicalW / 2, 104 + shift, 83, C.ink, { weight: 700, align: 'center' });
-  } else {
-    const hSize = portrait ? 78 : 74;
-    const hY = portrait ? 274 : 267;
-    const rows = wrap(heading, margin, hY + shift, portrait ? 912 : 548, hSize * 1.05, hSize, C.ink, { weight: 700 });
-    if (!portrait && value) {
-      const y = Math.max(506, hY + rows * hSize + 31);
-      const size = value.length > 11 ? 59 : value.length > 8 ? 76 : 108;
-      text(value, margin, y + shift, size, C.cyan, { weight: 700 });
-      wrap(note, margin, y + size * .56 + 20, 550, 40, 32, C.muted);
+  if (caseScene) {
+    for (let v = portrait ? 334 : 202; v < (portrait ? 1400 : 871); v += 34) {
+      line(margin, v, logicalW - margin, v, '#dcd2bb');
     }
+    caseDocuments(p, shot.scene === 'rank', logicalW, logicalH, portrait);
+    if (shot.scene === 'rank') {
+      text('WEIGHTS (1, 1) → (3, −1)', logicalW - margin, portrait ? 1309 : 855, portrait ? 27 : 24,
+        C.muted, { mono: true, align: 'right' });
+    }
+  } else {
+    const stage = portrait
+      ? [margin, 448, 912, cinematic.has(shot.scene) ? 762 : 630]
+      : shot.scene === 'field' || shot.scene === 'paperFigure' || cinematic.has(shot.scene)
+        ? [0, 158, 1920, shot.scene === 'paperFigure' ? 638 : 732]
+        : shot.scene === 'module' ? [305, 145, 1310, 723] : [390, 157, 1140, 685];
+    drawViz(shot.scene, p, stage, portrait, !portrait && cinematic.has(shot.scene));
   }
-  ctx.restore();
 
-  if (shot.scene === 'advantage') {
-    ctx.drawImage(deepseek, 112, 104, 62, 46);
-    text('DeepSeekMath · GRPO', 194, 130, 24, C.muted, { mono: true });
-  }
-  if (!poster) {
-    const caption = shot.voice.replaceAll('V I F', 'VIF').replaceAll('O L S', 'OLS')
-      .replaceAll('G R P O', 'GRPO').replaceAll('P C R', 'PCR');
-    const elapsed = clamp((t - .16) / Math.min(4.5, (shot.end - shot.start) * .75));
-    const clauses = caption.match(/[^.!?]+[.!?]*/g) ?? [caption];
-    const piece = clauses[Math.min(clauses.length - 1, Math.floor(elapsed * clauses.length))].trim();
-    wrap(piece, logicalW / 2, portrait ? 1333 : 940, portrait ? 888 : 1690,
-      portrait ? 58 : 37, portrait ? 42 : 31, C.ink, { align: 'center' });
-  }
-  if (shot.scene !== 'module' && shot.scene !== 'paperFigure') {
-    text(source, logicalW / 2, portrait ? 1704 : 1035, portrait ? 24 : 22, C.quiet,
-      { mono: true, align: 'center' });
-  }
+  if (!poster) text(clip.title, margin, portrait ? 121 : 55, portrait ? 25 : 24, C.quiet, { mono: true });
+  editorialTitle(heading, margin, portrait ? 232 : 119, logicalW - margin * 2, portrait ? 79 : 75);
+  layoutFooter(shot.caption, source, logicalW, logicalH, portrait, poster);
   return { width, height, shot: shot.scene };
 }
 
-window.renderCover = () => world.capture('cover', 1024, 840, 0).toDataURL('image/png');
+window.renderCover = () => {
+  canvas.width = 1280;
+  canvas.height = 720;
+  ctx.setTransform(1280 / 1920, 0, 0, 720 / 1080, 0, 0);
+  C = paper;
+  block(0, 0, 1920, 1080, C.bg);
+  ctx.translate(-78, -128);
+  ctx.scale(1.08, 1.26);
+  caseDocuments(1, false, 1920, 1080, false);
+  return canvas.toDataURL('image/png');
+};
 window.renderFrame = renderFrame;
 window.__SEMINAR_READY__ = true;

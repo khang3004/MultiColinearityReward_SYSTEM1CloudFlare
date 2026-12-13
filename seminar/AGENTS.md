@@ -6,12 +6,12 @@
 
 - `deck/` holds the XeLaTeX Beamer source. `web/` holds the live slide content, styles, builds, player, and server. Keep slide order, media destinations, and presenter-note numbering in sync when either deck changes.
 - `film/export_data.R` is the sole exporter of observed figures and labels for Beamer, HTML, and video. It reads the existing R analysis and updates `film/results.tex`, `film/results.json`, `web/slide-data.js`, and the evidence charts. Make empirical changes in R and regenerate the outputs.
-- `film/timeline.mjs` owns the English shot and narration cues. `film/stage.mjs` and `film/world.mjs` render those cues. Regenerate a changed clip with its poster and remux narration after rendering.
+- `film/timeline.mjs` owns shot timing, English captions, and Southern Vietnamese voice cues. `film/stage.mjs` and `film/world.mjs` render those cues. Regenerate a changed clip with its poster and remux narration after rendering.
 - Generated media, reading copies, dependencies, and the compiled deck stay in the existing ignored locations. The brand marks and evidence chart PDFs are tracked inputs to the distributed deck.
 
 ## Claims and presentation
 
-Use plain professional English on slides and in narration. Keep a single claim, visual or decision in view per build. Put full derivations, caveats, and source details in the presenter notes. Use movement to reveal a mechanism or comparison. Keep the subject and axes stable while its state changes.
+Use professional English for slides, on-screen labels, and captions. The videos use spoken Vietnamese, with the Southern female preset Kim Thanh. Keep a single claim, visual or decision in view per build. Put full derivations, caveats, and source details in the presenter notes. Use movement to reveal a mechanism or comparison. Keep the subject and axes stable while its state changes.
 
 Label toy examples and empirical results on-screen. Respect the root research rules for helpfulness, the four auxiliary human labels, the Python/R boundary, and bootstrap reproducibility. Use the same numbers and setup when a toy example runs through a slide, clip, and recap. Confirm model ancestry, the inference runtime, and any new logos against primary sources or the recorded run.
 

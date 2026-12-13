@@ -61,23 +61,23 @@ execute:
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(
-  echo = FALSE,
-  warning = FALSE,
-  message = FALSE,
-  fig.align = "center",
-  dpi = 220
+    echo = FALSE,
+    warning = FALSE,
+    message = FALSE,
+    fig.align = "center",
+    dpi = 220
 )
 
 suppressPackageStartupMessages({
-  library(tidyverse)
-  library(car)
-  library(glmnet)
-  library(pls)
-  library(corrplot)
-  library(broom)
-  library(knitr)
-  library(kableExtra)
-  library(patchwork)
+    library(tidyverse)
+    library(car)
+    library(glmnet)
+    library(pls)
+    library(corrplot)
+    library(broom)
+    library(knitr)
+    library(kableExtra)
+    library(patchwork)
 })
 
 source("00_data_prep.R")
@@ -92,49 +92,57 @@ assert_real_data(dat)
 
 res01 <- run_diagnostics(dat, save_outputs = TRUE)
 res02 <- run_models_and_pcr(dat, save_outputs = TRUE)
-res03 <- run_beta_stability_bootstrap(dat, res02, R_boot = 1000, seed = 42, save_outputs = TRUE)
+res03 <- run_beta_stability_bootstrap(
+    dat,
+    res02,
+    R_boot = 1000,
+    seed = 42,
+    save_outputs = TRUE
+)
 res04 <- run_scaling_halo_effect(dat, R_boot = 1000, save_outputs = TRUE)
 
 fmt_kable <- function(df, caption, digits = 3) {
-  is_latex <- knitr::is_latex_output()
-  cap_safe <- if (is_latex) {
-    caption %>%
-      gsub("\\\\", "\\\\textbackslash{}", .) %>%
-      gsub("_", "\\\\_", .) %>%
-      gsub("%", "\\\\%", .) %>%
-      gsub("\\^", "\\\\textasciicircum{}", .)
-  } else {
-    caption
-  }
-  kb <- knitr::kable(
-    df,
-    format = if (is_latex) "latex" else "html",
-    digits = digits,
-    caption = cap_safe,
-    booktabs = is_latex,
-    escape = TRUE
-  )
-  if (is_latex) {
-    kb %>% kableExtra::kable_styling(
-      latex_options = c("striped", "hold_position", "scale_down"),
-      font_size = 8.5
+    is_latex <- knitr::is_latex_output()
+    cap_safe <- if (is_latex) {
+        caption %>%
+            gsub("\\\\", "\\\\textbackslash{}", .) %>%
+            gsub("_", "\\\\_", .) %>%
+            gsub("%", "\\\\%", .) %>%
+            gsub("\\^", "\\\\textasciicircum{}", .)
+    } else {
+        caption
+    }
+    kb <- knitr::kable(
+        df,
+        format = if (is_latex) "latex" else "html",
+        digits = digits,
+        caption = cap_safe,
+        booktabs = is_latex,
+        escape = TRUE
     )
-  } else {
-    kb %>% kableExtra::kable_styling(
-      bootstrap_options = c("striped", "hover", "condensed"),
-      full_width = FALSE
-    )
-  }
+    if (is_latex) {
+        kb %>%
+            kableExtra::kable_styling(
+                latex_options = c("striped", "hold_position", "scale_down"),
+                font_size = 8.5
+            )
+    } else {
+        kb %>%
+            kableExtra::kable_styling(
+                bootstrap_options = c("striped", "hover", "condensed"),
+                full_width = FALSE
+            )
+    }
 }
 
 include_tikz <- function(stem) {
-  ext <- if (knitr::is_latex_output()) "pdf" else "png"
-  knitr::include_graphics(file.path("tikz", paste0(stem, ".", ext)))
+    ext <- if (knitr::is_latex_output()) "pdf" else "png"
+    knitr::include_graphics(file.path("tikz", paste0(stem, ".", ext)))
 }
 
 n_total <- nrow(dat$full_df)
 n_train <- nrow(dat$train_df)
-n_test  <- nrow(dat$test_df)
+n_test <- nrow(dat$test_df)
 cor_vals <- abs(res01$cor_mat[upper.tri(res01$cor_mat)])
 ```
 
@@ -185,42 +193,64 @@ Sử dụng mã hóa chuẩn $J-1$ với mức tham chiếu `Task_Domain = "Gene
 
 ```{r table-partial-f}
 pf_tbl <- tibble(
-  `Khối kiểm định` = c("Task_Domain (Domain Shift)", "Response_Length_Tier (Length Bias)", "X4_depth : Task_Domain (Tương tác)"),
-  `Df` = c(res01$partial_f_domain$Df[2], res01$partial_f_length$Df[2], res01$partial_f_inter$Df[2]),
-  `F-stat` = c(res01$partial_f_domain$F[2], res01$partial_f_length$F[2], res01$partial_f_inter$F[2]),
-  `p-value` = c(
-    sprintf("%.2e", res01$partial_f_domain$`Pr(>F)`[2]),
-    sprintf("%.4f", res01$partial_f_length$`Pr(>F)`[2]),
-    sprintf("%.4f", res01$partial_f_inter$`Pr(>F)`[2])
-  )
+    `Khối kiểm định` = c(
+        "Task_Domain (Domain Shift)",
+        "Response_Length_Tier (Length Bias)",
+        "X4_depth : Task_Domain (Tương tác)"
+    ),
+    `Df` = c(
+        res01$partial_f_domain$Df[2],
+        res01$partial_f_length$Df[2],
+        res01$partial_f_inter$Df[2]
+    ),
+    `F-stat` = c(
+        res01$partial_f_domain$F[2],
+        res01$partial_f_length$F[2],
+        res01$partial_f_inter$F[2]
+    ),
+    `p-value` = c(
+        sprintf("%.2e", res01$partial_f_domain$`Pr(>F)`[2]),
+        sprintf("%.4f", res01$partial_f_length$`Pr(>F)`[2]),
+        sprintf("%.4f", res01$partial_f_inter$`Pr(>F)`[2])
+    )
 )
-fmt_kable(pf_tbl, "Kết quả Partial F-test kiểm định Domain Shift, Length Bias và Tương tác (sau khi kiểm soát 10 rubrics Clef-9B).")
+fmt_kable(
+    pf_tbl,
+    "Kết quả Partial F-test kiểm định Domain Shift, Length Bias và Tương tác (sau khi kiểm soát 10 rubrics Clef-9B)."
+)
 ```
 
 ```{r table-dummy-coefs}
 dummy_tbl <- res01$tidy_full %>%
-  filter(grepl("^(Task_Domain|Response_Length_Tier)", term)) %>%
-  mutate(
-    `Mức biến giả (vs. Tham chiếu)` = dplyr::recode(
-      term,
-      Task_DomainCoding = "Task_Domain: Coding (vs. General_QA)",
-      Task_DomainMath_Reasoning = "Task_Domain: Math_Reasoning (vs. General_QA)",
-      Task_DomainCreative_Writing = "Task_Domain: Creative_Writing (vs. General_QA)",
-      Response_Length_TierMedium = "Length_Tier: Medium (vs. Short)",
-      Response_Length_TierVerbose = "Length_Tier: Verbose (vs. Short)"
-    ),
-    `p-value` = ifelse(p.value < 0.001, sprintf("%.2e", p.value), sprintf("%.4f", p.value)),
-    `95% CI` = sprintf("[%.3f, %.3f]", conf.low, conf.high)
-  ) %>%
-  select(
-    `Mức biến giả (vs. Tham chiếu)`,
-    `OLS Beta` = estimate,
-    SE = std.error,
-    `t-stat` = statistic,
-    `p-value`,
-    `95% CI`
-  )
-fmt_kable(dummy_tbl, "Ước lượng OLS (ceteris paribus) cho 5 mức biến giả Task_Domain và Response_Length_Tier sau khi kiểm soát 10 rubrics Clef-9B.")
+    filter(grepl("^(Task_Domain|Response_Length_Tier)", term)) %>%
+    mutate(
+        `Mức biến giả (vs. Tham chiếu)` = dplyr::recode(
+            term,
+            Task_DomainCoding = "Task_Domain: Coding (vs. General_QA)",
+            Task_DomainMath_Reasoning = "Task_Domain: Math_Reasoning (vs. General_QA)",
+            Task_DomainCreative_Writing = "Task_Domain: Creative_Writing (vs. General_QA)",
+            Response_Length_TierMedium = "Length_Tier: Medium (vs. Short)",
+            Response_Length_TierVerbose = "Length_Tier: Verbose (vs. Short)"
+        ),
+        `p-value` = ifelse(
+            p.value < 0.001,
+            sprintf("%.2e", p.value),
+            sprintf("%.4f", p.value)
+        ),
+        `95% CI` = sprintf("[%.3f, %.3f]", conf.low, conf.high)
+    ) %>%
+    select(
+        `Mức biến giả (vs. Tham chiếu)`,
+        `OLS Beta` = estimate,
+        SE = std.error,
+        `t-stat` = statistic,
+        `p-value`,
+        `95% CI`
+    )
+fmt_kable(
+    dummy_tbl,
+    "Ước lượng OLS (ceteris paribus) cho 5 mức biến giả Task_Domain và Response_Length_Tier sau khi kiểm soát 10 rubrics Clef-9B."
+)
 ```
 
 **Diễn giải *ceteris paribus* (giữ cố định 10 điểm rubric của Clef-9B):** Lĩnh vực **`Coding`** có hệ số dương rất lớn và có ý nghĩa thống kê cực mạnh ($\hat{\beta} = +0.373, p = 6.23 \times 10^{-7}$, 95% CI `[0.227, 0.520]`), chứng tỏ `Clef-9B` **chấm thấp có hệ thống** (*under-score*) các câu trả lời lập trình so với đánh giá `helpfulness` thực tế của con người (cùng điểm rubric nhưng `Coding` hữu ích hơn `General_QA` tới $+0.373$ điểm). Ngược lại, `Math_Reasoning` ($\hat{\beta} = -0.114, p = 0.303$) và `Creative_Writing` ($\hat{\beta} = +0.082, p = 0.295$) không khác biệt có ý nghĩa thống kê so với `General_QA`. Về độ dài, nhóm `Medium` cao hơn `Short` ở mức đơn lẻ ($\hat{\beta} = +0.191, p = 0.0195$), nhưng kiểm định khối Partial F-test cho toàn bộ `Response_Length_Tier` chỉ ở ngưỡng biên ($p = 0.065$).
@@ -228,31 +258,51 @@ fmt_kable(dummy_tbl, "Ước lượng OLS (ceteris paribus) cho 5 mức biến g
 ### So sánh Type I vs. Type III SS
 
 ```{r table-type1-type3}
-t1 <- broom::tidy(res01$anova_type1) %>% filter(term %in% c("Task_Domain", "Response_Length_Tier")) %>%
-  select(Term = term, `Type I (Cuối) F` = statistic, `Type I (Cuối) p` = p.value)
-t1_re <- broom::tidy(res01$anova_type1_reordered) %>% filter(term %in% c("Task_Domain", "Response_Length_Tier")) %>%
-  select(Term = term, `Type I (Đầu) F` = statistic, `Type I (Đầu) p` = p.value)
-t3 <- as.data.frame(res01$anova_type3) %>% rownames_to_column("Term") %>%
-  filter(Term %in% c("Task_Domain", "Response_Length_Tier")) %>%
-  select(Term, `Type III F` = `F value`, `Type III p` = `Pr(>F)`)
+t1 <- broom::tidy(res01$anova_type1) %>%
+    filter(term %in% c("Task_Domain", "Response_Length_Tier")) %>%
+    select(
+        Term = term,
+        `Type I (Cuối) F` = statistic,
+        `Type I (Cuối) p` = p.value
+    )
+t1_re <- broom::tidy(res01$anova_type1_reordered) %>%
+    filter(term %in% c("Task_Domain", "Response_Length_Tier")) %>%
+    select(
+        Term = term,
+        `Type I (Đầu) F` = statistic,
+        `Type I (Đầu) p` = p.value
+    )
+t3 <- as.data.frame(res01$anova_type3) %>%
+    rownames_to_column("Term") %>%
+    filter(Term %in% c("Task_Domain", "Response_Length_Tier")) %>%
+    select(Term, `Type III F` = `F value`, `Type III p` = `Pr(>F)`)
 
 ss_tbl <- t1 %>% left_join(t1_re, by = "Term") %>% left_join(t3, by = "Term")
-fmt_kable(ss_tbl, "So sánh ANOVA Type I (phụ thuộc thứ tự biến) và Type III (bất biến thứ tự, khớp Partial F-test).")
+fmt_kable(
+    ss_tbl,
+    "So sánh ANOVA Type I (phụ thuộc thứ tự biến) và Type III (bất biến thứ tự, khớp Partial F-test)."
+)
 ```
 
 ### Khắc phục Đa cộng tuyến Cấu trúc bằng Mean-Centering
 
 ```{r table-centering}
 inter_cmp <- res01$gvif_inter_raw %>%
-  select(Term, `Raw GVIF_adj` = GVIF_adj) %>%
-  left_join(
-    res01$gvif_inter_centered %>%
-      mutate(Term = gsub("X4_depth_c", "X4_depth", Term)) %>%
-      select(Term, `Centered GVIF_adj` = GVIF_adj),
-    by = "Term"
-  ) %>%
-  filter(Term %in% c("X4_depth", "Task_Domain", "X4_depth:Task_Domain"))
-fmt_kable(inter_cmp, sprintf("Hiệu quả của Mean-Centering (X4_depth - %.3f) trong việc giảm GVIF^(1/(2*Df)) của số hạng tương tác.", res01$x4_mean))
+    select(Term, `Raw GVIF_adj` = GVIF_adj) %>%
+    left_join(
+        res01$gvif_inter_centered %>%
+            mutate(Term = gsub("X4_depth_c", "X4_depth", Term)) %>%
+            select(Term, `Centered GVIF_adj` = GVIF_adj),
+        by = "Term"
+    ) %>%
+    filter(Term %in% c("X4_depth", "Task_Domain", "X4_depth:Task_Domain"))
+fmt_kable(
+    inter_cmp,
+    sprintf(
+        "Hiệu quả của Mean-Centering (X4_depth - %.3f) trong việc giảm GVIF^(1/(2*Df)) của số hạng tương tác.",
+        res01$x4_mean
+    )
+)
 ```
 :::
 
@@ -290,21 +340,33 @@ knitr::include_graphics("outputs/fig01_corr_heatmap.png")
 
 ```{r table-gvif-paradox}
 diag_tbl <- res01$paradox_table %>%
-  left_join(res01$gvif_full %>% select(Predictor, GVIF_adj, Equivalent_VIF), by = c("term" = "Predictor")) %>%
-  arrange(desc(GVIF_adj)) %>%
-  mutate(p_fmt = ifelse(p.value < 0.001, sprintf("%.2e", p.value), sprintf("%.4f", p.value))) %>%
-  select(
-    Rubric = term,
-    `r(X,Y)` = Marginal_r_with_Y,
-    `OLS Beta` = estimate,
-    SE = std.error,
-    `t-stat` = statistic,
-    `p-value` = p_fmt,
-    `GVIF_adj` = GVIF_adj,
-    `VIF eq.` = Equivalent_VIF,
-    `Flip?` = Sign_Flip
-  )
-fmt_kable(diag_tbl, "Chẩn đoán GVIF^(1/(2*Df)), VIF tương đương và Nghịch lý đổi dấu OLS trên 10 rubrics Clef-9B.")
+    left_join(
+        res01$gvif_full %>% select(Predictor, GVIF_adj, Equivalent_VIF),
+        by = c("term" = "Predictor")
+    ) %>%
+    arrange(desc(GVIF_adj)) %>%
+    mutate(
+        p_fmt = ifelse(
+            p.value < 0.001,
+            sprintf("%.2e", p.value),
+            sprintf("%.4f", p.value)
+        )
+    ) %>%
+    select(
+        Rubric = term,
+        `r(X,Y)` = Marginal_r_with_Y,
+        `OLS Beta` = estimate,
+        SE = std.error,
+        `t-stat` = statistic,
+        `p-value` = p_fmt,
+        `GVIF_adj` = GVIF_adj,
+        `VIF eq.` = Equivalent_VIF,
+        `Flip?` = Sign_Flip
+    )
+fmt_kable(
+    diag_tbl,
+    "Chẩn đoán GVIF^(1/(2*Df)), VIF tương đương và Nghịch lý đổi dấu OLS trên 10 rubrics Clef-9B."
+)
 ```
 :::
 
@@ -321,17 +383,20 @@ include_tikz("tikz_02_dag_halo")
 
 ```{r table-halo-compare}
 halo_clean <- res01$halo_comparison_tbl %>%
-  rename(
-    `Nguồn đặc trưng` = Source,
-    `Mean |r|` = Mean_Abs_r,
-    `Max |r|` = Max_Abs_r,
-    `Max VIF` = Max_VIF,
-    `Kappa` = Condition_Number,
-    `Flips` = Sign_Flips,
-    `Train R2` = Train_R2,
-    `Test R2` = Test_R2
-  )
-fmt_kable(halo_clean, "So sánh đa cộng tuyến tự nhiên (Human Baseline) vs. đa cộng tuyến do giám khảo AI (Matched Clef-9B).")
+    rename(
+        `Nguồn đặc trưng` = Source,
+        `Mean |r|` = Mean_Abs_r,
+        `Max |r|` = Max_Abs_r,
+        `Max VIF` = Max_VIF,
+        `Kappa` = Condition_Number,
+        `Flips` = Sign_Flips,
+        `Train R2` = Train_R2,
+        `Test R2` = Test_R2
+    )
+fmt_kable(
+    halo_clean,
+    "So sánh đa cộng tuyến tự nhiên (Human Baseline) vs. đa cộng tuyến do giám khảo AI (Matched Clef-9B)."
+)
 ```
 
 ```{r fig-discriminant, fig.width=7.8, fig.height=5.8, out.width="92%", fig.cap="Ma trận Tương quan chéo 4x4 (Discriminant Validity) giữa 4 thuộc tính con người và 4 rubrics khớp của Clef-9B."}
@@ -362,19 +427,22 @@ include_tikz("tikz_03_remedy_bootstrap")
 
 ```{r table-benchmark}
 bench_clean <- res02$model_comparison %>%
-  mutate(
-    Model = gsub("alpha=0\\.5, ", "", Model)
-  ) %>%
-  rename(
-    `Mô hình` = Model,
-    `df` = df_eff,
-    `Train` = Train_RMSE,
-    `CV-10` = CV10_RMSE,
-    `Test` = Test_RMSE,
-    `Test R2` = Test_R2,
-    `Cp` = Mallows_Cp
-  )
-fmt_kable(bench_clean, "So sánh RMSE (Train, 10-Fold CV, Test), Test R2 và tiêu chí thông tin (AIC, BIC, Mallows' Cp) của 5 mô hình.")
+    mutate(
+        Model = gsub("alpha=0\\.5, ", "", Model)
+    ) %>%
+    rename(
+        `Mô hình` = Model,
+        `df` = df_eff,
+        `Train` = Train_RMSE,
+        `CV-10` = CV10_RMSE,
+        `Test` = Test_RMSE,
+        `Test R2` = Test_R2,
+        `Cp` = Mallows_Cp
+    )
+fmt_kable(
+    bench_clean,
+    "So sánh RMSE (Train, 10-Fold CV, Test), Test R2 và tiêu chí thông tin (AIC, BIC, Mallows' Cp) của 5 mô hình."
+)
 ```
 
 Tại $\lambda_{\min} = `r sprintf("%.4f", res02$lambda_lasso_min)`$, **Lasso** co chính xác **5/10 biến rubric dư thừa về 0** (`X4_depth`, `X5_clarity`, `X7_completeness`, `X8_conciseness`, `X10_tone`) và giữ lại $df_{\text{eff}} = 11$ tham số khác 0 gồm: **1 hệ số chặn + 5 biến rubric cốt lõi** (`X1_correctness`, `X2_relevance`, `X3_coherence`, `X6_instruction_following`, `X9_formatting`) **+ 5 mức biến giả** (`Task_Domain` $\times 3$ và `Response_Length_Tier` $\times 2$).
@@ -382,10 +450,15 @@ Tại $\lambda_{\min} = `r sprintf("%.4f", res02$lambda_lasso_min)`$, **Lasso** 
 ### Tải trọng PC1–PC3 (PCR Loadings)
 
 ```{r table-pc-loadings}
-fmt_kable(res02$pc_loadings_tbl, sprintf("Tải trọng 3 thành phần chính đầu tiên (PC1 = %.1f%%, PC2 = %.1f%%, PC3 = %.1f%% phương sai X).",
-  100 * res02$pc_var_explained$Prop_Variance[1],
-  100 * res02$pc_var_explained$Prop_Variance[2],
-  100 * res02$pc_var_explained$Prop_Variance[3]))
+fmt_kable(
+    res02$pc_loadings_tbl,
+    sprintf(
+        "Tải trọng 3 thành phần chính đầu tiên (PC1 = %.1f%%, PC2 = %.1f%%, PC3 = %.1f%% phương sai X).",
+        100 * res02$pc_var_explained$Prop_Variance[1],
+        100 * res02$pc_var_explained$Prop_Variance[2],
+        100 * res02$pc_var_explained$Prop_Variance[3]
+    )
+)
 ```
 
 ### Đồ thị PCR Scree Plot
@@ -398,16 +471,19 @@ print(res02$p_pcr_combined)
 
 ```{r table-enet-group}
 enet_clean <- res02$enet_grouping_tbl %>%
-  rename(
-    `Biến 1` = Var1,
-    `Biến 2` = Var2,
-    `r` = r,
-    `Lasso B1` = Lasso_Var1,
-    `Lasso B2` = Lasso_Var2,
-    `ENet B1` = ENet_Var1,
-    `ENet B2` = ENet_Var2
-  )
-fmt_kable(enet_clean, "Đối chiếu 5 cặp rubric tương quan cao nhất: Lasso chọn một biến và triệt tiêu biến kia, trong khi Elastic Net chia sẻ trọng số đồng đều hơn.")
+    rename(
+        `Biến 1` = Var1,
+        `Biến 2` = Var2,
+        `r` = r,
+        `Lasso B1` = Lasso_Var1,
+        `Lasso B2` = Lasso_Var2,
+        `ENet B1` = ENet_Var1,
+        `ENet B2` = ENet_Var2
+    )
+fmt_kable(
+    enet_clean,
+    "Đối chiếu 5 cặp rubric tương quan cao nhất: Lasso chọn một biến và triệt tiêu biến kia, trong khi Elastic Net chia sẻ trọng số đồng đều hơn."
+)
 ```
 :::
 
@@ -425,15 +501,18 @@ Ta thực hiện $R = 1,000$ lần tái lấy mẫu có hoàn lại theo cặp $
 
 ```{r table-boot-summary}
 boot_sum_clean <- res03$summary_by_model %>%
-  rename(
-    `Mô hình` = Model,
-    `Mean SE` = Mean_Boot_SE,
-    `Mean CI Width` = Mean_CI_Width,
-    `Mean Flip (%)` = Mean_Sign_Flip_Pct,
-    `Max Flip (%)` = Max_Sign_Flip_Pct,
-    `Biến Flip > 5%` = Predictors_With_Flip_gt_5pct
-  )
-fmt_kable(boot_sum_clean, "Tổng hợp độ ổn định trọng số qua Pairs Bootstrap (R = 1,000) trên 10 rubrics Clef-9B.")
+    rename(
+        `Mô hình` = Model,
+        `Mean SE` = Mean_Boot_SE,
+        `Mean CI Width` = Mean_CI_Width,
+        `Mean Flip (%)` = Mean_Sign_Flip_Pct,
+        `Max Flip (%)` = Max_Sign_Flip_Pct,
+        `Biến Flip > 5%` = Predictors_With_Flip_gt_5pct
+    )
+fmt_kable(
+    boot_sum_clean,
+    "Tổng hợp độ ổn định trọng số qua Pairs Bootstrap (R = 1,000) trên 10 rubrics Clef-9B."
+)
 ```
 
 ```{r fig-forest, fig.width=8.8, fig.height=5.8, out.width="96%", fig.cap="Biểu đồ Forest so sánh khoảng tin cậy 95% Pairs Bootstrap (R = 1,000) của OLS, Ridge và Lasso quanh ngưỡng đổi dấu 0."}
@@ -442,16 +521,16 @@ print(res03$p_forest)
 
 ```{r table-width-red}
 fmt_kable(
-  res03$width_reduction_tbl %>%
-    select(
-      Rubric = Predictor,
-      `OLS Width` = CI_Width_OLS,
-      `Ridge Width` = CI_Width_Ridge,
-      `Giảm (%)` = Width_Reduction_Pct,
-      `OLS Flip (%)` = Sign_Flip_Rate_Pct_OLS,
-      `Ridge Flip (%)` = Sign_Flip_Rate_Pct_Ridge
-    ),
-  "Mức giảm độ rộng khoảng tin cậy 95% và tỉ lệ đổi dấu của Ridge so với OLS trên từng rubric."
+    res03$width_reduction_tbl %>%
+        select(
+            Rubric = Predictor,
+            `OLS Width` = CI_Width_OLS,
+            `Ridge Width` = CI_Width_Ridge,
+            `Giảm (%)` = Width_Reduction_Pct,
+            `OLS Flip (%)` = Sign_Flip_Rate_Pct_OLS,
+            `Ridge Flip (%)` = Sign_Flip_Rate_Pct_Ridge
+        ),
+    "Mức giảm độ rộng khoảng tin cậy 95% và tỉ lệ đổi dấu của Ridge so với OLS trên từng rubric."
 )
 ```
 
@@ -465,25 +544,32 @@ fmt_kable(
 
 ```{r rq4-block, results='asis'}
 if (!isTRUE(res04$available)) {
-  cat("::: {.callout-warning}\n## Chưa có dữ liệu Clef 27B\n", res04$message, "\n:::\n")
+    cat(
+        "::: {.callout-warning}\n## Chưa có dữ liệu Clef 27B\n",
+        res04$message,
+        "\n:::\n"
+    )
 }
 ```
 
 ```{r scaling-table, eval=isTRUE(res04$available)}
 scaling_clean <- res04$scaling_tbl %>%
-  rename(
-    `Quy mô Giám khảo` = Judge_Scale,
-    `Mean |r|` = Mean_Abs_r,
-    `Max |r|` = Max_Abs_r,
-    `Max GVIF_adj` = Max_GVIF_adj,
-    `Kappa` = Condition_Number,
-    `OLS Flips` = OLS_Sign_Flips,
-    `OLS CI Width` = OLS_Mean_CI_Width,
-    `Ridge CI Width` = Ridge_Mean_CI_Width,
-    `4x4 Gap` = Diag_Validity_Gap,
-    `Ridge Test R2` = Ridge_Test_R2
-  )
-fmt_kable(scaling_clean, "So sánh toàn diện Halo Effect, đa cộng tuyến, độ ổn định Bootstrap (R = 1,000) và Discriminant Validity giữa Clef-flash (9B) và Clef Flagship (27B).")
+    rename(
+        `Quy mô Giám khảo` = Judge_Scale,
+        `Mean |r|` = Mean_Abs_r,
+        `Max |r|` = Max_Abs_r,
+        `Max GVIF_adj` = Max_GVIF_adj,
+        `Kappa` = Condition_Number,
+        `OLS Flips` = OLS_Sign_Flips,
+        `OLS CI Width` = OLS_Mean_CI_Width,
+        `Ridge CI Width` = Ridge_Mean_CI_Width,
+        `4x4 Gap` = Diag_Validity_Gap,
+        `Ridge Test R2` = Ridge_Test_R2
+    )
+fmt_kable(
+    scaling_clean,
+    "So sánh toàn diện Halo Effect, đa cộng tuyến, độ ổn định Bootstrap (R = 1,000) và Discriminant Validity giữa Clef-flash (9B) và Clef Flagship (27B)."
+)
 ```
 
 ```{r scaling-fig, eval=isTRUE(res04$available), fig.width=9.5, fig.height=6.2, out.width="96%", fig.cap="So sánh trực quan 6 chỉ số Halo Effect và chất lượng dự báo giữa Clef-flash (9B) và Clef Flagship (27B) trên cùng N = 2,000 mẫu HelpSteer2."}
@@ -491,16 +577,24 @@ print(res04$p_scaling)
 ```
 
 ```{r rq4-inline-metrics, eval=isTRUE(res04$available), include=FALSE}
-s9  <- res04$scaling_tbl[1, ]
+s9 <- res04$scaling_tbl[1, ]
 s27 <- res04$scaling_tbl[2, ]
-ols_ci_drop_pct <- 100 * (s27$OLS_Mean_CI_Width - s9$OLS_Mean_CI_Width) / s9$OLS_Mean_CI_Width
-ridge27_vs_ols9_pct <- 100 * (s27$Ridge_Mean_CI_Width - s9$OLS_Mean_CI_Width) / s9$OLS_Mean_CI_Width
+ols_ci_drop_pct <- 100 *
+    (s27$OLS_Mean_CI_Width - s9$OLS_Mean_CI_Width) /
+    s9$OLS_Mean_CI_Width
+ridge27_vs_ols9_pct <- 100 *
+    (s27$Ridge_Mean_CI_Width - s9$OLS_Mean_CI_Width) /
+    s9$OLS_Mean_CI_Width
 r2_gain_pct <- 100 * (s27$Ridge_Test_R2 - s9$Ridge_Test_R2) / s9$Ridge_Test_R2
-gap_gain_pct <- 100 * (s27$Diag_Validity_Gap - s9$Diag_Validity_Gap) / s9$Diag_Validity_Gap
-mean_sd9  <- mean(sapply(dat$rubric_vars,  function(v) sd(dat$train_df[[v]])))
+gap_gain_pct <- 100 *
+    (s27$Diag_Validity_Gap - s9$Diag_Validity_Gap) /
+    s9$Diag_Validity_Gap
+mean_sd9 <- mean(sapply(dat$rubric_vars, function(v) sd(dat$train_df[[v]])))
 mean_sd27 <- mean(sapply(dat$clef27b_vars, function(v) sd(dat$train_df[[v]])))
-sxx_ratio <- mean(sapply(dat$clef27b_vars, function(v) var(dat$train_df[[v]]))) /
-             mean(sapply(dat$rubric_vars,  function(v) var(dat$train_df[[v]])))
+sxx_ratio <- mean(sapply(dat$clef27b_vars, function(v) {
+    var(dat$train_df[[v]])
+})) /
+    mean(sapply(dat$rubric_vars, function(v) var(dat$train_df[[v]])))
 ```
 
 **Phát hiện thực nghiệm cốt lõi (RQ4 — Scaling Paradox):**

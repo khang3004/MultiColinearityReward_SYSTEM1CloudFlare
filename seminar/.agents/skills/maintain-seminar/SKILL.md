@@ -18,10 +18,14 @@ Read [the seminar instructions](../../../AGENTS.md) for source ownership and con
 
 Run commands below from `seminar/`. Use `Rscript film/export_data.R` when the empirical outputs change. Normal HTML, CSS, and TeX edits use the existing verified exports.
 
-For film changes, `npm --prefix film run render -- --clip 02 --sample /tmp/seminar-review` samples clip 02 at shot beats and checks deterministic seeking. Inspect the readable end state and both sides of important cuts. Use `npm --prefix film run render -- --clip 02` followed by `node film/narrate.mjs 02` to replace that MP4, poster, and English narration. Drop the clip selector for changes to all six films. The desktop clips are 1920×1080 at 60 fps, and the recap is 1080×1920 at 60 fps. On macOS, Metal and VideoToolbox are available through the options in the [README](../../../README.md).
+For film changes, `npm --prefix film run render -- --clip 02 --sample /tmp/seminar-review` samples clip 02 at shot beats and checks deterministic seeking. Inspect the readable end state and both sides of important cuts. Use `npm --prefix film run render -- --clip 02` followed by `node film/narrate.mjs 02` to replace that MP4, poster, and Southern Vietnamese narration. The English captions are stored independently in the same timeline. Drop the clip selector for changes to all six films. The desktop clips are 1920×1080 at 60 fps, and the recap is 1080×1920 at 60 fps. On macOS, Metal and VideoToolbox are available through the options in the [README](../../../README.md).
+
+For narration-only edits, run `node film/narrate.mjs --prepare` to check that the speech fits each shot, then run the same command without `--prepare` to replace the audio track. Write units, numbers, and symbols as they should be spoken. Keep English model and method labels on screen where a plain Vietnamese phrase reads more naturally. Spot-check technical terms and numbers in the muxed audio. An automated transcript can flag a cue for closer review.
 
 ## Verify delivery
 
 Run `./build_slides.sh` and `npm --prefix film run verify`. The automated check uses the canonical local server and Chrome, visits each media destination listed in the actual PDF, clicks inline controls and direct MP4 links, checks the local evidence PDFs, and exercises the direct HTML file path. Use matching `SEMINAR_PORT` values if you override the port.
 
 For layout or animation changes, visually inspect the final build of affected HTML slides and the matching Beamer pages. Overlay layouts can clip text even when XeLaTeX succeeds. If poster positions or annotations changed, also click representative posters directly in Chrome's PDF viewer. Test the intended step order and the keyboard path with narration in the desired state. Keep sample captures in a temporary folder.
+
+Check layout and text contrast immediately after switching between dark and light pages, then again after the final build. When updating the static deck, confirm that all entrypoints reference the same fingerprinted stylesheet and scripts from the current bundle.

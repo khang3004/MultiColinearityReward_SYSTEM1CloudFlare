@@ -64,6 +64,7 @@ try {
       document.querySelector('#position').value.startsWith(`${number} /`), slide.page);
     await page.getByRole('button', { name: slide.recap ? /Play recap/ : /Play clip, .* seconds/ }).click();
     await waitForPlayback(page, selector);
+    assert.equal(await page.locator(selector).evaluate(video => video.muted), false, 'Explicit playback has narration');
 
     const region = slide.recap ? page.getByRole('dialog') : page.locator('#slide');
     const [popup] = await Promise.all([
@@ -77,6 +78,7 @@ try {
 
     await page.goto(`${presenter}?play=1#slide-${slide.page}`);
     await waitForPlayback(page, selector);
+    assert.equal(await page.locator(selector).evaluate(video => video.muted), true, 'Autoplay starts muted');
     console.log(`Slide ${slide.page}: inline, direct MP4, and PDF destination playback`);
   }
 
@@ -128,10 +130,19 @@ try {
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   await page.keyboard.press('PageDown');
   await page.waitForURL(/#slide-4$/);
+  await page.keyboard.press('PageDown');
+  await page.waitForURL(/#slide-5$/);
+  await page.getByRole('button', { name: 'Enlarge the original HelpSteer2 data' }).waitFor();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => {
+    const stage = document.querySelector('#slide').getBoundingClientRect();
+    const credits = document.querySelector('.dataset-sources').getBoundingClientRect();
+    return document.fullscreenElement?.id === 'theatre' && credits.bottom <= stage.bottom && credits.right <= stage.right;
+  });
   await page.keyboard.press('f');
   await page.waitForFunction(() => !document.fullscreenElement);
   await dock.waitFor();
-  assert.equal(await slideNumber.inputValue(), '4');
+  assert.equal(await slideNumber.inputValue(), '5');
   console.log('Validated slide-number jumps and clean fullscreen with keyboard and figure dialog.');
 
   await gotoSlide(1);
@@ -159,6 +170,91 @@ try {
   await page.getByRole('button', { name: 'Keep good solutions' }).click();
   assert.ok(await page.getByText('Sample → filter → fine-tune V3-Base').isVisible());
   assert.ok(await page.getByRole('link', { name: /DeepSeek-R1 · DeepSeek-AI/ }).isVisible());
+
+  await gotoSlide(5);
+  const rawData = page.getByRole('button', { name: 'Enlarge the original HelpSteer2 data' });
+  await rawData.locator('img').evaluate(image => image.decode());
+  await rawData.click();
+  await page.getByRole('dialog').waitFor();
+  assert.match(await page.locator('#figure-original').getAttribute('href'), /row=68$/);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Ratings and credits' }).click();
+  const attribution = await page.locator('.dataset-layout').evaluate(layout => {
+    const stage = layout.closest('.slide').getBoundingClientRect();
+    const foot = layout.parentElement.querySelector('.slide-foot').getBoundingClientRect();
+    const example = layout.querySelector('.dataset-example').getBoundingClientRect();
+    const chart = layout.querySelector('.dataset-distribution').getBoundingClientRect();
+    const attribution = layout.querySelector('.dataset-sources').getBoundingClientRect();
+    return {
+      columns: getComputedStyle(layout).gridTemplateColumns.split(' ').length,
+      belowEvidence: attribution.top >= Math.max(example.bottom, chart.bottom),
+      fits: attribution.left >= stage.left && attribution.right <= stage.right && attribution.bottom <= foot.top,
+    };
+  });
+  assert.deepEqual(attribution, { columns: 2, belowEvidence: true, fits: true });
+  for (const name of ['Scale AI', 'Alexandr Wang']) {
+    const image = page.getByRole('img', { name, exact: true });
+    assert.ok(await image.isVisible());
+    await image.evaluate(element => element.decode());
+  }
+  const datasetPaper = page.getByRole('button', { name: 'Enlarge HelpSteer2 title page' });
+  await datasetPaper.click();
+  await page.getByRole('dialog').waitFor();
+  assert.equal(await page.locator('#figure-original').getAttribute('href'), 'https://arxiv.org/abs/2406.08673');
+  await page.keyboard.press('Escape');
+  assert.ok(await datasetPaper.evaluate(element => document.activeElement === element));
+  assert.ok(pdfLinks.some(link => link.page === 5 && link.url === 'https://huggingface.co/datasets/nvidia/HelpSteer2'),
+    'The dataset attribution must open the primary source');
+  assert.ok(pdfLinks.some(link => link.page === 5 && link.url.startsWith('https://commons.wikimedia.org/wiki/File:Alexandr_Wang')),
+    'The portrait must link to its source');
+  await page.getByRole('button', { name: 'Original data' }).click();
+  await rawData.waitFor();
+
+  await gotoSlide(8);
+  const csv = page.getByRole('button', { name: 'Enlarge the preprocessed CSV' });
+  await csv.locator('img').evaluate(image => image.decode());
+  assert.ok(await csv.evaluate(element => element.offsetWidth > .8 * element.closest('.slide').clientWidth),
+    'The table should occupy the main slide area');
+  await csv.click();
+  await page.getByRole('dialog').waitFor();
+  await page.keyboard.press('Escape');
+  const codeExcerpt = page.getByRole('region', { name: 'Python source' });
+  await codeExcerpt.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Python excerpt', exact: false }).first().click();
+  await codeExcerpt.waitFor();
+  await page.keyboard.press('Escape');
+  await codeExcerpt.waitFor({ state: 'hidden' });
+  assert.ok(pdfLinks.some(link => link.page === 8 && link.url === `${presenter}#slide-8`));
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await gotoSlide(6);
+  await page.evaluate(() => {
+    document.querySelector('#slide-number').value = '9';
+    document.querySelector('#slide-jump').requestSubmit();
+  });
+  const proof = await page.locator('#slide').evaluate(stage => {
+    function contrast(color, background) {
+      const luminance = rgb => rgb.match(/\d+/g).slice(0, 3).reduce((sum, value, index) => {
+        const channel = Number(value) / 255;
+        const linear = channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+        return sum + linear * [.2126, .7152, .0722][index];
+      }, 0);
+      const [low, high] = [luminance(color), luminance(background)].sort((a, b) => a - b);
+      return (high + .05) / (low + .05);
+    }
+    const code = stage.querySelector('.proof-source code');
+    const output = stage.querySelector('.proof-record code');
+    return {
+      pageCount: stage.querySelectorAll('.slide-content').length,
+      opacity: Number(getComputedStyle(code.closest('.slide-content')).opacity),
+      codeContrast: contrast(getComputedStyle(code).color, getComputedStyle(code.closest('.proof-source')).backgroundColor),
+      outputContrast: contrast(getComputedStyle(output).color, getComputedStyle(output.closest('.proof-record')).backgroundColor),
+    };
+  });
+  assert.equal(proof.pageCount, 1, 'A light/dark transition must not restyle the outgoing slide');
+  assert.equal(proof.opacity, 1, 'The incoming slide remains readable during the transition');
+  assert.ok(proof.codeContrast >= 4.5 && proof.outputContrast >= 4.5, 'Code and output must be readable on their own panels');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
 
   await gotoSlide(10);
   const angle = page.getByRole('slider', { name: /Angle/ });

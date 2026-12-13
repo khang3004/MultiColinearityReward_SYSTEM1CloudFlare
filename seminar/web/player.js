@@ -19,7 +19,7 @@
   let step = 0;
   let buildCount = 0;
   let builds = [];
-  let narration = false;
+  let narration = true;
   let activeVideo = null;
   let mediaTrigger = null;
   let figureTrigger = null;
@@ -167,7 +167,6 @@
         'Give more weight to rubric 1. Rubric 2 now subtracts from reward.',
       ][beat];
       root.querySelectorAll('[data-signal-row]').forEach((row, index) => {
-        row.style.setProperty('--signal', beat ? values[index] / 10 : 0);
         row.classList.toggle('winner', Boolean(beat) && index === winner);
         row.querySelector('.signal-value').textContent = beat ? values[index] : '?';
       });
@@ -295,6 +294,7 @@
     if (poster) poster.hidden = false;
     if (recap.open) recap.close();
     if (restoreFocus) trigger?.focus();
+    updateAudioButton();
     message();
   }
 
@@ -309,7 +309,7 @@
     });
   }
 
-  function startMedia(action, trigger) {
+  function startMedia(action, trigger, autoplay = false) {
     if (activeVideo) {
       if (activeVideo.paused) playMedia(activeVideo);
       else activeVideo.pause();
@@ -322,7 +322,8 @@
     mediaTrigger = trigger || poster || stage.querySelector('.slide-content:not(.outgoing) [data-action=recap]');
     activeVideo = video;
     video.src = isRecap ? recap.querySelector('a').getAttribute('href') : slides[page - 1].clip;
-    video.muted = !narration;
+    video.muted = autoplay || !narration;
+    updateAudioButton();
     video.hidden = false;
     if (isRecap) recap.showModal();
     else {
@@ -341,28 +342,33 @@
     return Math.min(buildCount, slides[page - 1].firstBuild ?? 1);
   }
 
-  function transition(previous, current, direction) {
+  function transition(previous, current, direction, sameTheme) {
     outgoing?.remove();
     outgoing = null;
     if (!previous || !direction || reducedMotion.matches) {
       previous?.remove();
       return;
     }
-    outgoing = previous;
-    previous.classList.add('outgoing');
-    previous.inert = true;
-    previous.setAttribute('aria-hidden', 'true');
     const timing = { duration: 520, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' };
-    previous.animate([
-      { transform: 'translateX(0) scale(1)', opacity: 1 },
-      { transform: `translateX(${-2 * direction}%) scale(.986)`, opacity: 0 },
-    ], { ...timing, duration: 350 }).finished.then(() => {
+    if (sameTheme) {
+      outgoing = previous;
+      previous.classList.add('outgoing');
+      previous.inert = true;
+      previous.setAttribute('aria-hidden', 'true');
+      previous.animate([
+        { transform: 'translateX(0) scale(1)', opacity: 1 },
+        { transform: `translateX(${-2 * direction}%) scale(.986)`, opacity: 0 },
+      ], { ...timing, duration: 350 }).finished.then(() => {
+        previous.remove();
+        if (outgoing === previous) outgoing = null;
+      }).catch(() => {});
+    } else {
+      // The stage owns layout and color rules. Keep only the page that uses the new theme.
       previous.remove();
-      if (outgoing === previous) outgoing = null;
-    }).catch(() => {});
+    }
     const incoming = current.animate([
-      { transform: `translateX(${2.5 * direction}%) scale(.994)`, opacity: 0 },
-      { transform: 'translateX(0) scale(1)', opacity: 1 },
+      { transform: `translateX(${(sameTheme ? 2.5 : 1.25) * direction}%)`, opacity: sameTheme ? 0 : 1 },
+      { transform: 'translateX(0)', opacity: 1 },
     ], timing);
     incoming.finished.then(() => incoming.cancel()).catch(() => {});
   }
@@ -373,6 +379,7 @@
     stopMedia();
     page = Math.max(1, Math.min(slides.length, number));
     const slide = slides[page - 1];
+    const sameTheme = slide.theme === slides[oldPage - 1].theme;
     stage.className = `slide ${slide.theme || ''}`;
     stage.style.setProperty('--page-background', slide.theme?.includes('dark') ? 'var(--graphite)' : 'var(--paper)');
     stage.dataset.step = 0;
@@ -387,7 +394,7 @@
     main.innerHTML = slide.content;
     main.prepend(heading);
     stage.append(main);
-    transition(previous, main, page - oldPage);
+    transition(previous, main, Math.sign(page - oldPage), sameTheme);
 
     demo = main.querySelector('[data-demo]');
 
@@ -459,12 +466,19 @@
     event.preventDefault();
     stopMedia(true);
   });
+  function updateAudioButton() {
+    const enabled = activeVideo ? !activeVideo.muted : narration;
+    audio.setAttribute('aria-pressed', String(enabled));
+    audio.textContent = enabled ? 'Vietnamese audio on' : 'Vietnamese audio off';
+  }
   audio.addEventListener('click', () => {
-    narration = !narration;
-    audio.setAttribute('aria-pressed', String(narration));
-    audio.textContent = narration ? 'Narration on' : 'Narration off';
+    narration = activeVideo ? activeVideo.muted : !narration;
     if (activeVideo) activeVideo.muted = !narration;
+    updateAudioButton();
   });
+  theatre.addEventListener('volumechange', event => {
+    if (event.target === activeVideo) updateAudioButton();
+  }, true);
   function openFigure(trigger) {
     const [title, image, caption, original] = window.seminarCharts[trigger.dataset.chart];
     figureTrigger = trigger;
@@ -495,6 +509,12 @@
     }
   });
   stage.addEventListener('click', (event) => {
+    const build = event.target.closest('button[data-slide-step]');
+    if (build) {
+      setStep(Number(build.dataset.slideStep));
+      stage.focus({ preventScroll: true });
+      return;
+    }
     const jump = event.target.closest('[data-jump]');
     if (jump && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
@@ -544,6 +564,7 @@
 
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || figureDialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape' && stage.querySelector(':popover-open')) return;
     if (event.key === 'Escape' && activeVideo) {
       event.preventDefault();
       stopMedia(true);
@@ -581,6 +602,6 @@
   render(pageFromHash(), autoplay);
   const linkedSlide = slides[page - 1];
   if (autoplay && (linkedSlide.clip || linkedSlide.recap)) {
-    startMedia(linkedSlide.recap ? 'recap' : 'play');
+    startMedia(linkedSlide.recap ? 'recap' : 'play', null, true);
   }
 })();

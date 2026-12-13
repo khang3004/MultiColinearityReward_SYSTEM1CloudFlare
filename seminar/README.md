@@ -1,4 +1,4 @@
-# Statistical Modeling Seminar — *The Fit Stays. The Winner Flips.*
+# Statistical Modeling Seminar — *Same Fit. New Winner.*
 
 > **Live Deck (Cloudflare Workers):** https://seminar.multicolinearitykhangds.workers.dev  
 > **Knowledge Graph App:** https://seminar.multicolinearitykhangds.workers.dev/graph/  
@@ -35,7 +35,7 @@ Cloudflare serves the static snapshot uploaded from `seminar/dist/` (it does not
 - You can also [open the HTML directly](web/present.html) in Chrome in this checkout.
 - **Arrow keys** advance/rewind builds · **Page Down / Page Up** jump slides · **Home / End** jump to first/last slide.
 - Enter a slide number in the dock and press **Enter** or **↵** to jump there. **Full screen** or **F** shows the stage by itself. Press **Esc** or **F** to return to the dock.
-- **Click poster or press Space** on a video slide to play inline · **Escape** returns to poster · **Narration** toggles English voiceover.
+- **Click poster or press Space** on a video slide to play inline · **Escape** returns to poster · **Vietnamese audio** toggles the Southern Vietnamese voiceover. The captions and slides are in English. Clips started by a PDF link begin muted.
 - `seminar_deck.pdf` is the static Beamer handout; while `./present.sh` is running, every video poster opens the matching slide in Chrome.
 - On slides 2, 3 and 10, switch rubric weights, step through GRPO and the R1 training pipeline, or drag the predictor angle. Click a chart to see its full image.
 - Read the [26-slide English presenter notes](presenter_notes.md).
@@ -78,12 +78,15 @@ Heavy media (`assets/videos/`, `assets/posters/`, `film/node_modules/`, `seminar
 Rscript seminar/film/export_data.R
 node seminar/film/export-run.mjs
 
-# 2. Render 1080p, 60 fps Three.js clips + posters + English narration
+# 2. Render 1080p, 60 fps Three.js clips and posters
 cd seminar
 npm --prefix film ci
 npm --prefix film run render
 # On macOS, optional: SEMINAR_H264=h264_videotoolbox SEMINAR_ANGLE=metal npm --prefix film run render
-node film/narrate.mjs              # Optional: muxes local macOS Samantha voiceover
+# Generate Vietnamese narration locally and mux it into the MP4s.
+python3.12 -m venv /tmp/seminar-voice-env
+/tmp/seminar-voice-env/bin/pip install vieneu==3.8.3
+SEMINAR_TTS_PYTHON=/tmp/seminar-voice-env/bin/python node film/narrate.mjs
 
 # 3. Compile Beamer PDF & launch presenter
 ./build_slides.sh                  # Add --previews to also rasterize assets/slides/slide-*.png
@@ -98,20 +101,26 @@ From `seminar/`, run `./build_slides.sh` and `npm --prefix film run verify`. The
 
 ## Design Reference
 
-The [cinematic style guide](CINEMATIC_STYLE_GUIDE.md) connects the four Netflix/Vox and fern references to the seminar’s shot, light, blocking and edit decisions. The cover is rendered from the same Three.js bench as the films when building clip 02.
+The [cinematic style guide](CINEMATIC_STYLE_GUIDE.md) connects the four Netflix/Vox and fern references to the seminar’s shot, light, blocking and edit decisions. Building clip 02 also renders the cover from the same score sheets shown in the film.
 
 The [production brief](THREEJS_VIDEO_AND_SLIDE_BRIEF.md) records the Apple Vietnam references, shot observations, and rendering direction. Large visual anchors and the asymmetric recap were informed by Ricky Zhang’s [Apple Summary Slides](https://apple-summary-slides.rickyzhang.me/all). The slide review used [Unslop by Damir Sokolovsky](https://heydamir.design/unslop).
 
+### Audio
+
+Each shot has an English caption and a Vietnamese script in [timeline.mjs](film/timeline.mjs). [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) supplies Kim Thanh, a Southern Vietnamese female preset. The first run downloads public model files, then generates speech locally. Rebuild a single clip’s narration by passing its clip number to `film/narrate.mjs`.
+
 ### Source images
 
-- The [official DeepSeek documentation](https://api-docs.deepseek.com/) supplies the logo. The browser displays it in light ink on the dark stage.
-- [DeepSeekMath](https://arxiv.org/abs/2402.03300), its [Figure 4](https://arxiv.org/pdf/2402.03300#page=13), the original [DeepSeek-R1 report](https://arxiv.org/abs/2501.12948v1), and the [HelpSteer2 paper](https://arxiv.org/abs/2406.08673) supply the paper crops. Slides 3 and 5 credit each paper alongside its image or data. The dataset example is [HelpSteer2 training row 68](https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0&row=68).
+- NVIDIA published HelpSteer2. Scale AI coordinated human annotations and quality assurance; NVIDIA independently reviewed those ratings. The deck credits both roles with the [dataset card](https://huggingface.co/datasets/nvidia/HelpSteer2) and the [Scale brand mark](https://brand.scale.com/logo).
+- Slide 5 shows Alexandr Wang, Scale AI’s founder and former CEO. Scale announced his move to Meta in June 2025. Meta Platforms, Inc. supplied the portrait. [Scale announcement](https://scale.com/blog/scale-ai-announces-next-phase-of-company-evolution) · [Original portrait](https://commons.wikimedia.org/wiki/File:Alexandr_Wang,_Chief_A.I._Officer,_Meta.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- The [official DeepSeek documentation](https://api-docs.deepseek.com/) supplies the logo.
+- [DeepSeekMath](https://arxiv.org/abs/2402.03300), its [Figure 4](https://arxiv.org/pdf/2402.03300#page=13), the original [DeepSeek-R1 report](https://arxiv.org/abs/2501.12948v1), and the [HelpSteer2 paper](https://arxiv.org/abs/2406.08673) supply the paper crops. Slides 3 and 5 credit each paper alongside its image or data. Slide 5 opens with the Data Studio capture before showing the distribution and annotation credits. The example is [HelpSteer2 training row 68](https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0&row=68).
 - The author’s [Linear Models with R page](https://julianfaraway.github.io/faraway/LMR/) supplies the third-edition book cover.
 - The chart viewer uses the R-exported seminar figures and the original PNGs under [R analysis outputs](../r_analysis/outputs). The live server serves those figures directly from their source directory.
 
 ### Run evidence and photographs
 
-Slides 6, 8 and 9 show the recorded Colab environment, selected notebook output, and the R bootstrap summary. Re-export notebook evidence with `node seminar/film/export-run.mjs` from the repository root. That command reads the saved notebook and publishes only the fields needed by the slides, Beamer handout, and video.
+Slides 6, 8 and 9 show the recorded Colab environment, the exported CSV preview, and the R bootstrap summary. Slide 8 opens the Python excerpt and Colab evidence on demand. Re-export notebook evidence with `node seminar/film/export-run.mjs` from the repository root. That command reads the saved notebook and publishes only the fields needed by the slides, Beamer handout, and video.
 
 - The infrastructure photograph comes from the [Google Data Centers photo gallery](https://datacenters.google/discover-more/photo-gallery/).
 - The SXM4 module photograph comes from the [NVIDIA Ampere white paper, Figure 3](https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/nvidia-ampere-architecture-whitepaper.pdf#page=12).

@@ -38,6 +38,9 @@
     grpoFigure: 'https://arxiv.org/pdf/2402.03300#page=13',
     datasetPaper: 'https://arxiv.org/abs/2406.08673',
     datasetRow: 'https://huggingface.co/datasets/nvidia/HelpSteer2/viewer/default/train?p=0&row=68',
+    scaleTransition: 'https://scale.com/blog/scale-ai-announces-next-phase-of-company-evolution',
+    wangPhoto: 'https://commons.wikimedia.org/wiki/File:Alexandr_Wang,_Chief_A.I._Officer,_Meta.jpg',
+    wangPhotoLicense: 'https://creativecommons.org/licenses/by-sa/4.0/',
     faraway: 'https://julianfaraway.github.io/faraway/LMR/',
   };
   const report = 'assets/reading/statistical_modeling_report.pdf';
@@ -78,7 +81,7 @@
   };
   const cover = (file, title, url) =>
     `<a class="paper" href="${url}" target="_blank" rel="noopener">
-      <img src="assets/sources/${file}" alt=""><span>${title} ↗</span></a>`;
+      <div class="paper-art"><img src="assets/sources/${file}" alt=""></div><span>${title} ↗</span></a>`;
   const groupRows = ['A', 'B', 'C'].map((name, index) =>
     `<div class="signal-row" data-signal-row="${index}">
       <b>${name}</b>
@@ -95,7 +98,7 @@
   ];
   const opening = [
     {
-      title: 'Pick the answer to reinforce.', theme: 'dark explanation ranking rank-reveal', firstBuild: 0,
+      title: 'Pick the answer to reinforce.', theme: 'explanation ranking rank-reveal', firstBuild: 0,
       content: `<div class="rank-scene" data-demo="reward">
         <div class="rank-script">
           <p class="rank-story" data-rank-story>Two answers. Two rubric scores.</p>
@@ -109,19 +112,18 @@
           <output class="demo-result" aria-live="polite"></output>
         </div>
         <div class="rank-board" aria-label="Rubric scores and rewards">
-          <div class="rank-board-header"><span aria-hidden="true"></span><span>Rubrics 1 / 2</span><span>Reward</span></div>
-          ${['A', 'B', 'C'].map((label, i) => `<div class="rank-lane" data-signal-row="${i}">
-            <b class="rank-answer">${label}</b>
-            <span class="rank-rubrics">${['3 / 4','4 / 2','2 / 2'][i]}</span>
-            <span class="rank-meter"><i aria-hidden="true"></i><strong class="signal-value">?</strong></span>
-          </div>`).join('')}
-          <div class="rank-axis" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
+          ${['A', 'B', 'C'].map((label, i) => `<article class="rank-lane" data-signal-row="${i}">
+            <b class="rank-answer">Answer ${label}</b>
+            <span class="rank-rubrics"><small>Rubrics 1 / 2</small>${['3 / 4','4 / 2','2 / 2'][i]}</span>
+            <span class="rank-score"><small>Reward</small><strong class="signal-value">?</strong></span>
+            <b class="rank-leader" aria-hidden="true">Highest reward</b>
+          </article>`).join('')}
         </div>
         <div class="rank-anchor"><span>Where the rubrics agree</span><b>(x, x) → 2x</b><span>Both rules give the same training reward.</span></div>
       </div><p class="slide-foot">Illustrative rewards · A, B and C are new answers</p>`,
     },
     {
-      title: 'How DeepSeek teaches a model to reason', theme: 'dark explanation deepseek', firstBuild: 1,
+      title: 'How DeepSeek teaches a model to reason', theme: 'editorial explanation deepseek', firstBuild: 1,
       content: `<div class="interactive-layout grpo-layout" data-demo="grpo">
           <div class="demo-copy">
             <div class="brand-line">${mark('deepseek')}<strong>DeepSeekMath<br>Group Relative Policy Optimization</strong></div>
@@ -157,27 +159,58 @@
 
   const dataSlides = [
     {
-      title: 'What is in HelpSteer2?', theme: 'explanation dataset',
-      content: `<div class="explain-body split-explain">
-        <div>
+      title: 'Inside HelpSteer2', theme: 'editorial explanation dataset',
+      content: `<section class="dataset-raw" aria-label="Original HelpSteer2 training data">
+        <div class="dataset-raw-header">
           <div class="brand-line">${mark('nvidia')} ${mark('huggingface')} <strong>nvidia/HelpSteer2</strong></div>
-          <article class="dataset-record" data-build="1">
-            <div><span>Prompt</span><p>write a joke</p></div>
-            <div><span>Response</span><p>What did the janitor say when he jumped out of the closet?<br>Supplies!</p></div>
-            <div class="record-scores" data-build="2"><b>Helpfulness 3 / 4</b><span>Correctness 4 · Coherence 4 · Complexity 1 · Verbosity 0</span></div>
-          </article>
-          <div class="dataset-link">${chartButton('helpsteerViewer', 'View HF Data Studio')} · ${external(reference.datasetRow, 'Public training row 68')}</div>
-          ${paperCredit('helpsteerPaper', 'Enlarge HelpSteer2 title page', 'HelpSteer2 · Wang et al. (2024)', 'Dataset paper · Title page')}
+          <p>Prompt + response + human ratings</p>
         </div>
-        <div aria-label="Helpfulness distribution for the project sample">
+        <button type="button" class="raw-capture" data-chart="helpsteerViewer" aria-label="Enlarge the original HelpSteer2 data">
+          <span class="raw-capture-window"><img src="${charts.helpsteerViewer[1]}" alt="Hugging Face Data Studio shows the prompt, response, helpfulness and correctness columns. The selected training row, 68, has helpfulness 3 and correctness 4."></span>
+        </button>
+        <div class="dataset-raw-caption">
+          ${external(reference.datasetRow, 'Hugging Face Data Studio · Training row 68')}
+          <button class="evidence-button" type="button" data-slide-step="2">Ratings and credits <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+      <div class="explain-body dataset-layout">
+        <div class="dataset-example">
+          <div class="brand-line">${mark('nvidia')} <strong>nvidia/HelpSteer2</strong></div>
+          <article class="dataset-record">
+            <div class="record-line"><span>Prompt</span><p>write a joke</p></div>
+            <div class="record-line"><span>Response</span><p>What did the janitor say when he jumped out of the closet? Supplies!</p></div>
+            <div class="record-scores"><b>Helpfulness 3 / 4</b><span>Correctness 4 · Coherence 4 · Complexity 1 · Verbosity 0</span></div>
+          </article>
+          <div class="dataset-link"><button class="evidence-button" type="button" data-slide-step="1"><span aria-hidden="true">←</span> Original data</button> · ${external(reference.datasetRow, 'Public training row 68')}</div>
+        </div>
+        <div class="dataset-distribution" aria-label="Helpfulness distribution for the project sample">
           <b class="chart-label">Human helpfulness in our ${data.SampleSize} rows</b>
           <div class="rating-chart">
-            ${helpfulness.map((count, grade) => `<div data-build="3">
+            ${helpfulness.map((count, grade) => `<div data-build="2">
               <b>${count}</b><span style="--height:${count / Math.max(...helpfulness) * 100}%"></span>
               <i>${grade}</i></div>`).join('')}
           </div>
         </div>
-      </div><p class="slide-foot">Stratified sample from the public training split · Seed 42 · ${external(sources.data, 'Dataset card')}</p>`,
+        <div class="dataset-sources">
+          ${paperCredit('helpsteerPaper', 'Enlarge HelpSteer2 title page', 'HelpSteer2 · Wang et al. (2024)', 'Dataset paper · NeurIPS 2024')}
+          <aside class="dataset-credit" aria-label="Dataset credits">
+            <img src="assets/brands/scale-ai.png" alt="Scale AI">
+            <div><strong>Human ratings and quality checks</strong>
+            <p>Scale AI coordinated annotation and reviewed ratings. NVIDIA released the dataset and ran independent checks.</p>
+            ${external(sources.data, 'Dataset documentation')}</div>
+          </aside>
+          <figure class="dataset-portrait">
+            <a href="${reference.wangPhoto}" target="_blank" rel="noopener" aria-label="Original portrait of Alexandr Wang">
+              <img src="assets/sources/alexandr-wang.jpg" width="500" height="750" alt="Alexandr Wang">
+            </a>
+            <figcaption><strong>Alexandr Wang</strong>
+              <span>Scale AI founder and former CEO</span>
+              ${external(reference.scaleTransition, 'Joined Meta in 2025')}
+              <small>Photo by Meta Platforms, Inc. · ${external(reference.wangPhotoLicense, 'CC BY-SA 4.0')}</small>
+            </figcaption>
+          </figure>
+        </div>
+      </div><p class="slide-foot dataset-sample-foot">Stratified sample from the public training split · Seed 42</p>`,
     },
     {
       title: 'From a GPU run to an R dataset', theme: 'dark field-slide',
@@ -198,7 +231,7 @@
       </div><p class="slide-foot">${chartButton('preprocessedCsv', 'Preprocessed CSV (2,000 × 29)')} · ${chartButton('colabCsv', 'Verified Colab DataFrame')}</p>`,
     },
     {
-      title: 'From Jev to Clef', theme: 'explanation decision',
+      title: 'From Jev to Clef', theme: 'editorial explanation decision',
       content: `<div class="explain-body">
         <p class="lead-line">System One decision models answer typed questions about an input.</p>
         <div class="model-path">
@@ -218,9 +251,20 @@
       </div>`,
     },
     {
-      title: 'A run you can trace', theme: 'dark proof-output',
-      content: `<div class="proof-layout">
-        <section class="proof-source" aria-label="Python source">
+      title: 'The preprocessed CSV', theme: 'editorial export-slide',
+      content: `<div class="export-layout">
+        <div class="export-legend">
+          <p><b>Y<sub>true</sub></b> · human helpfulness <span>→</span> <b>Target</b></p>
+          <p><b>Clef scores + domain + length</b> <span>→</span> <b>Predictors</b></p>
+        </div>
+        <button type="button" class="export-capture" data-chart="preprocessedCsv" aria-label="Enlarge the preprocessed CSV">
+          <img src="${charts.preprocessedCsv[1]}" alt="The first six rows of the study CSV, including human helpfulness, task domain, response length and Clef rubric scores.">
+        </button>
+        <div class="export-caption">
+          <p>First 6 rows · Selected columns · ${data.SampleSize} × ${run.columns} · ${run.missing} missing values</p>
+          <button type="button" class="evidence-button" popovertarget="python-excerpt">Python excerpt <span aria-hidden="true">↗</span></button>
+        </div>
+        <section class="proof-source export-code" id="python-excerpt" popover aria-label="Python source">
           <div class="brand-line">${mark('python')} ${mark('colab')} <span>extract_features.py · abridged</span></div>
           <pre><code>request = {
     "state": {"prompt": prompt,
@@ -232,22 +276,13 @@ resp = joint_schema_model.systemone(
     model, processor, request
 )
 answers = resp["answers"]</code></pre>
-          <p>Resume from checkpoints every 25 rows.</p>
+          <p>9B restored ${run.restored} rows · 27B completed ${run.completed} rows at ${run.perRow} s/row · Checkpoint every 25 rows</p>
+          <button type="button" class="evidence-button" popovertarget="python-excerpt" popovertargetaction="hide">Close Python excerpt</button>
         </section>
-        <div class="proof-record">
-          <p>Saved Colab output · selected fields</p>
-          <div data-build="1"><b>9B checkpoint</b><code>${run.restored} rows restored</code></div>
-          <div data-build="2"><b>27B inference</b><code>${run.completed} rows completed<br>${run.perRow} s/row in this run</code></div>
-          <div data-build="3"><b>Verified CSV</b><code>${run.rows} × ${run.columns} · ${run.missing} NaNs</code></div>
-          <button type="button" class="proof-thumb" data-build="3" data-chart="preprocessedCsv" aria-label="Enlarge preprocessed CSV table">
-            <img src="assets/sources/real-csv-preview.png" alt="First 6 rows of real_clef_reward.csv">
-            <span>Preprocessed CSV · 2,000 × 29 ↗</span>
-          </button>
-        </div>
-      </div><p class="slide-foot">colab_runner.ipynb · Recorded run · ${chartButton('colabLog', 'View Colab log')} ${chartButton('colabCsv', 'Colab DataFrame')}</p>`,
+      </div><p class="slide-foot">real_clef_reward.csv · ${chartButton('colabLog', 'Colab run log')} ${chartButton('colabCsv', 'Colab DataFrame')}</p>`,
     },
     {
-      title: 'What comes out of R', theme: 'dark proof-output',
+      title: 'What comes out of R', theme: 'editorial proof-output',
       content: `<div class="proof-layout">
         <section class="proof-source" aria-label="R source">
           <div class="brand-line">${mark('r')} ${mark('positron')} ${mark('quarto')} <span>03_beta_stability_bootstrap.R · abridged</span></div>
@@ -275,8 +310,8 @@ boot$summary_by_model</code></pre>
 
   const rankAndSvd = [
     {
-      title: 'Exact dependence makes weights non-unique', theme: 'explanation',
-      content: `<div class="explain-body proof">
+      title: 'One fit. Many sets of weights.', theme: 'editorial explanation derivation',
+      content: `<div class="explain-body proof derivation-body">
         <div><strong class="math">Xv = 0, &nbsp;v ≠ 0</strong><p>A nonzero direction disappears in the design matrix.</p></div>
         <div data-build="2"><strong class="math">X(β + tv) = Xβ</strong><p>Move along that direction. Predictions and RSS stay fixed.</p></div>
         <div class="example-band" data-build="3"><span>Dummy-variable trap</span>
@@ -284,8 +319,8 @@ boot$summary_by_model</code></pre>
       </div><p class="slide-foot">Exact rank deficiency · ${chartButton('farawayBook', 'Faraway, 3rd ed. · Ch. 8')}</p>`,
     },
     {
-      title: 'Small singular values amplify noise', theme: 'explanation',
-      content: `<div class="explain-body proof">
+      title: 'Small singular values amplify noise', theme: 'editorial explanation derivation',
+      content: `<div class="explain-body proof derivation-body">
         <div><strong class="math">X = UΣVᵀ</strong><p>The singular value sₖ measures how much X stretches direction vₖ.</p></div>
         <div data-build="2"><strong class="math">vₖᵀβ̂ = (uₖᵀy) / sₖ</strong><p>The least-squares estimate divides the response projection by sₖ.</p></div>
         <div class="example-band" data-build="3"><b class="math">Var(vₖᵀβ̂ ∣ X) = σ² / sₖ²</b>
@@ -295,7 +330,7 @@ boot$summary_by_model</code></pre>
   ];
 
   const vifSlide = {
-    title: 'Watch the unique signal disappear.', theme: 'vif-scene-slide', firstBuild: 1,
+    title: 'Watch the unique signal disappear.', theme: 'editorial vif-scene-slide', firstBuild: 1,
     content: `<div class="vif-scene" data-demo="vif">
       <figure class="projection-figure">
         <canvas width="900" height="520" role="img" aria-label="Projection of one predictor onto the other predictors"></canvas>
@@ -314,7 +349,7 @@ boot$summary_by_model</code></pre>
   };
 
   const haloSlide = {
-    title: 'A shared impression can drive several scores', theme: 'explanation halo',
+    title: 'A shared impression can drive several scores', theme: 'editorial explanation halo',
     content: `<div class="explain-body split-explain">
       <div class="proof compact-proof">
         <div><strong class="math">xⱼ = λⱼh + eⱼ</strong><p>A common impression h can pull rubrics together.</p></div>
@@ -332,7 +367,7 @@ boot$summary_by_model</code></pre>
   };
 
   const remedySlide = {
-    title: 'How each remedy changes the fit', theme: 'explanation',
+    title: 'How each remedy changes the fit', theme: 'editorial explanation methods',
     content: `<div class="explain-body remedy-grid">
       <article><strong>Ridge</strong><b class="math">λ‖β‖₂²</b><p>Shrinks weak directions smoothly.</p></article>
       <article data-build="2"><strong>Lasso</strong><b class="math">λ‖β‖₁</b><p>Can set redundant weights to zero.</p></article>
@@ -343,12 +378,16 @@ boot$summary_by_model</code></pre>
 
   window.seminarSlides = [
     {
-      title: 'The fit stays.\nThe winner\nflips.', theme: 'dark premiere',
+      title: 'Same fit.\nNew winner.', theme: 'premiere',
       content: `<figure class="premiere-visual">
-        <img src="assets/posters/seminar-cover.png" alt="Answer A and answer B on the same measuring bench">
+        <img src="assets/posters/seminar-cover.png" alt="Two answer sheets. A leads on rubric 2 and B leads on rubric 1.">
       </figure>
+      <div class="premiere-kicker">
+        <img src="assets/brands/hcmus.png" width="900" height="737" alt="HCMUS">
+        <span>Statistical Modeling</span>
+      </div>
       <div class="premiere-copy">
-        <p>Multicollinearity in AI reward models</p>
+        <p>How overlapping rubric scores can change which answer a model learns from.</p>
         <a class="premiere-start" href="web/present.html#slide-2" data-jump="2">Choose an answer <span aria-hidden="true">→</span></a>
       </div>
       <p class="slide-foot">HCMUS · Statistical Modeling · ${data.SampleSize} HelpSteer2 responses</p>`,
@@ -357,7 +396,7 @@ boot$summary_by_model</code></pre>
     movie('One weight changes the ranking', '02_grpo_reward_hacking_threejs', 36),
     ...dataSlides,
     {
-      title: 'Same fit. Different weights.', theme: 'geometry explorable', firstBuild: 0,
+      title: 'Same fit. Different weights.', theme: 'editorial geometry explorable', firstBuild: 0,
       content: `<div data-demo="angle" class="angle-demo">
         <div class="vector-plot" role="img" aria-label="Two equal-length predictor vectors">
           <i class="axis-x"></i><i class="axis-y"></i><i class="vector vector-one"></i>
@@ -378,7 +417,7 @@ boot$summary_by_model</code></pre>
     movie('The loss valley flattens', '01_multicollinearity_geometry_threejs', 32),
     vifSlide,
     {
-      title: 'Would you trust this weight?', theme: 'clarity-audit',
+      title: 'Would you trust this weight?', theme: 'editorial clarity-audit',
       content: `<div class="clarity-scene">
         <p class="clarity-rubric">Clarity</p>
         <div class="clarity-track">
@@ -392,7 +431,7 @@ boot$summary_by_model</code></pre>
       </div><p class="slide-foot">HelpSteer2 training split · Correlation and slope are on different scales</p>`,
     },
     {
-      title: 'Does task domain add information?', theme: 'domain-audit',
+      title: 'Does task domain add information?', theme: 'editorial domain-audit',
       content: `<div class="domain-comparison">
         <div class="domain-model"><b>Rubrics + length</b><i></i><strong>100%</strong></div>
         <div class="domain-model domain-added" data-build="2"><b>+ Task domain</b><i style="--retained:${Number(data.DomainResidual) / 100}"></i><strong>${data.DomainResidual}%</strong></div>
@@ -403,7 +442,7 @@ boot$summary_by_model</code></pre>
     haloSlide,
     movie('Judge scores move together', '03_halo_vs_human_threejs', 44),
     {
-      title: 'More overlap in Clef scores', theme: 'chart-slide',
+      title: 'More overlap in Clef scores', theme: 'editorial chart-slide',
       content: `<div class="evidence-layout">
           <div class="evidence-claim">
             <strong>${number(data.VifRatio, '×', 1)}</strong><span>Maximum VIF</span>
@@ -417,7 +456,7 @@ boot$summary_by_model</code></pre>
     remedySlide,
     movie('Three ways to stabilize weights', '04_regularization_geometry_pcr_threejs', 50),
     {
-      title: 'Lasso cuts sign reversals', theme: 'chart-slide',
+      title: 'Lasso cuts sign reversals', theme: 'editorial chart-slide',
       content: `<div class="evidence-layout">
           <div class="evidence-claim">
             <strong>${number(data.LassoFlip, '%', 2)}</strong><span>Lasso opposite-sign rate</span>
@@ -429,7 +468,7 @@ boot$summary_by_model</code></pre>
     },
     movie('A larger judge, similar collinearity', '05_scaling_paradox_9b_27b_threejs', 34),
     {
-      title: 'Narrower intervals at 27B', theme: 'chart-slide',
+      title: 'Narrower intervals at 27B', theme: 'editorial chart-slide',
       content: `<div class="evidence-layout">
           <div class="evidence-claim">
             <strong>${number(data.IntervalDrop, '%')}</strong><span>Narrower OLS intervals</span>
@@ -455,7 +494,7 @@ boot$summary_by_model</code></pre>
       </div><div class="clip-links"><button type="button" data-action="recap">Play recap · 60 s</button></div>`,
     },
     {
-      title: 'Evidence and methods', theme: 'source-slide',
+      title: 'Evidence and methods', theme: 'editorial source-slide',
       content: `<div class="source-shelf">
         ${cover('deepseekmath.png', 'DeepSeekMath', sources.grpo)}
         ${cover('deepseek-r1.png', 'DeepSeek-R1', reference.r1)}

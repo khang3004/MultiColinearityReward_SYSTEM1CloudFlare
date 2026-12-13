@@ -81,7 +81,7 @@ Nền graphite gần đen `#08090D`, bệ `#253236`, giấy `#F8F7F2`. Cyan bi�
 | 05 · 0/4/9/16/23/29 s | Hai thẻ judge → cùng log → khoảng tin cậy → độ phân tán → phương sai → câu kiểm tra | Cùng thang và cùng dữ liệu, giữ giá trị cuối trước câu hỏi. |
 | Dọc · 0/4/10/19/27/39/45/51 s | Chọn câu trả lời → điểm cùng dịch → mặt RSS → đổi trọng số → nghĩ lại → log → số đo → việc cần kiểm | Mở trên chủ thể. Giữ phụ đề và tiêu đề khỏi vùng đồ họa; chuyển sang phẳng khi đến số. |
 
-File [timeline.mjs](film/timeline.mjs) giữ mốc, tên cảnh, tiêu đề và lời dẫn tiếng Anh. File [world.mjs](film/world.mjs) giữ máy, chất liệu và hình học. Web và Beamer dùng ảnh từ đúng sân khấu 3D cho cảnh mở. Không có dữ liệu nghiên cứu mới được tạo bằng renderer.
+File [timeline.mjs](film/timeline.mjs) giữ mốc, tên cảnh, tiêu đề và caption tiếng Anh, cùng lời dẫn tiếng Việt. File [world.mjs](film/world.mjs) giữ máy, chất liệu và hình học. Web và Beamer dùng hai tờ chấm từ cùng cảnh mở của clip GRPO. Không có dữ liệu nghiên cứu mới được tạo bằng renderer.
 
 ### Dùng kỹ thuật từ Remotion, Hyperframes và Figma
 
@@ -100,4 +100,18 @@ Lượt Critique độc lập đã kiểm tra mặt đỡ của thẻ, khoảng 
 
 **Một ấn tượng, nhiều điểm.** Nhìn cao để thấy bốn làn tách biệt. Mặt dưới con trượt ngang với mặt trên làn. Bắt đầu từ trái, nhả lần lượt cách nhau khoảng 0.34 giây trong cảnh 7 giây. Mỗi con giữ một đường riêng; điểm cuối đứng yên trước khi chuyển sang VIF. Dùng lời “could” cho giả thuyết halo. Thẻ kết quả đưa số từ R, không xem chuyển động đồng loạt là bằng chứng nhân quả.
 
-**Tài liệu.** Dùng bản crop đọc được, giữ đúng tỷ lệ gốc, ghi nguồn sát dưới hình. Cut từ bài toán qua sơ đồ khi khán giả đã thấy vấn đề. Dùng video, PDF và HTML từ cùng nguồn ảnh. Giữ lời dẫn tiếng Anh ngắn theo từng nhịp. Bản seminar dùng lời dẫn có ngắt ở các mốc cắt. Nhạc và hiệu ứng của bốn nguồn tham chiếu chỉ dùng để phân tích.
+**Tài liệu.** Dùng bản crop đọc được, giữ đúng tỷ lệ gốc, ghi nguồn sát dưới hình. Cut từ bài toán qua sơ đồ khi khán giả đã thấy vấn đề. Dùng video, PDF và HTML từ cùng nguồn ảnh. Giữ lời dẫn tiếng Việt và caption tiếng Anh ngắn theo từng nhịp. Bản seminar dùng lời dẫn có ngắt ở các mốc cắt. Nhạc và hiệu ứng của bốn nguồn tham chiếu chỉ dùng để phân tích.
+
+## Phiên bản hồ sơ chấm điểm
+
+Bản mới dùng các tờ chấm A/B trên nền giấy, chart đường giao nhau vẽ toàn màn và khung tài liệu thật. Màu xanh cobalt giữ cho A, màu gạch giữ cho B. Cảnh lật hạng trở lại đúng hai tờ chấm đã mở đầu, lần này kèm phép đổi điểm. Clip giữ nguyên các bộ điểm, trọng số và dữ liệu R.
+
+| Nhịp GRPO | Dựng hình | Điều cần theo dõi |
+|---|---|---|
+| 00–05 s | Hai tờ chấm đặt riêng, máy hướng thẳng mặt bàn. | A dẫn ở rubric 2, B dẫn ở rubric 1. |
+| 05–12 s | Cut sang một đường huấn luyện nằm giữa khung. | Hai luật trùng trên các dòng có hai điểm bằng nhau. |
+| 12–21 s | Hai đường quét từ trái sang phải, cùng trục, giữ mốc giao. | Trọng số thứ nhất đi từ 1 đến 3. Tổng vẫn bằng 2. |
+| 21–26 s | Quay lại hồ sơ ban đầu. Đánh dấu B sau một nhịp. | A từ 7 xuống 5. B từ 6 lên 10. |
+| 26–36 s | Giữ trục lợi thế ở giữa, cắt sang Figure 4 của DeepSeekMath. | So trong nhóm, rồi đọc sơ đồ gốc với credit sát dưới hình. |
+
+Hồ sơ chấm điểm xuất hiện ở bìa, slide tương tác và video. Phần mô hình giữ không gian 3D màu graphite có bóng tiếp xúc. Các cảnh biểu đồ và tài liệu dùng nền giấy, tiêu đề serif, biểu đồ ở giữa và một dòng giải thích ở chân khung. Thu âm tiếng Việt bằng preset nữ miền Nam Kim Thanh của VieNeu-TTS. Chữ trên slide và video giữ tiếng Anh.

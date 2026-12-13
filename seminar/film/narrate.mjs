@@ -9,8 +9,8 @@ import { videos } from './timeline.mjs';
 const destination = fileURLToPath(new URL('../assets/videos/', import.meta.url));
 const cache = fileURLToPath(new URL('../assets/voice/', import.meta.url));
 const python = process.env.SEMINAR_TTS_PYTHON ?? 'python3';
-const voice = 'Thùy Dung';
-const engine = process.env.SEMINAR_TTS_ENGINE ?? 'turbo';
+const voice = 'Kim Thanh';
+const delivery = { temperature: .6, use_ref_codes: false };
 const args = process.argv.slice(2);
 const prepareOnly = args.includes('--prepare');
 const clips = args.filter(arg => arg !== '--prepare');
@@ -20,7 +20,8 @@ if (!selected.length) throw new Error('Select clip 01–05 or teaser');
 const ffmpeg = args => execFileSync('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', ...args]);
 const duration = audio => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration',
   '-of', 'default=nokey=1:noprint_wrappers=1', audio], { encoding: 'utf8' }).trim());
-const pathFor = text => resolve(cache, createHash('sha256').update(JSON.stringify([engine, voice, text])).digest('hex') + '.wav');
+const pathFor = text => resolve(cache, createHash('sha256')
+  .update(JSON.stringify(['v3turbo', voice, delivery, text])).digest('hex') + '.wav');
 
 await mkdir(cache, { recursive: true });
 const missing = new Map();
@@ -33,16 +34,18 @@ for (const { shots } of selected) {
 if (missing.size) {
   const synthesize = `
 import json, os, sys
+import numpy as np
 from vieneu import Vieneu
 job = json.load(sys.stdin)
-tts = Vieneu(backend="onnx") if job["engine"] == "turbo" else Vieneu(mode=job["engine"])
+tts = Vieneu(backend="onnx")
 for cue in job["cues"]:
-    temporary = cue["path"] + ".part.wav"
-    tts.save(tts.infer(cue["text"], voice=job["voice"]), temporary)
+    temporary = cue["path"] + f".{os.getpid()}.part.wav"
+    np.random.seed(42)
+    tts.save(tts.infer(cue["text"], voice=job["voice"], **job["delivery"]), temporary)
     os.replace(temporary, cue["path"])
 `;
   execFileSync(python, ['-c', synthesize], {
-    input: JSON.stringify({ engine, voice, cues: [...missing.values()] }), stdio: ['pipe', 'inherit', 'inherit'],
+    input: JSON.stringify({ voice, delivery, cues: [...missing.values()] }), stdio: ['pipe', 'inherit', 'inherit'],
   });
 }
 
@@ -76,7 +79,7 @@ try {
         ffmpeg(['-i', movie, '-f', 'concat', '-safe', '0', '-i', list,
           '-map', '0:v:0', '-map', '1:a:0', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=8',
           '-ar', '48000', '-ac', '1', '-b:a', '128k', '-c:a', 'aac', '-c:v', 'copy',
-          '-metadata:s:a:0', 'language=vie', '-metadata:s:a:0', 'title=Vietnamese — Thùy Dung',
+          '-metadata:s:a:0', 'language=vie', '-metadata:s:a:0', `title=Vietnamese — ${voice}`,
           '-movflags', '+faststart', '-t', String(clip.duration), temp]);
         await rename(temp, movie);
       } finally {
