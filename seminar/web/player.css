@@ -335,10 +335,55 @@ h1, h2, figure, p { margin: 0; }
 .takeaway { font-size: 2.45cqw; font-weight: 650; color: var(--teal); }
 .dark .takeaway { color: var(--mint); }
 .math {
-  display: block; color: var(--teal); font-family: "Cambria Math", "STIX Two Text", Georgia, serif;
-  font-weight: 600; font-size: 4.25cqw; letter-spacing: -.028em; line-height: 1.17;
+  display: block; color: var(--teal); font-family: "KaTeX_Main", "STIX Two Text", Georgia, serif;
+  font-weight: 500; font-size: 3.85cqw; letter-spacing: -.01em; line-height: 1.22;
 }
+.math .katex { font-size: 0.94em; color: inherit; }
 .math sub { font-size: .55em; }
+.dual-audit-grid {
+  position: absolute; inset: 24% 7% 12%;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.2cqw; align-items: stretch;
+}
+.audit-sheet {
+  display: grid; align-content: start; gap: .9cqw;
+  padding: 1.65cqw 1.85cqw; background: var(--sheet);
+  border-top: .35cqw solid var(--teal); box-shadow: var(--paper-shadow);
+}
+.audit-sheet.is-brick { border-top-color: var(--brick); }
+.audit-sheet .audit-kicker {
+  font: 600 1.22cqw "IBM Plex Mono", Menlo, monospace; color: var(--teal); letter-spacing: .02em;
+}
+.audit-sheet.is-brick .audit-kicker { color: var(--brick); }
+.audit-sheet h2 {
+  font: 700 2.55cqw/1.1 Georgia, serif; color: var(--ink); letter-spacing: -.03em;
+}
+.audit-sheet .audit-metric {
+  font: 700 4.6cqw/1 Georgia, serif; color: var(--teal); letter-spacing: -.05em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.audit-sheet.is-brick .audit-metric { color: var(--brick); }
+.audit-sheet p { font-size: 1.62cqw; color: var(--muted); line-height: 1.38; }
+.audit-sheet .audit-rule {
+  padding-top: .85cqw; border-top: 1px solid var(--rule);
+  font-size: 1.48cqw; color: var(--ink); line-height: 1.35;
+}
+.audit-sheet .audit-rule code { font: 600 1.36cqw "IBM Plex Mono", Menlo, monospace; color: var(--teal); }
+.audit-sheet.is-brick .audit-rule code { color: var(--brick); }
+.domain-culprit {
+  display: flex; align-items: baseline; gap: 1.4cqw; margin-top: .5cqw;
+  padding: .95cqw 1.3cqw; background: var(--sheet); border-top: .35cqw solid var(--brick);
+  box-shadow: var(--paper-shadow);
+}
+.domain-culprit strong {
+  font: 700 3.4cqw/1 Georgia, serif; color: var(--brick); letter-spacing: -.04em; white-space: nowrap;
+}
+.domain-culprit span { font-size: 1.58cqw; color: var(--ink); line-height: 1.3; }
+.domain-culprit small { color: var(--muted); font-size: 1.32cqw; }
+.schema-guard {
+  display: grid; gap: .45em; font-size: max(12px, 1.35cqw); line-height: 1.35; color: var(--muted);
+}
+.schema-guard strong { color: var(--ink); font-size: 1.12em; }
+.schema-guard code { font: 600 0.92em "IBM Plex Mono", Menlo, monospace; color: var(--teal); }
 .rank-table { border-collapse: collapse; width: 100%; margin: 2.45cqw 0 1.6cqw; font-size: 2.48cqw; text-align: left; }
 .rank-table th, .rank-table td { border-bottom: 1px solid #49606a; padding: 1.08cqw; }
 .rank-table thead { color: var(--dim); font-size: 1.84cqw; }
@@ -1085,6 +1130,7 @@ h1, h2, figure, p { margin: 0; }
 }
 .editorial .evidence-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); }
 .editorial .evidence-claim { padding-top: 1.35cqw; border-top: .35cqw solid var(--teal); }
+.editorial .evidence-claim.compact-num > strong { font-size: 6.1cqw; }
 .editorial .chart-preview {
   background: #fff; border-radius: 0; box-shadow: var(--paper-shadow);
 }

@@ -106,19 +106,12 @@
       {\href{https://arxiv.org/abs/2406.08673}{\includegraphics[width=3.30cm]{assets/sources/helpsteer2.png}}};
     \node[copy,font=\fontsize{7.6}{9}\selectfont,text=rubricA] at (1.16,8.16)
       {\href{https://arxiv.org/abs/2406.08673}{HelpSteer2 · NeurIPS 2024 $\nearrow$}};
-    \node[copy] at (5.08,6.57)
-      {\href{https://huggingface.co/datasets/nvidia/HelpSteer2}{\includegraphics[width=2.74cm]{assets/brands/scale-ai.png}}};
-    \node[copy,font=\smalltype] at (5.08,7.13) {\textbf{Human ratings and review}};
-    \node[copy,font=\fontsize{7.4}{9}\selectfont,text=muted] at (5.08,7.84)
-      {Scale AI managed annotation and review.\\NVIDIA independently checked the ratings.};
-    \node[copy] at (10.31,7.25)
-      {\href{https://commons.wikimedia.org/wiki/File:Alexandr_Wang,_Chief_A.I._Officer,_Meta.jpg}{\includegraphics[height=2.20cm]{assets/sources/alexandr-wang.jpg}}};
-    \node[copy,font=\editorialtype{12}] at (12.03,6.55) {Alexandr Wang};
-    \node[copy,font=\fontsize{8}{10}\selectfont] at (12.03,7.08) {Scale AI founder\\and former CEO};
-    \node[copy,font=\fontsize{8}{10}\selectfont,text=rubricA] at (12.03,7.65)
-      {\href{https://scale.com/blog/scale-ai-announces-next-phase-of-company-evolution}{Joined Meta in 2025 $\nearrow$}};
-    \node[copy,font=\fontsize{7}{8}\selectfont,text=muted] at (12.03,8.13)
-      {Photo by Meta Platforms, Inc.\\\href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0 $\nearrow$}};
+    \node[copy,font=\smalltype] at (5.08,6.65) {\textbf{Strict anti-leakage boundary}};
+    \node[copy,font=\fontsize{8.2}{10.5}\selectfont,text=muted,text width=4.6cm] at (5.08,7.48)
+      {\texttt{Y\_true = helpfulness} (0–4) is the target. Four human auxiliary labels stay strictly out of $X$.};
+    \node[copy,font=\smalltype] at (10.15,6.65) {\textbf{Two dummy blocks (RQ1)}};
+    \node[copy,font=\fontsize{8.2}{10.5}\selectfont,text=muted,text width=4.6cm] at (10.15,7.48)
+      {\texttt{Task\_Domain} (4 levels) and \texttt{Length\_Tier} (3 tertiles) via $J-1$ encoding.};
     \provenance{NVIDIA release · Stratified public training sample · Seed 42}
   \end{keyframe}
   \end{frame}
@@ -129,14 +122,13 @@
   \begin{frame}[plain]
   \begin{keyframe}
     \node[heading,text=chalk,font=\displaytype{28}] at (8,1.24) {From a GPU run to an R dataset};
-    \node at (4.76,4.47) {\includegraphics[width=7.20cm]{assets/sources/datacenter-team.jpg}};
-    \node at (11.93,4.38) {\includegraphics[width=5.85cm]{assets/sources/a100-sxm4.jpg}};
-    \node[copy,text=dim,font=\tagtype] at (1.19,6.80) {%
-      \href{https://datacenters.google/discover-more/photo-gallery/}{Infrastructure context · Google Data Centers $\nearrow$}};
+    \node at (4.76,4.47) {\includegraphics[width=7.10cm,height=4.45cm,keepaspectratio]{assets/sources/colab-27b-run.jpg}};
+    \node at (11.93,4.38) {\includegraphics[width=5.85cm,height=4.45cm,keepaspectratio]{assets/sources/a100-sxm4.jpg}};
+    \node[copy,text=dim,font=\tagtype] at (1.19,6.80) {Verified Colab A100-80GB log · 2,000 rows · 41.07 min · 0 NaNs};
     \node[copy,text=dim,font=\tagtype] at (9.02,6.80) {%
       \href{https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/nvidia-ampere-architecture-whitepaper.pdf\#page=12}{NVIDIA Ampere white paper · Fig. 3 $\nearrow$}};
-    \node[copy,text=mint,font=\displaytype{15}] at (1.19,7.78) {Python scores the responses. R fits the weights.};
-    \node[source,text=dim] at (1.19,8.58) {Recorded Colab GPU · \RunGpu{} · \RunMemory{} GB VRAM reported};
+    \node[copy,text=mint,font=\displaytype{15}] at (1.19,7.78) {Python extracts features only. R runs 100\% of statistical modeling.};
+    \node[source,text=dim] at (1.19,8.58) {Recorded Colab GPU · \RunGpu{} · \RunMemory{} GB VRAM · Sequential 9B + 27B in bfloat16};
   \end{keyframe}
   \end{frame}}
 }

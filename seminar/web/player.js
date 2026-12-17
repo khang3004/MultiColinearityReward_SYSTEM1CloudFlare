@@ -392,6 +392,15 @@
     heading.className = 'slide-title';
     heading.textContent = slide.title;
     main.innerHTML = slide.content;
+    if (window.katex) {
+      for (const el of main.querySelectorAll('[data-katex]')) {
+        const tex = el.getAttribute('data-katex');
+        if (!tex) continue;
+        try {
+          window.katex.render(tex, el, { throwOnError: false, displayMode: el.classList.contains('math-display') });
+        } catch {}
+      }
+    }
     main.prepend(heading);
     stage.append(main);
     transition(previous, main, Math.sign(page - oldPage), sameTheme);

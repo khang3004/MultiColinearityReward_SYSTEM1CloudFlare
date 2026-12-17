@@ -53,6 +53,8 @@
     pcr: ['PCR scree plot', '../r_analysis/outputs/fig05_pcr_scree.png', 'The fraction of predictor variance explained by each principal component.'],
     bootstrap: ['Bootstrap intervals', 'assets/charts/seminar_bootstrap.png', 'Intervals from 1,000 pairs-bootstrap refits of the full training design.', 'assets/charts/seminar_bootstrap.pdf'],
     scaling: ['Scaling from 9B to 27B', '../r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png', 'Two Clef judges score the same responses. Compare conditioning, stability and held-out fit.'],
+    scalingSummary: ['RQ4 Scaling: 9B vs. 27B', 'assets/charts/seminar_scaling_summary.png', 'Clef-27B lifts Ridge Test R² (+34.4%) and 4×4 Discriminant Gap (+41.4%) while narrowing OLS CIs (−31%), yet still flips 3/10 signs.', 'assets/charts/seminar_scaling_summary.pdf'],
+    residuals: ['Faraway Residual Diagnostics', 'assets/charts/seminar_residuals.png', 'Five parallel diagonal stripes in Residuals vs. Fitted (discrete Y in {0..4}) and light Normal Q-Q tails justify Non-parametric Pairs Bootstrap.', 'assets/charts/seminar_residuals.pdf'],
     widths: ['Mean OLS interval width', 'assets/charts/seminar_scaling_width.png', 'Mean width of the 95% OLS bootstrap intervals on the same training responses.', '../r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png'],
     halo: ['The halo hypothesis', '../r_analysis/tikz/tikz_02_dag_halo.png', 'Project diagram of a possible mechanism. Causal identification would require a separate design.', '../r_analysis/tikz/tikz_02_dag_halo.pdf'],
     grpo: ['PPO and GRPO · DeepSeekMath', 'assets/sources/grpo-figure.png', 'Figure 4, cropped to the diagram. The group of rewards supplies the baseline in GRPO.', reference.grpoFigure],
@@ -193,39 +195,31 @@
         </div>
         <div class="dataset-sources">
           ${paperCredit('helpsteerPaper', 'Enlarge HelpSteer2 title page', 'HelpSteer2 · Wang et al. (2024)', 'Dataset paper · NeurIPS 2024')}
-          <aside class="dataset-credit" aria-label="Dataset credits">
-            <img src="assets/brands/scale-ai.png" alt="Scale AI">
-            <div><strong>Human ratings and quality checks</strong>
-            <p>Scale AI coordinated annotation and reviewed ratings. NVIDIA released the dataset and ran independent checks.</p>
-            ${external(sources.data, 'Dataset documentation')}</div>
+          <aside class="schema-guard" aria-label="Target and anti-leakage boundary">
+            <strong>Strict anti-leakage boundary</strong>
+            <p><code>Y_true = helpfulness</code> (0–4) is the sole response target. The 4 auxiliary human labels stay strictly out of <code>X</code> and serve only as the RQ2B baseline.</p>
           </aside>
-          <figure class="dataset-portrait">
-            <a href="${reference.wangPhoto}" target="_blank" rel="noopener" aria-label="Original portrait of Alexandr Wang">
-              <img src="assets/sources/alexandr-wang.jpg" width="500" height="750" alt="Alexandr Wang">
-            </a>
-            <figcaption><strong>Alexandr Wang</strong>
-              <span>Scale AI founder and former CEO</span>
-              ${external(reference.scaleTransition, 'Joined Meta in 2025')}
-              <small>Photo by Meta Platforms, Inc. · ${external(reference.wangPhotoLicense, 'CC BY-SA 4.0')}</small>
-            </figcaption>
-          </figure>
+          <aside class="schema-guard" aria-label="Categorical dummy blocks">
+            <strong>Two categorical dummy blocks (RQ1)</strong>
+            <p><code>Task_Domain</code> (4 levels, ref <code>General_QA</code>) and <code>Response_Length_Tier</code> (3 tertiles, ref <code>Short</code>) enter via <span data-katex="J - 1">J−1</span> encoding.</p>
+          </aside>
         </div>
-      </div><p class="slide-foot dataset-sample-foot">Stratified sample from the public training split · Seed 42</p>`,
+      </div><p class="slide-foot dataset-sample-foot">Stratified sample from the public training split · Seed 42 · ${external(sources.data, 'Dataset card')}</p>`,
     },
     {
       title: 'From a GPU run to an R dataset', theme: 'dark field-slide',
       content: `<figure class="field-photo">
-        <img src="assets/sources/datacenter-team.jpg" alt="Google data center staff at an infrastructure site">
-        <figcaption>Infrastructure context · ${external(sources.googlePhoto, 'Google Data Centers')}</figcaption>
+        <img src="assets/sources/colab-27b-run.jpg" alt="Colab A100-80GB terminal log showing 2,000 of 2,000 rows completed in 41.07 minutes with 0 NaNs">
+        <figcaption>Verified Colab A100-80GB extraction log · 2,000/2,000 rows · 41.07 min · 0 NaNs</figcaption>
       </figure>
       <div class="field-runtime">
         <figure class="module-photo" data-build="1">
           <img src="assets/sources/a100-sxm4.jpg" alt="NVIDIA A100 chip mounted on an SXM4 circuit board">
           <figcaption>A100 SXM4 module · ${external(sources.nvidiaPhoto, 'NVIDIA Ampere white paper, Fig. 3')}</figcaption>
         </figure>
-        <div class="field-spec" data-build="2"><strong>A100 · 80 GB</strong><span>Colab reported ${run.memory} GB of VRAM</span></div>
+        <div class="field-spec" data-build="2"><strong>A100 · 80 GB</strong><span>Colab reported ${run.memory} GB VRAM · Sequential 9B + 27B in bfloat16</span></div>
         <div class="field-handoff" data-build="3">
-          <p><b>Python</b> scores the responses. <b>R</b> fits the weights.</p>
+          <p><b>Python</b> extracts features only. <b>R</b> runs 100% of statistical modeling.</p>
           <div class="field-brands" aria-hidden="true">${mark('python')}${mark('colab')}${mark('nvidia')}<span class="brand-sep">→</span>${mark('r')}${mark('positron')}${mark('quarto')}</div>
         </div>
       </div><p class="slide-foot">${chartButton('preprocessedCsv', 'Preprocessed CSV (2,000 × 29)')} · ${chartButton('colabCsv', 'Verified Colab DataFrame')}</p>`,
@@ -312,19 +306,19 @@ boot$summary_by_model</code></pre>
     {
       title: 'One fit. Many sets of weights.', theme: 'editorial explanation derivation',
       content: `<div class="explain-body proof derivation-body">
-        <div><strong class="math">Xv = 0, &nbsp;v ≠ 0</strong><p>A nonzero direction disappears in the design matrix.</p></div>
-        <div data-build="2"><strong class="math">X(β + tv) = Xβ</strong><p>Move along that direction. Predictions and RSS stay fixed.</p></div>
-        <div class="example-band" data-build="3"><span>Dummy-variable trap</span>
-          <b class="math">1 = D₁ + D₂ + D₃ + D₄</b><p>Keep an intercept and omit one domain level.</p></div>
+        <div><strong class="math" data-katex="X\\mathbf{v} = \\mathbf{0}, \\quad \\mathbf{v} \\neq \\mathbf{0}">Xv = 0, v ≠ 0</strong><p>A nonzero direction vanishes in the design matrix: <code>rank = 4 &lt; 5</code>, <code>NA</code> in <code>lm()</code>.</p></div>
+        <div data-build="2"><strong class="math" data-katex="X(\\boldsymbol{\\beta} + t\\mathbf{v}) = X\\boldsymbol{\\beta}">X(β + tv) = Xβ</strong><p>Move along that null direction. Predictions and RSS stay fixed.</p></div>
+        <div class="example-band" data-build="3"><span>Dummy-variable trap (exact collinearity)</span>
+          <b class="math" data-katex="\\mathbf{1} = D_1 + D_2 + D_3 + D_4">1 = D₁ + D₂ + D₃ + D₄</b><p>Keep an intercept and drop one reference level (<code>General_QA</code>, <code>Short</code>).</p></div>
       </div><p class="slide-foot">Exact rank deficiency · ${chartButton('farawayBook', 'Faraway, 3rd ed. · Ch. 8')}</p>`,
     },
     {
       title: 'Small singular values amplify noise', theme: 'editorial explanation derivation',
       content: `<div class="explain-body proof derivation-body">
-        <div><strong class="math">X = UΣVᵀ</strong><p>The singular value sₖ measures how much X stretches direction vₖ.</p></div>
-        <div data-build="2"><strong class="math">vₖᵀβ̂ = (uₖᵀy) / sₖ</strong><p>The least-squares estimate divides the response projection by sₖ.</p></div>
-        <div class="example-band" data-build="3"><b class="math">Var(vₖᵀβ̂ ∣ X) = σ² / sₖ²</b>
-          <p>Ten times smaller sₖ gives 100 times more variance.</p></div>
+        <div><strong class="math" data-katex="X = U\\Sigma V^\\top">X = UΣVᵀ</strong><p>Singular value <span data-katex="s_k">s_k</span> measures how much <span data-katex="X">X</span> stretches direction <span data-katex="v_k">v_k</span>. Condition number <span data-katex="\\kappa = s_{\\max}/s_{\\min}">κ</span>.</p></div>
+        <div data-build="2"><strong class="math" data-katex="v_k^\\top \\hat{\\beta} = \\dfrac{u_k^\\top y}{s_k}">vₖᵀβ̂ = (uₖᵀy) / sₖ</strong><p>Least squares divides the response projection by <span data-katex="s_k">s_k</span>.</p></div>
+        <div class="example-band" data-build="3"><b class="math" data-katex="\\operatorname{Var}(v_k^\\top \\hat{\\beta} \\mid X) = \\dfrac{\\sigma^2}{s_k^2}">Var(vₖᵀβ̂ | X) = σ² / sₖ²</b>
+          <p>Ten times smaller <span data-katex="s_k">s_k</span> inflates coefficient variance 100×.</p></div>
       </div><p class="slide-foot">Full column rank · Centered design · Homoskedastic errors · ${chartButton('correlation', 'Observed 10×10 heatmap')} · ${chartButton('farawayBook', 'Faraway, 3rd ed. · Ch. 8')}</p>`,
     },
   ];
@@ -352,7 +346,7 @@ boot$summary_by_model</code></pre>
     title: 'A shared impression can drive several scores', theme: 'editorial explanation halo',
     content: `<div class="explain-body split-explain">
       <div class="proof compact-proof">
-        <div><strong class="math">xⱼ = λⱼh + eⱼ</strong><p>A common impression h can pull rubrics together.</p></div>
+        <div><strong class="math" data-katex="x_j = \\lambda_j h + e_j">xⱼ = λⱼh + eⱼ</strong><p>A common impression <span data-katex="h">h</span> pulls distinct rubrics together.</p></div>
         <div data-build="2"><strong>Same rows, two rating sources</strong><p>Compare overlap within each four-score design.</p></div>
         <div data-build="3"><strong>Compare across sources</strong><p>Do matched attributes correlate more than off-diagonal pairs?</p></div>
       </div>
@@ -369,11 +363,11 @@ boot$summary_by_model</code></pre>
   const remedySlide = {
     title: 'How each remedy changes the fit', theme: 'editorial explanation methods',
     content: `<div class="explain-body remedy-grid">
-      <article><strong>Ridge</strong><b class="math">λ‖β‖₂²</b><p>Shrinks weak directions smoothly.</p></article>
-      <article data-build="2"><strong>Lasso</strong><b class="math">λ‖β‖₁</b><p>Can set redundant weights to zero.</p></article>
-      <article data-build="3"><strong>Elastic Net</strong><b class="math">L₁ + L₂</b><p>Balances selection and shrinkage.</p></article>
-      <article data-build="4"><strong>PCR</strong><b class="math">β̂ = V<sub>k</sub>α̂</b><p>Fits retained PCs, then maps weights back.</p></article>
-    </div><p class="slide-foot">Same training folds · ${chartButton('ridge', 'Ridge path')} ${chartButton('lasso', 'Lasso path')} ${chartButton('pcr', 'PCR scree')}</p>`,
+      <article><strong>Ridge</strong><b class="math" data-katex="\\lambda \\|\\boldsymbol{\\beta}\\|_2^2">λ‖β‖₂²</b><p>Shrinks weak directions smoothly.</p></article>
+      <article data-build="2"><strong>Lasso</strong><b class="math" data-katex="\\lambda \\|\\boldsymbol{\\beta}\\|_1">λ‖β‖₁</b><p>Sets redundant collinear weights to exact zero.</p></article>
+      <article data-build="3"><strong>Elastic Net</strong><b class="math" data-katex="\\alpha\\lambda\\|\\boldsymbol{\\beta}\\|_1 + \\tfrac{1-\\alpha}{2}\\lambda\\|\\boldsymbol{\\beta}\\|_2^2">L₁ + L₂</b><p>Groups correlated rubrics while pruning noise.</p></article>
+      <article data-build="4"><strong>PCR</strong><b class="math" data-katex="\\hat{\\boldsymbol{\\gamma}}_{\\text{std}} = A_{1:l^*}\\hat{\\boldsymbol{\\alpha}}_{1:l^*}">γ̂ = Aα̂</b><p>Fits retained PCs, then back-projects to original rubrics.</p></article>
+    </div><p class="slide-foot">Same 10-fold CV split · ${chartButton('ridge', 'Ridge path')} ${chartButton('lasso', 'Lasso path')} ${chartButton('pcr', 'PCR scree')}</p>`,
   };
 
   window.seminarSlides = [
@@ -387,7 +381,7 @@ boot$summary_by_model</code></pre>
         <span>Statistical Modeling</span>
       </div>
       <div class="premiere-copy">
-        <p>How overlapping rubric scores can change which answer a model learns from.</p>
+        <p>How collinear rubrics and dummy-variable traps distort linear weights — and flip which answer a reward model learns from.</p>
         <a class="premiere-start" href="web/present.html#slide-2" data-jump="2">Choose an answer <span aria-hidden="true">→</span></a>
       </div>
       <p class="slide-foot">HCMUS · Statistical Modeling · ${data.SampleSize} HelpSteer2 responses</p>`,
@@ -431,13 +425,44 @@ boot$summary_by_model</code></pre>
       </div><p class="slide-foot">HelpSteer2 training split · Correlation and slope are on different scales</p>`,
     },
     {
-      title: 'Does task domain add information?', theme: 'editorial domain-audit',
+      title: 'RQ1: Task domain shifts the intercept — Coding is the culprit', theme: 'editorial domain-audit',
       content: `<div class="domain-comparison">
         <div class="domain-model"><b>Rubrics + length</b><i></i><strong>100%</strong></div>
         <div class="domain-model domain-added" data-build="2"><b>+ Task domain</b><i style="--retained:${Number(data.DomainResidual) / 100}"></i><strong>${data.DomainResidual}%</strong></div>
         <p class="domain-axis">Training residual sum of squares · relative to the reduced model</p>
-        <div class="domain-verdict" data-build="3"><strong>${data.DomainGain}%</strong><span>Less residual variation<br><small>F(${data.DomainDf}, ${data.DomainResidDf}) = ${data.DomainF} · p = ${data.DomainPMantissa} × 10<sup>${data.DomainPExponent.replace('-', '−')}</sup></small></span></div>
-      </div><p class="slide-foot">RQ1 · Nested OLS models fit to the same training rows · All domain levels tested jointly</p>`,
+        <div class="domain-verdict" data-build="3"><strong>${data.DomainGain}%</strong><span>Less residual variation<br><small>Partial F(${data.DomainDf}, ${data.DomainResidDf}) = ${data.DomainF} · p = ${data.DomainPMantissa} × 10<sup>${data.DomainPExponent.replace('-', '−')}</sup></small></span></div>
+        <div class="domain-culprit" data-build="4"><strong>${data.CodingBeta}</strong><span><b>Coding vs. General_QA</b> (holding all 10 rubrics fixed) · Clef-9B systematically under-scores code.<br><small>p = ${data.CodingPMantissa} × 10<sup>${data.CodingPExponent.replace('-', '−')}</sup> · 95% CI [${data.CodingLow}, ${data.CodingHigh}]</small></span></div>
+      </div><p class="slide-foot">RQ1 · Nested OLS models on n = ${data.TrainSize} · Math (−0.114) and Creative (+0.082) are non-significant</p>`,
+    },
+    {
+      title: 'Type I vs. Type III SS & Mean-Centering', theme: 'editorial explanation',
+      content: `<div class="dual-audit-grid">
+        <article class="audit-sheet">
+          <span class="audit-kicker">ANOVA ORDER TRAP · LENGTH BIAS</span>
+          <h2>Type I fakes Length Bias</h2>
+          <div class="audit-metric">F = ${data.TypeOneLengthF} → ${data.TypeThreeLengthF}</div>
+          <p>Entering <code>Response_Length_Tier</code> early in sequential Type I SS yields <span data-katex="p = ${data.TypeOneLengthPMantissa} \\times 10^{${data.TypeOneLengthPExponent}}"></span> — a classic order artifact.</p>
+          <div class="audit-rule" data-build="2">Order-invariant <b>Type III SS</b> drops Length to marginal (<code>p = ${data.TypeThreeLengthP}</code>) once the 10 rubrics are controlled.</div>
+        </article>
+        <article class="audit-sheet is-brick" data-build="3">
+          <span class="audit-kicker">STRUCTURAL MULTICOLLINEARITY · INTERACTION</span>
+          <h2>Mean-Centering cures GVIF</h2>
+          <div class="audit-metric">${data.DomainGvifRaw} → ${data.DomainGvifCentered}</div>
+          <p>Adding raw <code>X4_depth × Task_Domain</code> inflates <code>Task_Domain</code> <span data-katex="\\operatorname{GVIF}_{\\text{adj}}">GVIF_adj</span> to <b>${data.DomainGvifRaw}</b>.</p>
+          <div class="audit-rule">Centering <span data-katex="X_4^{\\text{c}} = X_4 - \\bar{X}_4"></span> collapses <span data-katex="\\operatorname{GVIF}_{\\text{adj}}">GVIF_adj</span> to <b>${data.DomainGvifCentered}</b> without changing predictions or <span data-katex="R^2">R²</span>.</div>
+        </article>
+      </div><p class="slide-foot">RQ1 · car::Anova(type = 3) and mean-centered interaction diagnostics (Faraway, Ch. 8)</p>`,
+    },
+    {
+      title: 'Five residual bands justify Pairs Bootstrap', theme: 'editorial chart-slide',
+      content: `<div class="evidence-layout">
+          <div class="evidence-claim">
+            <strong>5 bands</strong><span>Discrete Y ∈ {0, 1, 2, 3, 4}</span>
+            <p>Residuals vs. Fitted forms 5 parallel diagonal stripes; Q-Q shows light discrete tails.</p>
+            <p class="evidence-detail" data-build="2">At n = ${data.TrainSize}, CLT keeps t/F tests robust — and motivates <b>Non-parametric Pairs Bootstrap (R = 1,000)</b> for distribution-free CIs.</p>
+          </div>
+          ${chartPreview('residuals')}
+        </div><p class="slide-foot">Faraway, Ch. 6 &amp; 12 · OLS residual diagnostics on the full training design</p>`,
     },
     haloSlide,
     movie('Judge scores move together', '03_halo_vs_human_threejs', 44),
@@ -447,7 +472,7 @@ boot$summary_by_model</code></pre>
           <div class="evidence-claim">
             <strong>${number(data.VifRatio, '×', 1)}</strong><span>Maximum VIF</span>
             <p>Clef 9B <b>${data.MatchJudgeVif}</b> · Human <b>${data.MatchHumanVif}</b></p>
-            <p class="evidence-detail" data-build="2">Outlined cells mark intended matches across raters.</p>
+            <p class="evidence-detail" data-build="2"><code>X4_depth</code> correlates equally with <code>human_verbosity</code> (+0.365) and <code>human_complexity</code> (+0.365) — conflating length with depth.</p>
             <div class="evidence-actions" data-build="2">${chartButton('correlation', 'Ten-rubric heatmap')} ${chartButton('discriminant', 'Original R plot')}</div>
           </div>
           ${chartPreview('matched')}
@@ -460,24 +485,43 @@ boot$summary_by_model</code></pre>
       content: `<div class="evidence-layout">
           <div class="evidence-claim">
             <strong>${number(data.LassoFlip, '%', 2)}</strong><span>Lasso opposite-sign rate</span>
-            <p>OLS ${data.OlsFlip}% · Ridge ${data.RidgeFlip}%</p>
-            <p class="evidence-detail" data-build="2">The vertical line marks zero. Each row shows one rubric.</p>
+            <p>OLS ${data.OlsFlip}% · Ridge ${data.RidgeFlip}% (CI −${data.RidgeWidthDrop}%)</p>
+            <p class="evidence-detail" data-build="2">Ridge narrows CIs by ${data.RidgeWidthDrop}% but still flips <code>X5_clarity</code> (${data.RidgeClarityFlip}%) and <code>X4_depth</code> (${data.RidgeDepthFlip}%).</p>
           </div>
           ${chartPreview('bootstrap')}
         </div><p class="slide-foot">RQ3 · 1,000 pairs bootstrap resamples · Marginal correlation supplies the reference sign</p>`,
     },
+    {
+      title: 'PCR & Non-Negative Ridge', theme: 'editorial explanation',
+      content: `<div class="dual-audit-grid">
+        <article class="audit-sheet">
+          <span class="audit-kicker">UNSUPERVISED LIMIT · PCR &amp; ELASTIC NET</span>
+          <h2>PCR keeps ${data.Components} of ${data.MaxComponents} PCs</h2>
+          <div class="audit-metric">${data.Components} / ${data.MaxComponents} PCs</div>
+          <p>Because PCR maximizes <span data-katex="\\operatorname{Var}(X)">Var(X)</span> without seeing <span data-katex="Y">Y</span>, 10-fold CV must keep nearly all components. PC1 is the uniform Halo; PC2 is Length &amp; Style.</p>
+          <div class="audit-rule" data-build="2"><b>Elastic Net</b> (<span data-katex="\\alpha = 0.5"></span>) groups collinear rubrics and matches held-out fit (Test <span data-katex="R^2 = ${data.EnetRsq}"></span>).</div>
+        </article>
+        <article class="audit-sheet is-brick" data-build="3">
+          <span class="audit-kicker">SAFE DEPLOYMENT RULE · ZERO REWARD HACKING</span>
+          <h2>Lasso or Non-Negative Ridge</h2>
+          <div class="audit-metric">lower.limits = 0</div>
+          <p>Use <b>Lasso</b> (${data.LassoFlip}% flips, Test <span data-katex="R^2 = ${data.LassoRsq}"></span>) when pruning 5/10 redundant rubrics is allowed.</p>
+          <div class="audit-rule">When all 10 monotonic rubrics must stay active, enforce <b>Non-Negative Ridge</b> (<code>glmnet(..., lower.limits = 0)</code>) to guarantee zero sign flips.</div>
+        </article>
+      </div><p class="slide-foot">RQ3 · Shared 10-fold CV across all 5 models · ${chartButton('pcr', 'PCR scree')} ${chartButton('lasso', 'Lasso path')}</p>`,
+    },
     movie('A larger judge, similar collinearity', '05_scaling_paradox_9b_27b_threejs', 34),
     {
-      title: 'Narrower intervals at 27B', theme: 'editorial chart-slide',
+      title: '27B lifts fit and validity — not the Halo', theme: 'editorial chart-slide',
       content: `<div class="evidence-layout">
-          <div class="evidence-claim">
-            <strong>${number(data.IntervalDrop, '%')}</strong><span>Narrower OLS intervals</span>
-            <p>Mean width · ${data.SmallCI} → ${data.LargeCI}</p>
-            <p class="evidence-detail" data-build="2">Condition number · ${data.SmallKappa} → ${data.LargeKappa}<br>Mean S<sub>xx</sub> grows ${data.SpreadRatio}×</p>
-            <div class="evidence-actions" data-build="2">${chartButton('scaling', 'Full scaling audit')}</div>
+          <div class="evidence-claim compact-num">
+            <strong>+${data.RsqLift}%</strong><span>Ridge Test R² (${data.SmallRidge} → ${data.LargeRidge})</span>
+            <p>4×4 Gap <b>+${data.GapLift}%</b> (${data.GapSmall} → ${data.GapLarge}) · CI <b>−${data.IntervalDrop}%</b></p>
+            <p class="evidence-detail" data-build="2"><b>Paradox:</b> GVIF<sub>adj</sub> still rises (${data.SmallGvif} → ${data.LargeGvif}), κ rises (${data.SmallKappa} → ${data.LargeKappa}), and <b>${data.LargeFlips}/10</b> rubrics still flip sign. Narrower CIs come from ${data.SpreadRatio}× wider <span data-katex="S_{xx}">S_xx</span>.</p>
+            <div class="evidence-actions" data-build="2">${chartButton('scaling', 'Full R scaling plot')}</div>
           </div>
-          ${chartPreview('widths')}
-        </div><p class="slide-foot">RQ4 · Clef 9B → 27B · Same training rows</p>`,
+          ${chartPreview('scalingSummary')}
+        </div><p class="slide-foot">RQ4 · Clef-flash (9B) vs. Clef Flagship (27B) · Same 2,000 HelpSteer2 rows on A100-80GB</p>`,
     },
     {
       title: 'Before you use the weights', theme: 'dark recap summary-slide', recap: true,

@@ -73,13 +73,26 @@ s <- scaling$scaling_tbl
 bs <- boot$summary_by_model
 inter <- diag$gvif_inter_raw$GVIF_adj[grepl(":", diag$gvif_inter_raw$Term)]
 centered <- diag$gvif_inter_centered$GVIF_adj[grepl(":", diag$gvif_inter_centered$Term)]
+dom_gvif_raw <- diag$gvif_inter_raw$GVIF_adj[diag$gvif_inter_raw$Term == "Task_Domain"]
+dom_gvif_cen <- diag$gvif_inter_centered$GVIF_adj[diag$gvif_inter_centered$Term == "Task_Domain"]
 helpfulness <- table(factor(c(dat$y_train, dat$y_test), levels = 0:4))
 domain <- diag$partial_f_domain
 domain_loss_ratio <- domain$RSS[2] / domain$RSS[1]
 domain_p <- strsplit(sprintf("%.2e", domain[["Pr(>F)"]][2]), "e", fixed = TRUE)[[1]]
+coding <- subset(diag$tidy_full, term == "Task_DomainCoding")
+coding_p <- strsplit(sprintf("%.2e", coding$p.value), "e", fixed = TRUE)[[1]]
+len_t1_f <- diag$anova_type1_reordered["Response_Length_Tier", "F value"]
+len_t1_p <- strsplit(sprintf("%.2e", diag$anova_type1_reordered["Response_Length_Tier", "Pr(>F)"]), "e", fixed = TRUE)[[1]]
+len_t3_f <- diag$anova_type3["Response_Length_Tier", "F value"]
+len_t3_p <- diag$anova_type3["Response_Length_Tier", "Pr(>F)"]
 clarity <- subset(diag$paradox_table, term == "X5_clarity")
 clarity_interval <- subset(boot$boot_long, Model == "OLS" & Predictor == "X5_clarity")
-stopifnot(nrow(clarity) == 1L, nrow(clarity_interval) == 1L)
+ridge_clarity <- subset(boot$boot_long, Model == "Ridge" & Predictor == "X5_clarity")
+ridge_depth <- subset(boot$boot_long, Model == "Ridge" & Predictor == "X4_depth")
+mc <- fits$model_comparison
+enet_r2 <- mc$Test_R2[grepl("Elastic", mc$Model)]
+lasso_r2 <- mc$Test_R2[grepl("Lasso", mc$Model)]
+stopifnot(nrow(clarity) == 1L, nrow(clarity_interval) == 1L, nrow(coding) == 1L)
 commands <- c(
   SampleSize = format(nrow(dat$train_df) + nrow(dat$test_df), big.mark = ","),
   TrainSize = format(nrow(dat$train_df), big.mark = ","),
@@ -87,12 +100,21 @@ commands <- c(
   MatchHumanVif = sprintf("%.2f", vif[1]), MatchJudgeVif = sprintf("%.2f", vif[2]),
   VifRatio = sprintf("%.1f", vif[2] / vif[1]),
   RawInteraction = sprintf("%.2f", inter), CenteredInteraction = sprintf("%.2f", centered),
+  DomainGvifRaw = sprintf("%.3f", dom_gvif_raw), DomainGvifCentered = sprintf("%.3f", dom_gvif_cen),
   DomainF = sprintf("%.2f", domain$F[2]),
   DomainDf = as.character(domain$Df[2]),
   DomainResidDf = as.character(domain$Res.Df[2]),
   DomainPMantissa = domain_p[1], DomainPExponent = as.character(as.integer(domain_p[2])),
   DomainResidual = sprintf("%.2f", 100 * domain_loss_ratio),
   DomainGain = sprintf("%.2f", 100 * (1 - domain_loss_ratio)),
+  CodingBeta = sprintf("%+.3f", coding$estimate),
+  CodingLow = sprintf("%.3f", coding$conf.low),
+  CodingHigh = sprintf("%.3f", coding$conf.high),
+  CodingPMantissa = coding_p[1], CodingPExponent = as.character(as.integer(coding_p[2])),
+  TypeOneLengthF = sprintf("%.2f", len_t1_f),
+  TypeOneLengthPMantissa = len_t1_p[1], TypeOneLengthPExponent = as.character(as.integer(len_t1_p[2])),
+  TypeThreeLengthF = sprintf("%.2f", len_t3_f),
+  TypeThreeLengthP = sprintf("%.3f", len_t3_p),
   ClarityR = sprintf("%+.3f", clarity$Marginal_r_with_Y),
   ClarityBeta = sprintf("%+.3f", clarity$estimate),
   ClarityLow = sprintf("%+.3f", clarity_interval$CI_Low),
@@ -103,17 +125,30 @@ commands <- c(
   OlsFlipExact = sprintf("%.2f", bs$Mean_Sign_Flip_Pct[1]),
   RidgeFlipExact = sprintf("%.2f", bs$Mean_Sign_Flip_Pct[2]),
   LassoFlip = sprintf("%.2f", bs$Mean_Sign_Flip_Pct[3]),
+  RidgeWidthDrop = sprintf("%.1f", 100 * (1 - bs$Mean_CI_Width[2] / bs$Mean_CI_Width[1])),
+  RidgeClarityFlip = sprintf("%.1f", ridge_clarity$Sign_Flip_Rate_Pct),
+  RidgeDepthFlip = sprintf("%.1f", ridge_depth$Sign_Flip_Rate_Pct),
+  EnetRsq = sprintf("%.3f", enet_r2[1]),
+  LassoRsq = sprintf("%.3f", lasso_r2[1]),
   SmallKappa = sprintf("%.2f", s$Condition_Number[1]),
   LargeKappa = sprintf("%.2f", s$Condition_Number[2]),
+  SmallGvif = sprintf("%.3f", s$Max_GVIF_adj[1]),
+  LargeGvif = sprintf("%.3f", s$Max_GVIF_adj[2]),
   SmallCI = sprintf("%.3f", s$OLS_Mean_CI_Width[1]),
   LargeCI = sprintf("%.3f", s$OLS_Mean_CI_Width[2]),
   IntervalDrop = as.character(round(100 * (1 - s$OLS_Mean_CI_Width[2] / s$OLS_Mean_CI_Width[1]))),
   SmallRidge = sprintf("%.3f", s$Ridge_Test_R2[1]),
   LargeRidge = sprintf("%.3f", s$Ridge_Test_R2[2]),
+  RsqLift = sprintf("%.1f", 100 * (s$Ridge_Test_R2[2] / s$Ridge_Test_R2[1] - 1)),
+  GapSmall = sprintf("%+.3f", s$Diag_Validity_Gap[1]),
+  GapLarge = sprintf("%+.3f", s$Diag_Validity_Gap[2]),
+  GapLift = sprintf("%.1f", 100 * (s$Diag_Validity_Gap[2] / s$Diag_Validity_Gap[1] - 1)),
+  LargeFlips = as.character(s$OLS_Sign_Flips[2]),
   SpreadRatio = sprintf("%.2f", payload$sxx_ratio),
   StrongAngle = sprintf("%.2f", acos(payload$correlation$value) * 180 / pi),
   Gap = sprintf("%+.3f", s$Diag_Validity_Gap[1]),
   Components = as.character(fits$opt_ncomp),
+  MaxComponents = as.character(ncol(dat$X_train)),
   HelpZero = as.character(helpfulness[1]), HelpOne = as.character(helpfulness[2]),
   HelpTwo = as.character(helpfulness[3]), HelpThree = as.character(helpfulness[4]),
   HelpFour = as.character(helpfulness[5])
@@ -204,5 +239,68 @@ widths <- ggplot(interval_widths, aes(Judge, Width, fill = Judge)) +
   theme_projection + theme(panel.grid.minor = element_blank(), panel.grid.major.x = element_blank())
 ggsave(file.path(chart_dir, "seminar_scaling_width.png"), widths,
        width = 7.4, height = 4.4, dpi = 160)
+
+# Faraway Residual Diagnostics (5 parallel diagonal bands + Normal Q-Q, pure ggplot2)
+fit_vals <- fitted(diag$mod_full)
+res_vals <- residuals(diag$mod_full)
+std_vals <- sort(rstandard(diag$mod_full))
+theo_q <- qnorm(ppoints(length(std_vals)))
+qq_slope <- diff(quantile(std_vals, c(0.25, 0.75))) / diff(qnorm(c(0.25, 0.75)))
+qq_int <- quantile(std_vals, 0.25) - qq_slope * qnorm(0.25)
+
+diag_pts <- rbind(
+  data.frame(Panel = "Residuals vs. Fitted (5 discrete bands)", x = fit_vals, y = res_vals),
+  data.frame(Panel = "Normal Q-Q (light discrete tails)", x = theo_q, y = std_vals)
+)
+diag_pts$Panel <- factor(diag_pts$Panel, levels = c(
+  "Residuals vs. Fitted (5 discrete bands)",
+  "Normal Q-Q (light discrete tails)"
+))
+diag_lines <- data.frame(
+  Panel = factor(c("Residuals vs. Fitted (5 discrete bands)", "Normal Q-Q (light discrete tails)"),
+                 levels = levels(diag_pts$Panel)),
+  intercept = c(0, qq_int),
+  slope = c(0, qq_slope)
+)
+resid_combo <- ggplot(diag_pts, aes(x, y)) +
+  geom_point(alpha = .42, size = 1.35, colour = "#2249BE") +
+  geom_abline(data = diag_lines, aes(intercept = intercept, slope = slope),
+              linetype = 2, colour = "#9E4120", linewidth = .7) +
+  facet_wrap(~ Panel, scales = "free", ncol = 2) +
+  labs(x = "Fitted value / Theoretical normal quantile", y = "Residual / Std. residual") +
+  theme_projection +
+  theme(strip.text = element_text(size = 11.5, face = "bold", colour = ink),
+        panel.grid.minor = element_blank())
+ggsave(file.path(chart_dir, "seminar_residuals.pdf"), resid_combo,
+       width = 8.4, height = 4.2, device = grDevices::pdf)
+ggsave(file.path(chart_dir, "seminar_residuals.png"), resid_combo,
+       width = 8.4, height = 4.2, dpi = 160)
+
+# RQ4 3-panel scaling summary: Ridge Test R2, 4x4 Discriminant Gap, OLS CI Width
+lbl_r2 <- sprintf("Ridge Test R2 (+%.1f%%)", 100 * (s$Ridge_Test_R2[2] / s$Ridge_Test_R2[1] - 1))
+lbl_gap <- sprintf("4x4 Discriminant Gap (+%.1f%%)", 100 * (s$Diag_Validity_Gap[2] / s$Diag_Validity_Gap[1] - 1))
+lbl_ci <- sprintf("OLS 95%% CI Width (-%d%%)", round(100 * (1 - s$OLS_Mean_CI_Width[2] / s$OLS_Mean_CI_Width[1])))
+scale_df <- data.frame(
+  Metric = factor(rep(c(lbl_r2, lbl_gap, lbl_ci), each = 2), levels = c(lbl_r2, lbl_gap, lbl_ci)),
+  Judge = factor(rep(c("Clef 9B", "Clef 27B"), 3), levels = c("Clef 9B", "Clef 27B")),
+  Value = c(s$Ridge_Test_R2[1], s$Ridge_Test_R2[2],
+            s$Diag_Validity_Gap[1], s$Diag_Validity_Gap[2],
+            s$OLS_Mean_CI_Width[1], s$OLS_Mean_CI_Width[2])
+)
+scale_panel <- ggplot(scale_df, aes(Judge, Value, fill = Judge)) +
+  geom_col(width = .52) +
+  geom_text(aes(label = sprintf("%.3f", Value)), vjust = -.45, colour = ink, size = 4.5, fontface = "bold") +
+  facet_wrap(~ Metric, scales = "free_y", ncol = 3) +
+  scale_fill_manual(values = c("Clef 9B" = "#9E4120", "Clef 27B" = "#2249BE"), guide = "none") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.24))) +
+  labs(x = NULL, y = NULL) +
+  theme_projection +
+  theme(panel.grid.minor = element_blank(),
+        panel.grid.major.x = element_blank(),
+        strip.text = element_text(size = 11.5, face = "bold", colour = ink))
+ggsave(file.path(chart_dir, "seminar_scaling_summary.pdf"), scale_panel,
+       width = 8.4, height = 4.4, device = grDevices::pdf)
+ggsave(file.path(chart_dir, "seminar_scaling_summary.png"), scale_panel,
+       width = 8.4, height = 4.4, dpi = 160)
 
 invisible(grDevices::dev.off())

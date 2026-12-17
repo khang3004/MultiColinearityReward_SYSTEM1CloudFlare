@@ -84,7 +84,7 @@
   \node[copy,text=rubricA,font=\tagtype] at (3.64,1.33) {Statistical Modeling};
   \node[copy,font=\rmfamily\fontsize{31}{32}\selectfont\bfseries] at (1.08,3.69)
     {Same fit.\\\fitline[6.47cm]{New winner.}};
-  \node[copy,text=muted,font=\smalltype] at (1.15,5.70) {How overlapping rubric scores\\can change which answer a model\\learns from.};
+  \node[copy,text=muted,font=\smalltype] at (1.15,5.70) {How collinear rubrics and dummy-variable\\traps distort linear weights and flip\\which answer a model learns from.};
   \fill[rubricA,rounded corners=3pt] (1.12,7.13) rectangle (5.87,8.02);
   \node[copy,text=white,font=\displaytype{12}] at (1.41,7.57)
     {\href{\SeminarURL/present.html\#slide-1}{Open live deck $\to$}};
@@ -151,20 +151,60 @@
 
 \begin{frame}[plain]
 \begin{keyframe}
-  \node[editorialheading] at (1.14,1.27) {\fitline{Does task domain add information?}};
-  \node[copy,font=\tier] at (1.14,3.53) {Rubrics + length};
-  \node[copy,font=\tier] at (1.14,4.53) {+ Task domain};
-  \fill[rulecolor,rounded corners=1.2pt] (5.70,3.39) rectangle (12.66,3.65);
+  \node[editorialheading,font=\editorialtype{24}] at (1.14,1.22) {\fitline{RQ1: Task domain shifts the intercept — Coding is the culprit}};
+  \node[copy,font=\tier] at (1.14,2.85) {Rubrics + length};
+  \node[copy,font=\tier] at (1.14,3.72) {+ Task domain};
+  \fill[rulecolor,rounded corners=1.2pt] (5.70,2.72) rectangle (12.66,2.98);
   \pgfmathsetmacro{\domend}{5.70+6.96*\DomainResidual/100}
-  \fill[rubricA,rounded corners=1.2pt] (5.70,4.39) rectangle (\domend,4.65);
-  \node[copy,font=\tier] at (12.99,3.53) {100\%};
-  \node[copy,font=\tier] at (12.99,4.53) {\DomainResidual\%};
-  \node[copy,text=muted,font=\smalltype] at (5.70,5.26) {Training RSS relative to the reduced model};
-  \node[copy,font=\displaytype{35},text=rubricA] at (1.13,6.82) {\DomainGain\%};
-  \node[copy,font=\tier] at (5.72,6.61) {Less residual variation};
-  \node[copy,font=\smalltype,text=muted] at (5.72,7.36)
-    {$F_{\DomainDf,\DomainResidDf}=\DomainF\qquad p=\DomainPMantissa\times 10^{\DomainPExponent}$};
-  \provenance{RQ1 · Nested OLS models on the same rows · All domain levels tested jointly}
+  \fill[rubricA,rounded corners=1.2pt] (5.70,3.59) rectangle (\domend,3.85);
+  \node[copy,font=\tier] at (12.99,2.85) {100\%};
+  \node[copy,font=\tier] at (12.99,3.72) {\DomainResidual\%};
+  \node[copy,font=\displaytype{30},text=rubricA] at (1.14,5.20) {\DomainGain\%};
+  \node[copy,font=\smalltype] at (4.55,5.02) {Less residual variation};
+  \node[copy,font=\smalltype,text=muted] at (4.55,5.55)
+    {$F_{\DomainDf,\DomainResidDf}=\DomainF,\quad p=\DomainPMantissa\times 10^{\DomainPExponent}$};
+  \fill[sheet] (1.14,6.15) rectangle (14.86,8.02);
+  \draw[rubricB,line width=2pt] (1.14,6.15)--(14.86,6.15);
+  \node[copy,font=\editorialtype{30},text=rubricB] at (1.42,7.08) {\CodingBeta};
+  \node[copy,font=\smalltype] at (4.65,6.82) {\textbf{Coding vs. General\_QA} (holding 10 rubrics fixed) · Clef-9B under-scores code.};
+  \node[copy,font=\tagtype,text=muted] at (4.65,7.48) {$p=\CodingPMantissa\times 10^{\CodingPExponent}$ · 95\% CI $[\CodingLow,\ \CodingHigh]$};
+  \provenance{RQ1 · Nested OLS on n = \TrainSize{} · Math (-0.114) and Creative (+0.082) are non-significant}
+\end{keyframe}
+\end{frame}
+
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[editorialheading,font=\editorialtype{25}] at (1.14,1.25) {\fitline{Type I vs. Type III SS \& Mean-Centering}};
+  \fill[sheet] (1.12,2.40) rectangle (7.78,7.95);
+  \draw[rubricA,line width=2.2pt] (1.12,2.40)--(7.78,2.40);
+  \node[copy,text=rubricA,font=\tagtype] at (1.40,2.92) {ANOVA ORDER TRAP · LENGTH BIAS};
+  \node[copy,font=\editorialtype{19}] at (1.40,3.62) {Type I fakes Length Bias};
+  \node[copy,font=\editorialtype{30},text=rubricA] at (1.40,4.78) {$F=\TypeOneLengthF \to \TypeThreeLengthF$};
+  \node[copy,font=\smalltype,text=muted,text width=6.0cm] at (1.40,6.10)
+    {Sequential Type I (Length early) gives $p=\TypeOneLengthPMantissa\times 10^{\TypeOneLengthPExponent}$. Order-invariant Type III drops Length to marginal ($p=\TypeThreeLengthP$).};
+  \fill[sheet] (8.18,2.40) rectangle (14.86,7.95);
+  \draw[rubricB,line width=2.2pt] (8.18,2.40)--(14.86,2.40);
+  \node[copy,text=rubricB,font=\tagtype] at (8.46,2.92) {STRUCTURAL COLLINEARITY · INTERACTION};
+  \node[copy,font=\editorialtype{19}] at (8.46,3.62) {Mean-Centering cures GVIF};
+  \node[copy,font=\editorialtype{30},text=rubricB] at (8.46,4.78) {$\DomainGvifRaw \to \DomainGvifCentered$};
+  \node[copy,font=\smalltype,text=muted,text width=6.0cm] at (8.46,6.10)
+    {Centering $X_4^{c} = X_4 - \bar{X}_4$ in \texttt{X4\_depth:Task\_Domain} collapses $\mathrm{GVIF}_{\mathrm{adj}}$ without changing predictions or $R^2$.};
+  \provenance{RQ1 · car::Anova(type = 3) and mean-centered interaction diagnostics (Faraway, Ch. 8)}
+\end{keyframe}
+\end{frame}
+
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[editorialheading,font=\editorialtype{25}] at (1.14,1.20) {\fitline{Five residual bands justify Pairs Bootstrap}};
+  \node[reveal,font=\editorialtype{50}] at (1.14,3.35) {5 bands};
+  \node[copy,font=\displaytype{15}] at (1.18,4.45) {Discrete $Y \in \{0,1,2,3,4\}$};
+  \node[copy,font=\smalltype,text=muted,text width=4.6cm] at (1.18,5.72)
+    {Residuals vs. Fitted forms 5 parallel diagonal stripes; Q-Q shows light discrete tails.};
+  \node[copy,font=\smalltype,text=ink,text width=4.6cm] at (1.18,7.15)
+    {CLT protects $t/F$ at $n=\TrainSize$, and motivates \textbf{Pairs Bootstrap ($R=1{,}000$)}.};
+  \node at (10.55,4.95) {\href{\SeminarURL/assets/charts/seminar_residuals.pdf}{%
+    \includegraphics[width=8.65cm,height=5.65cm,keepaspectratio]{assets/charts/seminar_residuals.pdf}}};
+  \provenance{Faraway, Ch. 6 \& 12 · OLS residual diagnostics on the full training design}
 \end{keyframe}
 \end{frame}
 
@@ -191,13 +231,35 @@
 \begin{frame}[plain]
 \begin{keyframe}
   \node[editorialheading] at (1.14,1.15) {\fitline{Lasso cuts sign reversals}};
-  \node[reveal,font=\editorialtype{58}] at (1.13,3.60) {\fitline[4.92cm]{\LassoFlip\%}};
-  \node[copy,font=\displaytype{16}] at (1.24,4.84) {\fitline[4.72cm]{Lasso opposite signs}};
-  \node[copy,font=\smalltype,text=muted] at (1.24,5.55) {OLS \OlsFlip\% · Ridge \RidgeFlip\%};
-  \node[copy,font=\smalltype,text=muted] at (1.24,6.49) {Vertical line marks zero.};
+  \node[reveal,font=\editorialtype{58}] at (1.13,3.55) {\fitline[4.92cm]{\LassoFlip\%}};
+  \node[copy,font=\displaytype{16}] at (1.24,4.78) {\fitline[4.72cm]{Lasso opposite signs}};
+  \node[copy,font=\smalltype,text=muted] at (1.24,5.48) {OLS \OlsFlip\% · Ridge \RidgeFlip\% (CI $-\RidgeWidthDrop\%$)};
+  \node[copy,font=\smalltype,text=muted,text width=4.6cm] at (1.24,6.55)
+    {Ridge still flips Clarity (\RidgeClarityFlip\%) and Depth (\RidgeDepthFlip\%).};
   \node at (10.65,4.96) {\href{\SeminarURL/assets/charts/seminar_bootstrap.pdf}{%
     \includegraphics[width=8.65cm,height=5.90cm,keepaspectratio]{assets/charts/seminar_bootstrap.pdf}}};
   \provenance{RQ3 · 1,000 pairs bootstrap resamples · Marginal correlation supplies the reference sign}
+\end{keyframe}
+\end{frame}
+
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[editorialheading,font=\editorialtype{25}] at (1.14,1.25) {\fitline{PCR \& Non-Negative Ridge}};
+  \fill[sheet] (1.12,2.40) rectangle (7.78,7.95);
+  \draw[rubricA,line width=2.2pt] (1.12,2.40)--(7.78,2.40);
+  \node[copy,text=rubricA,font=\tagtype] at (1.40,2.92) {UNSUPERVISED LIMIT · PCR \& ELASTIC NET};
+  \node[copy,font=\editorialtype{19}] at (1.40,3.62) {PCR keeps \Components{} of \MaxComponents{} PCs};
+  \node[copy,font=\editorialtype{30},text=rubricA] at (1.40,4.78) {\Components{} / \MaxComponents{} PCs};
+  \node[copy,font=\smalltype,text=muted,text width=6.0cm] at (1.40,6.25)
+    {PCR maximizes $\mathrm{Var}(X)$ without seeing $Y$, so CV keeps nearly all PCs. Elastic Net ($\alpha=0.5$) groups rubrics (Test $R^2=\EnetRsq$).};
+  \fill[sheet] (8.18,2.40) rectangle (14.86,7.95);
+  \draw[rubricB,line width=2.2pt] (8.18,2.40)--(14.86,2.40);
+  \node[copy,text=rubricB,font=\tagtype] at (8.46,2.92) {SAFE DEPLOYMENT · ZERO REWARD HACKING};
+  \node[copy,font=\editorialtype{19}] at (8.46,3.62) {Lasso or Non-Negative Ridge};
+  \node[copy,font=\tagtype,text=rubricB] at (8.46,4.78) {\fontsize{20}{24}\selectfont\texttt{lower.limits = 0}};
+  \node[copy,font=\smalltype,text=muted,text width=6.0cm] at (8.46,6.25)
+    {Use Lasso (\LassoFlip\% flips, Test $R^2=\LassoRsq$) to prune 5/10 rubrics, or Non-Negative Ridge when all 10 monotonic rubrics must stay active.};
+  \provenance{RQ3 · Shared 10-fold CV across all 5 models}
 \end{keyframe}
 \end{frame}
 
@@ -206,16 +268,17 @@
 
 \begin{frame}[plain]
 \begin{keyframe}
-  \node[editorialheading] at (1.14,1.16) {\fitline{Narrower intervals at 27B}};
-  \node[reveal,font=\editorialtype{63}] at (1.11,3.54) {\IntervalDrop\%};
-  \node[copy,font=\displaytype{16}] at (1.24,4.79) {\fitline[4.63cm]{Narrower OLS intervals}};
-  \node[copy,font=\smalltype,text=muted] at (1.24,5.55) {\fitline[4.65cm]{Mean width · \SmallCI{} $\to$ \LargeCI}};
-  \node[copy,font=\smalltype,text=muted] at (1.24,6.23) {\fitline[4.65cm]{Condition no. · \SmallKappa{} $\to$ \LargeKappa}};
-  \node[copy,font=\smalltype,text=rubricA] at (1.24,6.89) {Mean $S_{xx}$ grows \SpreadRatio$\times$};
-  \node at (10.51,4.94) {%
-    \href{\SeminarURL/r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png}{%
-      \includegraphics[width=8.66cm,height=5.40cm,keepaspectratio]{assets/charts/seminar_scaling_width.png}}};
-  \provenance{RQ4 · Clef 9B → 27B · Same training rows}
+  \node[editorialheading,font=\editorialtype{25}] at (1.14,1.16) {\fitline{27B lifts fit and validity — not the Halo}};
+  \node[reveal,font=\editorialtype{52}] at (1.11,3.30) {+\RsqLift\%};
+  \node[copy,font=\displaytype{15}] at (1.20,4.40) {Ridge Test $R^2$ (\SmallRidge{} $\to$ \LargeRidge)};
+  \node[copy,font=\smalltype,text=muted] at (1.20,5.15) {4×4 Gap +\GapLift\% (\GapSmall{} $\to$ \GapLarge)};
+  \node[copy,font=\smalltype,text=muted] at (1.20,5.78) {OLS CI $-\IntervalDrop\%$ (\SmallCI{} $\to$ \LargeCI) via \SpreadRatio$\times$ $S_{xx}$};
+  \node[copy,font=\smalltype,text=rubricB,text width=4.7cm] at (1.20,6.85)
+    {\textbf{Paradox:} $\mathrm{GVIF}_{\mathrm{adj}}$ rises (\SmallGvif{} $\to$ \LargeGvif), still \LargeFlips/10 OLS flips.};
+  \node at (10.55,4.96) {%
+    \href{\SeminarURL/assets/charts/seminar_scaling_summary.pdf}{%
+      \includegraphics[width=8.65cm,height=5.45cm,keepaspectratio]{assets/charts/seminar_scaling_summary.pdf}}};
+  \provenance{RQ4 · Clef-flash (9B) vs. Clef Flagship (27B) · Same 2,000 HelpSteer2 rows on A100-80GB}
 \end{keyframe}
 \end{frame}
 
