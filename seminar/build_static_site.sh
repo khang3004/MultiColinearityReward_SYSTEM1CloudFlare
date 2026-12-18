@@ -37,6 +37,9 @@ cp assets/posters/*.png "$dist/assets/posters/"
 if compgen -G "assets/previews/*.gif" > /dev/null; then
   cp assets/previews/*.gif "$dist/assets/previews/"
 fi
+if [[ -f "$seminar_dir/film/build-readme.mjs" ]]; then
+  node "$seminar_dir/film/build-readme.mjs" > /dev/null
+fi
 if [[ -r assets/reading/statistical_modeling_report.pdf ]]; then
   cp assets/reading/statistical_modeling_report.pdf "$dist/assets/reading/"
 elif [[ -r "$repo_root/r_analysis/final_report.pdf" ]]; then
