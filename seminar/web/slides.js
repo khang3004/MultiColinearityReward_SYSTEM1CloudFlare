@@ -159,6 +159,25 @@
           </div>
         </div><p class="slide-foot">The group provides the baseline. Our project studies the scores that could feed such an update. · ${chartButton('tikzGrpo', 'TikZ pipeline')} · ${external(sources.grpo, 'DeepSeekMath')}</p>`,
     },
+    {
+      title: 'Affine invariance vs. sign-flip reversal', theme: 'editorial explanation',
+      content: `<div class="dual-audit-grid">
+        <article class="audit-sheet">
+          <span class="audit-kicker">THEOREM 3.1 (PART 1) · POSITIVE AFFINE INVARIANCE</span>
+          <h2>Shift &amp; scale cancel out</h2>
+          <div class="math" data-katex="A_i(aR + b) = \\dfrac{(aR_i + b) - (a\\mu_R + b)}{a\\sigma_R} = A_i(R)">Aᵢ(aR + b) = Aᵢ(R)</div>
+          <p>For any <span data-katex="a > 0, b \\in \\mathbb{R}"></span> (as <span data-katex="\\varepsilon \\to 0"></span>), GRPO ignores intercept <span data-katex="\\hat{\\beta}_0"></span> and global reward scale.</p>
+          <div class="audit-rule" data-build="2">Gradient direction depends solely on <b>advantage sign &amp; rank</b>: <span data-katex="\\nabla_\\theta J_{\\text{GRPO}} \\propto \\sum_i A_i \\nabla_\\theta \\log \\pi_\\theta(o_i\\mid q)"></span>.</div>
+        </article>
+        <article class="audit-sheet is-brick" data-build="3">
+          <span class="audit-kicker">THEOREM 3.1 (PART 2) · WEIGHT RATIO INSTABILITY</span>
+          <h2>One negative weight flips rank</h2>
+          <div class="math" data-katex="A_1 > A_2 \\iff (X_{11}-X_{21}) + \\dfrac{\\hat{\\beta}_5}{\\hat{\\beta}_1}(X_{15}-X_{25}) > 0">A₁ > A₂</div>
+          <p>On real weights (<span data-katex="\\hat{\\beta}_5 = -0.440"></span>), OLS assigns the clear answer <span data-katex="A_1 = -0.32"></span> and tangled answer <span data-katex="A_2 = +1.69"></span>.</p>
+          <div class="audit-rule">Lasso (<span data-katex="A_1 = +0.94"></span>) and NN-Ridge (<span data-katex="A_1 = +1.29"></span>) restore the true order <span data-katex="A_1 > A_2 > A_3 > A_4"></span>.</div>
+        </article>
+      </div><p class="slide-foot">Study Monograph Theorem 3.1 · Why weight stability matters far more than 0.003 Test RMSE in GRPO</p>`,
+    },
   ];
 
   const dataSlides = [
@@ -308,16 +327,16 @@ boot$summary_by_model</code></pre>
     {
       title: 'One fit. Many sets of weights.', theme: 'editorial explanation derivation',
       content: `<div class="explain-body proof derivation-body">
-        <div><strong class="math" data-katex="X\\mathbf{v} = \\mathbf{0}, \\quad \\mathbf{v} \\neq \\mathbf{0}">Xv = 0, v ≠ 0</strong><p>A nonzero direction vanishes in the design matrix: <code>rank = 4 &lt; 5</code>, <code>NA</code> in <code>lm()</code>.</p></div>
-        <div data-build="2"><strong class="math" data-katex="X(\\boldsymbol{\\beta} + t\\mathbf{v}) = X\\boldsymbol{\\beta}">X(β + tv) = Xβ</strong><p>Move along that null direction. Predictions and RSS stay fixed.</p></div>
+        <div><strong class="math" data-katex="X_{\\text{trap}}\\mathbf{v} = \\mathbf{0}, \\quad \\mathbf{v} = (-1,1,1,1,1)^\\top">Xv = 0</strong><p>Null vector <span data-katex="\\mathbf{v} \\in \\ker(X_{\\text{trap}})"></span> forces <code>rank = 4 &lt; 5</code>, <span data-katex="\\lambda_{\\min}(X^\\top X) = 0"></span>, and <code>NA</code> in <code>lm()</code>.</p></div>
+        <div data-build="2"><strong class="math" data-katex="X(\\hat{\\boldsymbol{\\beta}} + c\\mathbf{v}) = X\\hat{\\boldsymbol{\\beta}}">X(β + cv) = Xβ</strong><p>For every <span data-katex="c \\in \\mathbb{R}"></span>, predictions <span data-katex="\\hat{y}"></span> and RSS stay identical — OLS is non-unique.</p></div>
         <div class="example-band" data-build="3"><span>Dummy-variable trap (exact collinearity)</span>
-          <b class="math" data-katex="\\mathbf{1} = D_1 + D_2 + D_3 + D_4">1 = D₁ + D₂ + D₃ + D₄</b><p>Keep an intercept and drop one reference level (<code>General_QA</code>, <code>Short</code>).</p></div>
+          <b class="math" data-katex="D_{\\text{QA}} + D_{\\text{Code}} + D_{\\text{Math}} + D_{\\text{Write}} = \\mathbf{1}">1 = Σ Dⱼ</b><p>Keep an intercept and drop one reference level (<code>General_QA</code>, <code>Short</code>).</p></div>
       </div><p class="slide-foot">Exact rank deficiency · ${chartButton('farawayBook', 'Faraway, 3rd ed. · Ch. 8')}</p>`,
     },
     {
       title: 'Small singular values amplify noise', theme: 'editorial explanation derivation',
       content: `<div class="explain-body proof derivation-body">
-        <div><strong class="math" data-katex="X = U\\Sigma V^\\top">X = UΣVᵀ</strong><p>Singular value <span data-katex="s_k">s_k</span> measures how much <span data-katex="X">X</span> stretches direction <span data-katex="v_k">v_k</span>. Condition number <span data-katex="\\kappa = s_{\\max}/s_{\\min}">κ</span>.</p></div>
+        <div><strong class="math" data-katex="\\tilde{X} = U\\Sigma V^\\top, \\quad \\kappa(\\tilde{X}) = \\dfrac{\\sigma_{\\max}}{\\sigma_{\\min}} = \\sqrt{\\dfrac{\\lambda_{\\max}}{\\lambda_{\\min}}}">X = UΣVᵀ</strong><p>Classical cutoffs: <span data-katex="\\kappa &lt; 10"></span> safe, <span data-katex="10 \\le \\kappa \\le 30"></span> unstable, <span data-katex="\\kappa &gt; 30"></span> severe.</p></div>
         <div data-build="2"><strong class="math" data-katex="v_k^\\top \\hat{\\beta} = \\dfrac{u_k^\\top y}{s_k}">vₖᵀβ̂ = (uₖᵀy) / sₖ</strong><p>Least squares divides the response projection by <span data-katex="s_k">s_k</span>.</p></div>
         <div class="example-band" data-build="3"><b class="math" data-katex="\\operatorname{Var}(v_k^\\top \\hat{\\beta} \\mid X) = \\dfrac{\\sigma^2}{s_k^2}">Var(vₖᵀβ̂ | X) = σ² / sₖ²</b>
           <p>Ten times smaller <span data-katex="s_k">s_k</span> inflates coefficient variance 100×.</p></div>
@@ -345,40 +364,55 @@ boot$summary_by_model</code></pre>
   };
 
   const haloSlide = {
-    title: 'A shared impression can drive several scores', theme: 'editorial explanation halo',
+    title: 'Shared-backbone latent factor proof of the Halo', theme: 'editorial explanation halo',
     content: `<div class="explain-body split-explain">
       <div class="proof compact-proof">
-        <div><strong class="math" data-katex="x_j = \\lambda_j h + e_j">xⱼ = λⱼh + eⱼ</strong><p>A common impression <span data-katex="h">h</span> pulls distinct rubrics together.</p></div>
-        <div data-build="2"><strong>Same rows, two rating sources</strong><p>Compare overlap within each four-score design.</p></div>
-        <div data-build="3"><strong>Compare across sources</strong><p>Do matched attributes correlate more than off-diagonal pairs?</p></div>
+        <div><strong class="math" data-katex="X_j = \\mathbf{w}_j^\\top \\mathbf{h} + \\epsilon_j \\;\\Longrightarrow\\; \\boldsymbol{\\Sigma}_X = \\mathbf{W}\\boldsymbol{\\Sigma}_h\\mathbf{W}^\\top + \\mathbf{D}_\\epsilon">Σ_X = WΣ_hWᵀ + D_ε</strong><p>All 10 rubrics project from one shared Transformer representation <span data-katex="\\mathbf{h}(x,y) \\in \\mathbb{R}^d"></span>.</p></div>
+        <div data-build="2"><strong class="math" data-katex="\\operatorname{Corr}(X_j, X_k) \\approx \\dfrac{\\lambda_1 (\\mathbf{w}_j^\\top \\mathbf{u}_1)(\\mathbf{w}_k^\\top \\mathbf{u}_1)}{\\sqrt{\\operatorname{Var}(X_j)\\operatorname{Var}(X_k)}} \\gg 0">Corr(Xⱼ, Xₖ) ≫ 0</strong><p>One dominant rank-1 quality/fluency direction <span data-katex="\\mathbf{u}_1"></span> (<span data-katex="\\lambda_1 \\gg \\lambda_2"></span>) pulls all 10 scores up together — explaining why 27B still has Halo.</p></div>
       </div>
-      <div class="matched-grid" data-build="2">
+      <div class="matched-grid" data-build="3">
         <b>Human</b><b>Clef 9B</b>
         <span>Correctness</span><span>Correctness</span>
         <span>Coherence</span><span>Coherence</span>
         <span>Complexity</span><span>Depth*</span>
         <span>Verbosity</span><span>Conciseness*</span>
       </div>
-    </div><p class="slide-foot">Illustrative shared-factor model · *Approximate matches · ${chartButton('halo', 'Project diagram')}</p>`,
+    </div><p class="slide-foot">Study Monograph §8 · Shared-backbone factor model · *Approximate matches · ${chartButton('halo', 'TikZ Halo DAG')}</p>`,
   };
 
   const remedySlide = {
     title: 'How each remedy changes the fit', theme: 'editorial explanation methods',
-    content: `<div class="explain-body remedy-grid">
-      <article><strong>Ridge</strong><b class="math" data-katex="\\lambda \\|\\boldsymbol{\\beta}\\|_2^2">λ‖β‖₂²</b><p>Shrinks weak directions smoothly.</p></article>
-      <article data-build="2"><strong>Lasso</strong><b class="math" data-katex="\\lambda \\|\\boldsymbol{\\beta}\\|_1">λ‖β‖₁</b><p>Sets redundant collinear weights to exact zero.</p></article>
-      <article data-build="3"><strong>Elastic Net</strong><b class="math" data-katex="\\alpha\\lambda\\|\\boldsymbol{\\beta}\\|_1 + \\tfrac{1-\\alpha}{2}\\lambda\\|\\boldsymbol{\\beta}\\|_2^2">L₁ + L₂</b><p>Groups correlated rubrics while pruning noise.</p></article>
-      <article data-build="4"><strong>PCR</strong><b class="math" data-katex="\\hat{\\boldsymbol{\\gamma}}_{\\text{std}} = A_{1:l^*}\\hat{\\boldsymbol{\\alpha}}_{1:l^*}">γ̂ = Aα̂</b><p>Fits retained PCs, then back-projects to original rubrics.</p></article>
+    content: `<div class="explain-body">
+      <div class="remedy-grid">
+        <article><strong>Ridge</strong><b class="math" data-katex="\\lambda \\|\\boldsymbol{\\beta}\\|_2^2">λ‖β‖₂²</b><p>Smooth L₂ ball: shrinks weak directions, never hits exact 0.</p></article>
+        <article data-build="2"><strong>Lasso</strong><b class="math" data-katex="\\lambda \\|\\boldsymbol{\\beta}\\|_1">λ‖β‖₁</b><p>Sharp L₁ corners on axes: prunes 5/10 redundant rubrics to 0.</p></article>
+        <article data-build="3"><strong>Elastic Net</strong><b class="math" data-katex="\\alpha\\lambda\\|\\boldsymbol{\\beta}\\|_1 + \\tfrac{1-\\alpha}{2}\\lambda\\|\\boldsymbol{\\beta}\\|_2^2">L₁ + L₂</b><p>Sharp corners + strictly convex edges: grouping effect.</p></article>
+        <article data-build="4"><strong>PCR</strong><b class="math" data-katex="\\hat{\\boldsymbol{\\gamma}}_{\\text{std}} = A_{1:l^*}\\hat{\\boldsymbol{\\alpha}}_{1:l^*}">γ̂ = Aα̂</b><p>Fits retained PCs, then back-projects to original rubrics.</p></article>
+      </div>
+      <div class="remedy-geo-row" data-build="3">
+        <div class="remedy-geo-card">
+          <svg viewBox="0 0 90 90" aria-hidden="true"><line x1="8" y1="45" x2="82" y2="45" stroke="#afa68e"/><line x1="45" y1="8" x2="45" y2="82" stroke="#afa68e"/><circle cx="45" cy="45" r="24" fill="#2249be22" stroke="#2249be" stroke-width="2"/><ellipse cx="67" cy="24" rx="16" ry="9" transform="rotate(-32 67 24)" fill="none" stroke="#9e4120" stroke-width="1.4"/><circle cx="62" cy="28" r="3.4" fill="#006557"/></svg>
+          <div><strong>L₂ Circle</strong><span>No corners → smooth shrinkage, keeps all 10.</span></div>
+        </div>
+        <div class="remedy-geo-card is-brick">
+          <svg viewBox="0 0 90 90" aria-hidden="true"><line x1="8" y1="45" x2="82" y2="45" stroke="#afa68e"/><line x1="45" y1="8" x2="45" y2="82" stroke="#afa68e"/><polygon points="45,19 71,45 45,71 19,45" fill="#9e412022" stroke="#9e4120" stroke-width="2"/><ellipse cx="69" cy="28" rx="15" ry="9" transform="rotate(-25 69 28)" fill="none" stroke="#2249be" stroke-width="1.4"/><circle cx="71" cy="45" r="3.4" fill="#006557"/></svg>
+          <div><strong>L₁ Diamond</strong><span>Axis corners → exact sparsity (β₂ = 0).</span></div>
+        </div>
+        <div class="remedy-geo-card">
+          <svg viewBox="0 0 90 90" aria-hidden="true"><line x1="8" y1="45" x2="82" y2="45" stroke="#afa68e"/><line x1="45" y1="8" x2="45" y2="82" stroke="#afa68e"/><path d="M45,19 Q63,27 71,45 Q63,63 45,71 Q27,63 19,45 Q27,27 45,19 Z" fill="#00655722" stroke="#006557" stroke-width="2"/><ellipse cx="67" cy="25" rx="15" ry="9" transform="rotate(-30 67 25)" fill="none" stroke="#9e4120" stroke-width="1.4"/><circle cx="63" cy="31" r="3.4" fill="#2249be"/></svg>
+          <div><strong>Elastic Net</strong><span>Corners + curved edges → groups correlated rubrics.</span></div>
+        </div>
+      </div>
     </div><p class="slide-foot">Same 10-fold CV split · ${chartButton('tikzRemedy', 'TikZ workflow')} ${chartButton('ridge', 'Ridge path')} ${chartButton('lasso', 'Lasso path')} ${chartButton('pcr', 'PCR scree')}</p>`,
   };
 
   window.seminarChapters = [
     { id: 'ch0', label: '0 · Problem', start: 1 },
-    { id: 'ch1', label: '1 · Theory', start: 10 },
-    { id: 'ch2', label: '2 · RQ1 Dummy', start: 15 },
-    { id: 'ch3', label: '3 · RQ2 Halo', start: 18 },
-    { id: 'ch4', label: '4 · RQ3 Remedies', start: 22 },
-    { id: 'ch5', label: '5 · RQ4 27B', start: 26 },
+    { id: 'ch1', label: '1 · Theory', start: 11 },
+    { id: 'ch2', label: '2 · RQ1 Dummy', start: 17 },
+    { id: 'ch3', label: '3 · RQ2 Halo', start: 20 },
+    { id: 'ch4', label: '4 · RQ3 Remedies', start: 24 },
+    { id: 'ch5', label: '5 · RQ4 27B', start: 29 },
   ];
 
   window.seminarSlides = [
@@ -396,11 +430,11 @@ boot$summary_by_model</code></pre>
       </div>
       <div class="cover-chapters" role="navigation" aria-label="Jump to chapter">
         <a class="premiere-start" href="web/present.html#slide-2" data-jump="2">Start story <span aria-hidden="true">→</span></a>
-        <button type="button" data-jump="10">Ch 1 · Theory</button>
-        <button type="button" data-jump="15">Ch 2 · RQ1 Dummy</button>
-        <button type="button" data-jump="18">Ch 3 · RQ2 Halo</button>
-        <button type="button" data-jump="22">Ch 4 · RQ3 Remedies</button>
-        <button type="button" data-jump="26">Ch 5 · RQ4 27B</button>
+        <button type="button" data-jump="11">Ch 1 · Theory</button>
+        <button type="button" data-jump="17">Ch 2 · RQ1 Dummy</button>
+        <button type="button" data-jump="20">Ch 3 · RQ2 Halo</button>
+        <button type="button" data-jump="24">Ch 4 · RQ3 Remedies</button>
+        <button type="button" data-jump="29">Ch 5 · RQ4 27B</button>
       </div>
       <p class="slide-foot">HCMUS · Statistical Modeling · ${data.SampleSize} HelpSteer2 responses</p>`,
     },
@@ -428,6 +462,15 @@ boot$summary_by_model</code></pre>
     ...rankAndSvd,
     movie('The loss valley flattens', '01_multicollinearity_geometry_threejs', 32),
     vifSlide,
+    {
+      title: 'Closed-form proof of the sign-flip paradox', theme: 'editorial explanation derivation',
+      content: `<div class="explain-body proof derivation-body">
+        <div><strong class="math" data-katex="\\hat{\\beta}_2 = \\dfrac{r_{y2} - r_{12} r_{y1}}{1 - r_{12}^2}">β̂₂ = (r_y2 − r_12 r_y1) / (1 − r_12²)</strong><p>Exact 2-predictor standardized OLS solution for positive marginal correlations <span data-katex="r_{y1}, r_{y2} &gt; 0"></span>.</p></div>
+        <div data-build="2"><strong class="math" data-katex="\\hat{\\beta}_2 &lt; 0 \\iff r_{y2} &lt; r_{12} r_{y1}">β̂₂ &lt; 0 ⇔ r_y2 &lt; r_12 r_y1</strong><p>Because <span data-katex="1 - r_{12}^2 &gt; 0"></span>, a high inter-rubric correlation <span data-katex="r_{12} \\to 0.93"></span> forces the weaker rubric negative.</p></div>
+        <div class="example-band" data-build="3"><span>Observed on Clef-9B training split (3 of 10 rubrics invert)</span>
+          <b class="math" data-katex="\\text{Clarity } (+0.424 \\to -0.440), \\; \\text{Depth } (+0.371 \\to -0.132), \\; \\text{Complete } (+0.413 \\to -0.109)">3 / 10 rubrics invert</b><p>OLS assigns negative weights solely to cancel redundant Halo variance.</p></div>
+      </div><p class="slide-foot">Study Monograph §6 · Exact algebraic condition for sign reversal under collinearity</p>`,
+    },
     {
       title: 'Would you trust this weight?', theme: 'editorial clarity-audit',
       content: `<div class="clarity-scene">
@@ -527,6 +570,25 @@ boot$summary_by_model</code></pre>
           <div class="audit-rule">When all 10 monotonic rubrics must stay active, enforce <b>Non-Negative Ridge</b> (<code>glmnet(..., lower.limits = 0)</code>) to guarantee zero sign flips.</div>
         </article>
       </div><p class="slide-foot">RQ3 · Shared 10-fold CV across all 5 models · ${chartButton('pcr', 'PCR scree')} ${chartButton('lasso', 'Lasso path')}</p>`,
+    },
+    {
+      title: 'Effective df & why BIC picks Elastic Net', theme: 'editorial explanation',
+      content: `<div class="dual-audit-grid">
+        <article class="audit-sheet">
+          <span class="audit-kicker">HAT-MATRIX TRACE · EFFECTIVE DEGREES OF FREEDOM</span>
+          <h2>Shrinking complexity smoothly</h2>
+          <div class="math" data-katex="df_{\\text{eff}}(\\lambda) = 1 + \\sum_{j=1}^{p} \\dfrac{d_j^2}{d_j^2 + \\lambda_{\\text{rss}}}">df_eff(λ)</div>
+          <p>Ridge cuts <span data-katex="df_{\\text{eff}}"></span> from 16 (OLS) to <b>12.20</b>; Lasso (<span data-katex="1 + |\\mathcal{A}|"></span>, Zou et al. 2007) drops to <b>11.00</b>; Elastic Net reaches <b>10.31</b>.</p>
+          <div class="audit-rule" data-build="2">PCR retains <code>1 + 13 = 14.00</code> effective degrees of freedom.</div>
+        </article>
+        <article class="audit-sheet is-brick" data-build="3">
+          <span class="audit-kicker">MODEL SELECTION · AIC / Cₚ VS. BIC</span>
+          <h2>Why AIC &amp; BIC disagree</h2>
+          <div class="math" data-katex="\\text{AIC}: 2\\,df_{\\text{eff}} \\quad \\text{vs.} \\quad \\text{BIC}: \\ln(1598)\\,df_{\\text{eff}} = 7.38\\,df_{\\text{eff}}">2 df vs 7.38 df</div>
+          <p>At <span data-katex="n = 1{,}598"></span>, BIC penalizes each extra parameter <b>3.7× harder</b> than AIC or Mallows' <span data-katex="C_p"></span>.</p>
+          <div class="audit-rule"><b>Ridge</b> wins AIC &amp; <span data-katex="C_p"></span>, while <b>Elastic Net</b> (<span data-katex="df = 10.31"></span>) wins BIC cleanly.</div>
+        </article>
+      </div><p class="slide-foot">Study Monograph §7 · Zou, Hastie &amp; Tibshirani (2007) unbiased df for Lasso</p>`,
     },
     movie('A larger judge, similar collinearity', '05_scaling_paradox_9b_27b_threejs', 34),
     {

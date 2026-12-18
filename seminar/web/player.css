@@ -369,6 +369,26 @@ h1, h2, figure, p { margin: 0; }
 }
 .audit-sheet .audit-rule code { font: 600 1.36cqw "IBM Plex Mono", Menlo, monospace; color: var(--teal); }
 .audit-sheet.is-brick .audit-rule code { color: var(--brick); }
+.audit-sheet .math { font-size: 2.35cqw; margin: .25cqw 0; }
+.audit-sheet.is-brick .math { color: var(--brick); }
+.remedy-geo-row {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1cqw;
+  margin-top: .85cqw;
+}
+.methods .explain-body { inset: 20.5% 7% 11%; }
+.methods .remedy-grid { gap: .85cqw; }
+.methods .remedy-grid article { padding: .8cqw 1.25cqw; }
+.methods .remedy-grid .math { font-size: 2.7cqw; margin-top: .15cqw; }
+.methods .remedy-grid p { font-size: 1.55cqw; margin-top: .25cqw; }
+.remedy-geo-card {
+  background: var(--sheet); border-top: .28cqw solid var(--teal);
+  padding: .6cqw .9cqw; box-shadow: var(--paper-shadow);
+  display: grid; grid-template-columns: 6cqw 1fr; align-items: center; gap: .8cqw;
+}
+.remedy-geo-card.is-brick { border-top-color: var(--brick); }
+.remedy-geo-card svg { width: 100%; height: auto; display: block; }
+.remedy-geo-card strong { display: block; font: 700 1.55cqw Georgia, serif; color: var(--ink); }
+.remedy-geo-card span { display: block; font-size: 1.22cqw; color: var(--muted); line-height: 1.28; margin-top: .18cqw; }
 .domain-culprit {
   display: flex; align-items: baseline; gap: 1.4cqw; margin-top: .5cqw;
   padding: .95cqw 1.3cqw; background: var(--sheet); border-top: .35cqw solid var(--brick);

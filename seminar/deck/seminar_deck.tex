@@ -94,6 +94,26 @@
 
 \RankHookFrame
 \RewardSignalFrame
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[editorialheading,font=\editorialtype{24}] at (1.14,1.25) {\fitline{Affine invariance vs. sign-flip reversal}};
+  \fill[sheet] (1.12,2.40) rectangle (7.78,7.95);
+  \draw[rubricA,line width=2.2pt] (1.12,2.40)--(7.78,2.40);
+  \node[copy,text=rubricA,font=\tagtype] at (1.40,2.92) {THEOREM 3.1 (PART 1) · AFFINE INVARIANCE};
+  \node[copy,font=\editorialtype{18}] at (1.40,3.60) {Shift \& scale cancel out};
+  \node[copy,font=\tier,text=rubricA] at (1.40,4.78) {$A_i(aR+b)=A_i(R)$};
+  \node[copy,font=\smalltype,text=muted,text width=6.0cm] at (1.40,6.25)
+    {For $a>0, b\in\mathbb{R}$ ($\varepsilon\to 0$), GRPO ignores $\hat{\beta}_0$ and scale. Gradient depends solely on advantage sign and rank.};
+  \fill[sheet] (8.18,2.40) rectangle (14.86,7.95);
+  \draw[rubricB,line width=2.2pt] (8.18,2.40)--(14.86,2.40);
+  \node[copy,text=rubricB,font=\tagtype] at (8.46,2.92) {THEOREM 3.1 (PART 2) · WEIGHT RATIO FLIP};
+  \node[copy,font=\editorialtype{18}] at (8.46,3.60) {One negative weight flips rank};
+  \node[copy,font=\smalltype,text=rubricB] at (8.46,4.78) {$A_1>A_2 \iff \Delta X_1 + (\hat{\beta}_5/\hat{\beta}_1)\Delta X_5 > 0$};
+  \node[copy,font=\smalltype,text=muted,text width=6.0cm] at (8.46,6.25)
+    {At $\hat{\beta}_5=-0.440$, OLS flips $o_1$ ($A_1=-0.32$) below $o_2$ ($A_2=+1.69$). Lasso ($+0.94$) \& NN-Ridge ($+1.29$) restore order.};
+  \provenance{Study Monograph Theorem 3.1 · Weight stability matters far more than 0.003 Test RMSE in GRPO}
+\end{keyframe}
+\end{frame}
 \clipframe{One weight changes the ranking}
   {02_grpo_reward_hacking_threejs}{36}
 \HelpSteerFrame
@@ -127,6 +147,11 @@
   {01_multicollinearity_geometry_threejs}{32}
 
 \UniqueVariationFrame
+
+\studyproof{Closed-form proof of the sign-flip paradox}
+  {$\hat{\beta}_2=\dfrac{r_{y2}-r_{12}r_{y1}}{1-r_{12}^2}$}{Exact 2-predictor standardized OLS solution for $r_{y1},r_{y2}>0$.}
+  {$\hat{\beta}_2<0 \iff r_{y2} < r_{12}r_{y1}$}{When Halo pushes $r_{12}\to 0.93$, the weaker rubric is forced negative.}
+  {Clarity ($+0.424\to -0.440$), Depth ($-0.132$), Complete ($-0.109$)}{Observed on Clef-9B training split (3 of 10 rubrics invert negative).}
 
 \begin{frame}[plain]
 \begin{keyframe}
@@ -260,6 +285,27 @@
   \node[copy,font=\smalltype,text=muted,text width=6.0cm] at (8.46,6.25)
     {Use Lasso (\LassoFlip\% flips, Test $R^2=\LassoRsq$) to prune 5/10 rubrics, or Non-Negative Ridge when all 10 monotonic rubrics must stay active.};
   \provenance{RQ3 · Shared 10-fold CV across all 5 models}
+\end{keyframe}
+\end{frame}
+
+\begin{frame}[plain]
+\begin{keyframe}
+  \node[editorialheading,font=\editorialtype{25}] at (1.14,1.25) {\fitline{Effective df \& why BIC picks Elastic Net}};
+  \fill[sheet] (1.12,2.40) rectangle (7.78,7.95);
+  \draw[rubricA,line width=2.2pt] (1.12,2.40)--(7.78,2.40);
+  \node[copy,text=rubricA,font=\tagtype] at (1.40,2.92) {HAT-MATRIX TRACE · EFFECTIVE DF};
+  \node[copy,font=\editorialtype{18}] at (1.40,3.60) {Shrinking complexity smoothly};
+  \node[copy,font=\tier,text=rubricA] at (1.40,4.85) {$df_{\text{eff}}(\lambda)=1+\sum\frac{d_j^2}{d_j^2+\lambda_{\text{rss}}}$};
+  \node[copy,font=\smalltype,text=muted,text width=6.0cm] at (1.40,6.35)
+    {Ridge: $12.20$; Lasso ($1+|\mathcal{A}|$, Zou et al. 2007): $11.00$; Elastic Net: $10.31$; PCR: $1+13=14.00$.};
+  \fill[sheet] (8.18,2.40) rectangle (14.86,7.95);
+  \draw[rubricB,line width=2.2pt] (8.18,2.40)--(14.86,2.40);
+  \node[copy,text=rubricB,font=\tagtype] at (8.46,2.92) {MODEL SELECTION · AIC / $C_p$ VS. BIC};
+  \node[copy,font=\editorialtype{18}] at (8.46,3.60) {Why AIC \& BIC disagree};
+  \node[copy,font=\tier,text=rubricB] at (8.46,4.85) {$2\,df_{\text{eff}}$ \ vs. \ $7.38\,df_{\text{eff}}$};
+  \node[copy,font=\smalltype,text=muted,text width=6.0cm] at (8.46,6.35)
+    {At $n=1{,}598$, BIC ($\ln n = 7.38$) penalizes complexity $3.7\times$ harder. Ridge wins AIC/$C_p$; Elastic Net wins BIC.};
+  \provenance{Study Monograph \S 7 · Zou, Hastie \& Tibshirani (2007) unbiased df for Lasso}
 \end{keyframe}
 \end{frame}
 

@@ -212,9 +212,9 @@
 
 \newcommand{\ExactDependenceFrame}{%
   \studyproof{One fit. Many sets of weights.}
-    {$Xv=0,\quad v\ne 0$}{A nonzero direction disappears in the design matrix.}
-    {$X(\beta+tv)=X\beta$}{Move along that direction. Predictions and RSS stay fixed.}
-    {$\mathbf{1}=D_1+D_2+D_3+D_4$}{Keep an intercept and omit one domain level.}
+    {$X_{\text{trap}}\mathbf{v}=\mathbf{0},\;\mathbf{v}=(-1,1,1,1,1)^\top$}{Null vector $\mathbf{v}\in\ker(X_{\text{trap}})$ forces $\mathrm{rank}=4<5$ and $\lambda_{\min}(X^\top X)=0$.}
+    {$X(\hat{\boldsymbol{\beta}}+c\mathbf{v})=X\hat{\boldsymbol{\beta}}$}{Predictions $\hat{y}$ and RSS stay identical for all $c\in\mathbb{R}$ — OLS is non-unique.}
+    {$D_{\text{QA}}+D_{\text{Code}}+D_{\text{Math}}+D_{\text{Write}}=\mathbf{1}$}{Keep an intercept and drop one reference level (\texttt{General\_QA}, \texttt{Short}).}
 }
 
 \newcommand{\SingularValuesFrame}{%
