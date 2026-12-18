@@ -56,7 +56,9 @@
     scalingSummary: ['RQ4 Scaling: 9B vs. 27B', 'assets/charts/seminar_scaling_summary.png', 'Clef-27B lifts Ridge Test R² (+34.4%) and 4×4 Discriminant Gap (+41.4%) while narrowing OLS CIs (−31%), yet still flips 3/10 signs.', 'assets/charts/seminar_scaling_summary.pdf'],
     residuals: ['Faraway Residual Diagnostics', 'assets/charts/seminar_residuals.png', 'Five parallel diagonal stripes in Residuals vs. Fitted (discrete Y in {0..4}) and light Normal Q-Q tails justify Non-parametric Pairs Bootstrap.', 'assets/charts/seminar_residuals.pdf'],
     widths: ['Mean OLS interval width', 'assets/charts/seminar_scaling_width.png', 'Mean width of the 95% OLS bootstrap intervals on the same training responses.', '../r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png'],
-    halo: ['The halo hypothesis', '../r_analysis/tikz/tikz_02_dag_halo.png', 'Project diagram of a possible mechanism. Causal identification would require a separate design.', '../r_analysis/tikz/tikz_02_dag_halo.pdf'],
+    halo: ['TikZ · Halo Effect DAG', '../r_analysis/tikz/tikz_02_dag_halo.png', 'TikZ structural diagram of a shared latent impression h driving all 10 judge rubrics simultaneously.', '../r_analysis/tikz/tikz_02_dag_halo.pdf'],
+    tikzGrpo: ['TikZ · GRPO & Halo Pipeline', '../r_analysis/tikz/tikz_01_grpo_halo.png', 'TikZ architecture showing how judge-induced collinearity perturbs linear weights and GRPO group advantage.', '../r_analysis/tikz/tikz_01_grpo_halo.pdf'],
+    tikzRemedy: ['TikZ · Remedies & Pairs Bootstrap', '../r_analysis/tikz/tikz_03_remedy_bootstrap.png', 'TikZ statistical workflow comparing OLS, Ridge, Lasso, Elastic Net, and PCR through 1,000 Pairs Bootstrap resamples.', '../r_analysis/tikz/tikz_03_remedy_bootstrap.pdf'],
     grpo: ['PPO and GRPO · DeepSeekMath', 'assets/sources/grpo-figure.png', 'Figure 4, cropped to the diagram. The group of rewards supplies the baseline in GRPO.', reference.grpoFigure],
     r1Paper: ['DeepSeek-R1', 'assets/sources/deepseek-r1.png', 'Title-page excerpt from the original technical report. Sections 2.2–2.3 describe R1-Zero and the R1 training pipeline.', reference.r1],
     helpsteerPaper: ['HelpSteer2', 'assets/sources/helpsteer2.png', 'Title-page excerpt from the paper introducing the dataset and its human rating protocol.', reference.datasetPaper],
@@ -155,7 +157,7 @@
                 `<div data-r1-detail="${i}" hidden><b>${title}</b><p>${copy}</p></div>`).join('')}</div>
             </section>
           </div>
-        </div><p class="slide-foot">The group provides the baseline. Our project studies the scores that could feed such an update. · ${external(sources.grpo, 'DeepSeekMath')}</p>`,
+        </div><p class="slide-foot">The group provides the baseline. Our project studies the scores that could feed such an update. · ${chartButton('tikzGrpo', 'TikZ pipeline')} · ${external(sources.grpo, 'DeepSeekMath')}</p>`,
     },
   ];
 
@@ -367,8 +369,17 @@ boot$summary_by_model</code></pre>
       <article data-build="2"><strong>Lasso</strong><b class="math" data-katex="\\lambda \\|\\boldsymbol{\\beta}\\|_1">λ‖β‖₁</b><p>Sets redundant collinear weights to exact zero.</p></article>
       <article data-build="3"><strong>Elastic Net</strong><b class="math" data-katex="\\alpha\\lambda\\|\\boldsymbol{\\beta}\\|_1 + \\tfrac{1-\\alpha}{2}\\lambda\\|\\boldsymbol{\\beta}\\|_2^2">L₁ + L₂</b><p>Groups correlated rubrics while pruning noise.</p></article>
       <article data-build="4"><strong>PCR</strong><b class="math" data-katex="\\hat{\\boldsymbol{\\gamma}}_{\\text{std}} = A_{1:l^*}\\hat{\\boldsymbol{\\alpha}}_{1:l^*}">γ̂ = Aα̂</b><p>Fits retained PCs, then back-projects to original rubrics.</p></article>
-    </div><p class="slide-foot">Same 10-fold CV split · ${chartButton('ridge', 'Ridge path')} ${chartButton('lasso', 'Lasso path')} ${chartButton('pcr', 'PCR scree')}</p>`,
+    </div><p class="slide-foot">Same 10-fold CV split · ${chartButton('tikzRemedy', 'TikZ workflow')} ${chartButton('ridge', 'Ridge path')} ${chartButton('lasso', 'Lasso path')} ${chartButton('pcr', 'PCR scree')}</p>`,
   };
+
+  window.seminarChapters = [
+    { id: 'ch0', label: '0 · Problem', start: 1 },
+    { id: 'ch1', label: '1 · Theory', start: 10 },
+    { id: 'ch2', label: '2 · RQ1 Dummy', start: 15 },
+    { id: 'ch3', label: '3 · RQ2 Halo', start: 18 },
+    { id: 'ch4', label: '4 · RQ3 Remedies', start: 22 },
+    { id: 'ch5', label: '5 · RQ4 27B', start: 26 },
+  ];
 
   window.seminarSlides = [
     {
@@ -378,11 +389,18 @@ boot$summary_by_model</code></pre>
       </figure>
       <div class="premiere-kicker">
         <img src="assets/brands/hcmus.png" width="900" height="737" alt="HCMUS">
-        <span>Statistical Modeling</span>
+        <span>Statistical Modeling · 4 RQs</span>
       </div>
       <div class="premiere-copy">
         <p>How collinear rubrics and dummy-variable traps distort linear weights — and flip which answer a reward model learns from.</p>
-        <a class="premiere-start" href="web/present.html#slide-2" data-jump="2">Choose an answer <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="cover-chapters" role="navigation" aria-label="Jump to chapter">
+        <a class="premiere-start" href="web/present.html#slide-2" data-jump="2">Start story <span aria-hidden="true">→</span></a>
+        <button type="button" data-jump="10">Ch 1 · Theory</button>
+        <button type="button" data-jump="15">Ch 2 · RQ1 Dummy</button>
+        <button type="button" data-jump="18">Ch 3 · RQ2 Halo</button>
+        <button type="button" data-jump="22">Ch 4 · RQ3 Remedies</button>
+        <button type="button" data-jump="26">Ch 5 · RQ4 27B</button>
       </div>
       <p class="slide-foot">HCMUS · Statistical Modeling · ${data.SampleSize} HelpSteer2 responses</p>`,
     },

@@ -60,7 +60,7 @@ cp "$dist/index.html" "$dist/web/present.html"
 
 # 3. Copy R analysis figures referenced in interactive lightboxes
 cp "$repo_root"/r_analysis/outputs/fig0[1-7]_*.png "$dist/r_analysis/outputs/"
-cp "$repo_root"/r_analysis/tikz/tikz_02_dag_halo.png "$repo_root"/r_analysis/tikz/tikz_02_dag_halo.pdf "$dist/r_analysis/tikz/"
+cp "$repo_root"/r_analysis/tikz/tikz_0[1-3]_*.png "$repo_root"/r_analysis/tikz/tikz_0[1-3]_*.pdf "$dist/r_analysis/tikz/"
 
 # 4. Build & bundle Liquid Glass Halo Lab & Knowledge Graph Explorer at /graph/
 if [[ -f "$repo_root/graph_app/export_lab_data.R" ]]; then

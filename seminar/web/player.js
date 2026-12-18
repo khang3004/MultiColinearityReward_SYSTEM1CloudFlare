@@ -3,8 +3,11 @@
 
   const byId = (id) => document.getElementById(id);
   const slides = window.seminarSlides;
+  const chapters = window.seminarChapters || [];
   const theatre = byId('theatre');
   const stage = byId('slide');
+  const chapterBar = byId('chapter-bar');
+  const laserCanvas = byId('laser-canvas');
   const slideNumber = byId('slide-number');
   const fullscreen = byId('fullscreen');
   const recap = byId('recap');
@@ -38,6 +41,25 @@
     return;
   }
   byId('slide-total').textContent = `/ ${slides.length}`;
+
+  function activeChapterFor(slideNum) {
+    let cur = chapters[0] || null;
+    for (const ch of chapters) {
+      if (slideNum >= ch.start) cur = ch;
+    }
+    return cur;
+  }
+
+  if (chapterBar && chapters.length) {
+    chapterBar.innerHTML = chapters.map(ch =>
+      `<button type="button" data-chapter-start="${ch.start}">${ch.label}</button>`
+    ).join('');
+    chapterBar.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-chapter-start]');
+      if (!btn) return;
+      render(Number(btn.dataset.chapterStart));
+    });
+  }
 
   const numberAnimations = new WeakMap();
   const projectionAnimations = new WeakMap();
@@ -402,6 +424,20 @@
       }
     }
     main.prepend(heading);
+    const activeCh = activeChapterFor(page);
+    if (activeCh) {
+      const tag = document.createElement('span');
+      tag.className = 'chapter-tag';
+      tag.textContent = activeCh.label;
+      main.prepend(tag);
+      if (chapterBar) {
+        for (const btn of chapterBar.querySelectorAll('button[data-chapter-start]')) {
+          const isCur = Number(btn.dataset.chapterStart) === activeCh.start;
+          if (isCur) btn.setAttribute('aria-current', 'true');
+          else btn.removeAttribute('aria-current');
+        }
+      }
+    }
     stage.append(main);
     transition(previous, main, Math.sign(page - oldPage), sameTheme);
 
@@ -559,9 +595,113 @@
       return;
     }
     const action = event.target.closest('[data-action]');
-    if (!action) return;
-    if (action.dataset.action === 'close') stopMedia(true);
-    else startMedia(action.dataset.action, action);
+    if (action) {
+      if (action.dataset.action === 'close') stopMedia(true);
+      else startMedia(action.dataset.action, action);
+      return;
+    }
+    // Full Screen Mode: Left-click on non-interactive slide background advances
+    if (document.fullscreenElement === theatre && event.button === 0 &&
+        !figureDialog.open && !recap.open && !activeVideo &&
+        !event.target.closest('button, a, input, select, textarea, video, [popover]')) {
+      advance(1);
+    }
+  });
+
+  // Full Screen Mode: Right-click rewinds
+  theatre.addEventListener('contextmenu', (event) => {
+    if (document.fullscreenElement !== theatre) return;
+    if (figureDialog.open || recap.open || activeVideo) return;
+    event.preventDefault();
+    advance(-1);
+  });
+
+  // Full Screen Mode: GoodNotes-style Laser Pointer ribbon (60fps canvas trail)
+  const laserTrail = [];
+  let laserRaf = 0;
+  let laserPos = null;
+  function resizeLaser() {
+    if (!laserCanvas) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    laserCanvas.width = Math.round(window.innerWidth * dpr);
+    laserCanvas.height = Math.round(window.innerHeight * dpr);
+    const ctx = laserCanvas.getContext('2d');
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function drawLaser() {
+    laserRaf = 0;
+    if (!laserCanvas) return;
+    const ctx = laserCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (document.fullscreenElement !== theatre) {
+      laserTrail.length = 0;
+      laserPos = null;
+      return;
+    }
+    const now = performance.now();
+    const maxAge = 420;
+    while (laserTrail.length && now - laserTrail[0].t > maxAge) laserTrail.shift();
+
+    if (laserTrail.length > 1) {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let i = 1; i < laserTrail.length; i++) {
+        const p0 = laserTrail[i - 1];
+        const p1 = laserTrail[i];
+        const age = Math.max(0, 1 - (now - p1.t) / maxAge);
+        if (age <= 0) continue;
+        // Outer crimson glow
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.strokeStyle = `rgba(255, 45, 85, ${(age * 0.38).toFixed(3)})`;
+        ctx.lineWidth = 10 * age;
+        ctx.stroke();
+        // Bright inner laser line
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.strokeStyle = `rgba(255, 92, 122, ${(age * 0.92).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.5, 4.2 * age);
+        ctx.stroke();
+      }
+    }
+    if (laserPos) {
+      ctx.beginPath();
+      ctx.arc(laserPos.x, laserPos.y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 45, 85, 0.35)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(laserPos.x, laserPos.y, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+    if (laserTrail.length > 0 && document.fullscreenElement === theatre) {
+      laserRaf = requestAnimationFrame(drawLaser);
+    }
+  }
+  window.addEventListener('resize', resizeLaser);
+  document.addEventListener('fullscreenchange', () => {
+    resizeLaser();
+    if (document.fullscreenElement !== theatre) {
+      laserTrail.length = 0;
+      laserPos = null;
+      if (laserCanvas) {
+        const ctx = laserCanvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      }
+    }
+  });
+  theatre.addEventListener('pointermove', (event) => {
+    if (document.fullscreenElement !== theatre) return;
+    laserPos = { x: event.clientX, y: event.clientY };
+    laserTrail.push({ x: event.clientX, y: event.clientY, t: performance.now() });
+    if (laserTrail.length > 90) laserTrail.shift();
+    if (!laserRaf) laserRaf = requestAnimationFrame(drawLaser);
+  });
+  theatre.addEventListener('pointerleave', () => {
+    laserPos = null;
   });
   for (const region of [stage, recap]) {
     region.addEventListener('error', (event) => {

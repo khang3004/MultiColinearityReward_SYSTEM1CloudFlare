@@ -16,10 +16,10 @@ const renderAssets = new Map([
   ['/deepseek.png', 'assets/brands/deepseek.png'],
   ['/grpo-figure.png', 'assets/sources/grpo-figure.png'],
   ['/colab-run.js', 'assets/sources/colab-run.js'],
-  ['/datacenter-team.jpg', 'assets/sources/datacenter-team.jpg'],
+  ['/datacenter-team.jpg', 'assets/sources/colab-27b-run.jpg'],
   ['/a100-sxm4.jpg', 'assets/sources/a100-sxm4.jpg'],
   ['/bootstrap.png', 'assets/charts/seminar_bootstrap.png'],
-  ['/scaling.png', 'assets/charts/seminar_scaling_width.png'],
+  ['/scaling.png', 'assets/charts/seminar_scaling_summary.png'],
 ]);
 const server = createServer(async (req, res) => {
   try {
