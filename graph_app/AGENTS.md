@@ -12,6 +12,7 @@
 - **Typography & Liquid Glass scope:** Use `Georgia` (bold display headings & hero numbers with `lining-nums tabular-nums`), `Avenir Next` (UI), and `IBM Plex Mono` (data & footnotes). Apply translucent Liquid Glass strictly to floating navigation chrome (left sidebar rail with pointer glint, mobile bottom bar, and floating sample drawer) with `prefers-reduced-transparency` fallbacks.
 - **One focused story per view:** Keep each sidebar view uncluttered (never stack multiple heavy simulators or dense grids onto one screen).
 - **Minimal chrome:** Omit `Quarto PDF` buttons from the app chrome — keep only `Live Seminar Deck` (`../`) and the Light/Dark toggle.
+- **Light default, laptop density & grounded visuals:** Default strictly to **Editorial Paper (Light)** (`halo_lab_theme_v2`), optimize for 100% laptop viewports (`max-width: 1580px`, `16px` base), pair views with grounded visual strips (`../assets/previews/*.gif` copied by `build_static_site.sh`, real hardware/dataset/paper artifacts with native `<dialog>` lightbox, and brand marks), and wrap `:hover` rules in `@media (hover: hover)` (no hover-scale) to keep `/unslop-anything` at `0` findings.
 
 ## Build, Verification & Auto-Sync
 - Before committing changes to `graph_app/`, run `/unslop-anything` static detector (`findings: []`) and a Playwright headless Chrome check verifying `0` page errors, `0` HTTP 4xx/5xx responses, and KaTeX rendering (`.katex` count > 0).
