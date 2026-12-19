@@ -7,9 +7,11 @@
 
   const refs = {
     hfDataset: 'https://huggingface.co/datasets/nvidia/HelpSteer2',
+    hsDisc3: 'https://huggingface.co/datasets/nvidia/HelpSteer2/discussions/3',
     hfClefFlash: 'https://huggingface.co/Cloudflare/clef-flash',
     hsPaper: 'https://arxiv.org/abs/2406.08673',
     calibPaper: 'https://arxiv.org/abs/2207.05221',
+    riemannLean: 'https://leanprover-community.github.io/blog/posts/riemann-hypothesis/',
     clefBlog: 'https://blog.cloudflare.com/clef-decision-models/',
     hfCloudflare: 'https://huggingface.co/Cloudflare',
     grpoPaper: 'https://arxiv.org/abs/2402.03300',
@@ -17,8 +19,11 @@
     faraway: 'https://julianfaraway.github.io/faraway/LMR/',
   };
 
-  // 40 Verified Liquid Glass Pop-up Modals (29 audited XeLaTeX crops + R plots + TikZ)
+  // 43 Verified Liquid Glass Pop-up Modals (29 audited XeLaTeX crops + R plots + TikZ + primary-source captures)
   const charts = {
+    riemannLean: ['Lean FRO & Mathlib · Riemann Hypothesis (Nov 2026)', 'assets/sources/riemann-lean-blog-2026.png', 'Official Lean community blog joint statement (2026-11-21) verifying Levent Alpöge’s ~17M-line Lean 4 proof of the Riemann Hypothesis.', refs.riemannLean],
+    calibArxiv: ['Kadavath et al. (2022) · arXiv:2207.05221', 'assets/sources/arxiv-2207-05221.png', 'Anthropic paper abstract: "Language Models (Mostly) Know What They Know" — pretrained P(True) calibration vs. RLHF shifts.', refs.calibPaper],
+    hsDisc3: ['NVIDIA Org Author · HelpSteer2 Discussion #3', 'assets/sources/nvidia-helpsteer2-discussion3.jpg', 'NVIDIA co-author odelalleau (Jun 21, 2024) states Option 1: "Use only the Helpfulness score, which can be interpreted as an \'overall quality\' rating."', refs.hsDisc3],
     grpoObj: ['GRPO Objective & Advantage (Eq. 3.1–3.2)', 'assets/proofs/crop_01_grpo_objective.png', 'Full GRPO objective showing how policy gradient sign tracks group-relative advantage A_i.'],
     thm31: ['Theorem 3.1 · Affine Invariance vs. Sign Flip', 'assets/proofs/crop_02_theorem31_affine_flip.png', 'Positive affine rescaling preserves A_i (for σ_R > 0, ε = 0 or scaled ε), but a sign flip reverses ranking.'],
     g4Flip: ['G = 4 Numeric Example · OLS Reward Hacking', 'assets/proofs/crop_03_grpo_numeric_example.png', 'Real Clef-9B weights for OLS (β₁=+0.570, β₅=−0.440) and Lasso (β₁=+0.517, β₅=0), plus illustrative NN-Ridge.'],
@@ -114,37 +119,49 @@
       </div>`,
     },
 
-    // 2. NEW — RLVR BREAKTHROUGH vs RLHF CALIBRATION HAZARD
+    // 2. NEW — RLVR BREAKTHROUGH vs RLHF/RLAIF CALIBRATION HAZARD
     {
-      title: 'Why verifiable rewards soar — and RLHF breaks calibration',
+      title: 'Verifiable rewards vs. RLHF / RLAIF drift',
       theme: 'dark v3',
-      content: `<div class="v3-body">
-        <p class="v3-lead">Reward signal quality dictates what reinforcement learning optimizes. Contrast a <strong>formal verifier</strong> with <strong>human/AI preference proxies</strong>:</p>
+      content: `<div class="v3-body" style="gap:0.95cqw">
+        <p class="v3-lead">Reward signal quality dictates what reinforcement learning optimizes. Contrast a <strong>formal verifier</strong> with <strong>RLHF / RLAIF preference proxies</strong>:</p>
         <div class="v3-cols three">
-          <article class="v3-card">
+          <article class="v3-card" style="gap:0.45cqw; padding:0.95cqw 1.15cqw">
             <span class="v3-eyebrow">Nov 2026 · RLVR Milestone</span>
             <div class="v3-kpi">17M Lines</div>
             <h3>Claude &amp; Levent Alpöge</h3>
-            <p>Formalized the <strong>Riemann Hypothesis</strong> in ~17M lines of <strong>Lean 4</strong> (175k+ files), independently certified by <strong>Lean FRO &amp; Mathlib</strong>.</p>
-            <p style="font-size:clamp(10.5px,1.1cqw,15px); color:#a1e3cb">Exact kernel check → zero reward hacking.</p>
+            <p>Formalized the <strong>Riemann Hypothesis</strong> in ~17M lines of <strong>Lean 4</strong>, certified by <strong>Lean FRO &amp; Mathlib</strong> (Nov 21, 2026).</p>
+            <button type="button" class="v3-card-proof" data-chart="riemannLean" aria-label="Enlarge Lean FRO verification announcement">
+              <img src="assets/sources/riemann-lean-blog-2026.png" alt="Lean FRO & Mathlib joint verification statement">
+            </button>
+            <p style="font-size:clamp(10.5px,1.05cqw,14.5px)"><a class="v3-foot-link" href="${refs.riemannLean}" target="_blank" rel="noopener">Lean FRO &amp; Mathlib Blog (2026) ↗</a></p>
           </article>
-          <article class="v3-card brick">
+          <article class="v3-card brick" style="gap:0.45cqw; padding:0.95cqw 1.15cqw">
             <span class="v3-eyebrow">arXiv:2207.05221 · Kadavath et al.</span>
             <div class="v3-kpi gold">P(True) ↓</div>
             <h3>RLHF Calibration Drift</h3>
-            <p>Pretrained LLMs know what they know — showing strong <strong>P(True)</strong> calibration — while RLHF training hurts calibration and drives overconfidence.</p>
-            <p style="font-size:clamp(10.5px,1.1cqw,15px)"><a class="v3-foot-link" href="${refs.calibPaper}" target="_blank" rel="noopener">arXiv:2207.05221 (Anthropic, 2022) ↗</a></p>
+            <p>Pretrained LLMs show strong <strong>P(True)</strong> calibration — while RLHF training hurts calibration and drives overconfidence.</p>
+            <button type="button" class="v3-card-proof" data-chart="calibArxiv" aria-label="Enlarge arXiv:2207.05221 abstract capture">
+              <img src="assets/sources/arxiv-2207-05221.png" alt="arXiv:2207.05221 Language Models (Mostly) Know What They Know">
+            </button>
+            <p style="font-size:clamp(10.5px,1.05cqw,14.5px)"><a class="v3-foot-link" href="${refs.calibPaper}" target="_blank" rel="noopener">arXiv:2207.05221 (Anthropic, 2022) ↗</a></p>
           </article>
-          <article class="v3-card" style="border-top-color:#7ea8ff">
-            <span class="v3-eyebrow" style="color:#9fc0ff">Our Statistical Frontier</span>
+          <article class="v3-card" style="border-top-color:#7ea8ff; gap:0.45cqw; padding:0.95cqw 1.15cqw">
+            <span class="v3-eyebrow" style="color:#9fc0ff">Human-Calibrated RLAIF</span>
             <div class="v3-kpi" style="color:#9fc0ff">${d.ClarityBeta || '-0.440'}</div>
             <h3>No Lean Kernel for Quality</h3>
-            <p>Open-ended <em>helpfulness</em> relies on linear rubric aggregation. Halo-induced multicollinearity flips <strong>X5_clarity</strong> negative despite <strong>r = +0.424</strong>.</p>
-            <p style="font-size:clamp(10.5px,1.1cqw,15px); color:#c7d6d9">Classical diagnostics restore trustworthy reward slopes.</p>
+            <p>Open-ended <em>helpfulness</em> relies on <strong>RLAIF</strong> — AI-judge rubrics (Clef) calibrated to human labels. Halo flips <strong>X5_clarity</strong> negative despite <strong>r = +0.424</strong>.</p>
+            <div style="margin-top:0.2cqw; padding:0.7cqw 0.8cqw; border-radius:0.35cqw; background:#14202b; border:1px solid #355070; display:grid; gap:0.22cqw; font-family:'IBM Plex Mono',monospace; font-size:clamp(10px,1.0cqw,14px); color:#dce9f5">
+              <span style="color:#9fc0ff; font-weight:700">OUR PIPELINE</span>
+              <span>Human Y (HelpSteer2) ← RLHF anchor</span>
+              <span>Clef AI X₁…X₁₀ → RLAIF reward</span>
+              <span style="color:#f1bc7d">Risk: OLS β₅ = −0.440 sign flip</span>
+            </div>
+            <p style="font-size:clamp(10.5px,1.05cqw,14.5px); color:#a1e3cb">Classical diagnostics restore trustworthy slopes.</p>
           </article>
         </div>
         <div class="v3-math-box">
-          ${k('R_i = \\hat{\\beta}_0 + \\sum_{j=1}^{10} \\hat{\\beta}_j X_{ij}, \\qquad A_i = \\frac{R_i - \\mu_R}{\\sigma_R + \\varepsilon} \\qquad (\\text{Affine }aR_i+b\\text{ safe};\\;\\text{sign flip }\\hat{\\beta}_5 < 0\\text{ reverses rank!})', true)}
+          ${k('R_i = \\hat{\\beta}_0 + \\sum_{j=1}^{10} \\hat{\\beta}_j X_{ij}, \\qquad A_i = \\frac{R_i - \\mu_R}{\\sigma_R + \\varepsilon} \\qquad (aR_i + b\\;(a>0)\\text{ safe};\\; \\hat{\\beta}_5 < 0 \\text{ reverses rank!})', true)}
         </div>
       </div>`,
     },
@@ -184,9 +201,9 @@
             <!-- Flow lines prompt -> candidates -->
             <path d="M142,120 L176,40 M142,126 L176,98 M142,138 L176,156 M142,146 L176,214" stroke="#a1e3cb" stroke-width="1.7" class="halo-pulse"/>
 
-            <!-- Clef-9B Linear Reward -->
+            <!-- Clef-9B Linear Reward (RLAIF) -->
             <rect x="366" y="68" width="158" height="128" rx="8" fill="#17242c" stroke="#f1bc7d" stroke-width="1.8"/>
-            <text x="445" y="96" text-anchor="middle" fill="#f1bc7d" font-size="13" font-weight="700">Clef-9B → Rᵢ</text>
+            <text x="445" y="96" text-anchor="middle" fill="#f1bc7d" font-size="12.5" font-weight="700">Clef-9B (RLAIF) → Rᵢ</text>
             <text x="445" y="118" text-anchor="middle" fill="#dce9eb" font-size="11">Rᵢ = β̂₀ + Σ β̂ⱼ Xᵢⱼ</text>
             <text x="445" y="142" text-anchor="middle" fill="#ff9e80" font-size="11" font-family="IBM Plex Mono, monospace">OLS: β₅ = −0.440</text>
             <text x="445" y="162" text-anchor="middle" fill="#a1e3cb" font-size="11" font-family="IBM Plex Mono, monospace">Lasso: β₅ = 0.000</text>
@@ -228,8 +245,8 @@
             <p>Errors cancel on static data, so Test RMSE barely shifts. <strong>GRPO actively optimizes against β̂</strong>, exploiting any negative slope to push probability mass toward tangled text.</p>
           </div>
           <div class="v3-card teal">
-            <span class="v3-eyebrow">Real Clef-9B Weights Used Above</span>
-            <p><strong>OLS:</strong> β₁ = +0.570, β₅ = −0.440 · <strong>Lasso (λ<sub>min</sub> = 0.0184):</strong> β₁ = +0.517, β₅ = 0.000. Both are exact R fits on <code>n_train = ${d.TrainSize || '1,598'}</code> rows.</p>
+            <span class="v3-eyebrow">Human-Calibrated RLAIF · Real Clef-9B Weights</span>
+            <p><strong>OLS:</strong> β₁ = +0.570, β₅ = −0.440 · <strong>Lasso (λ<sub>min</sub> = 0.0184):</strong> β₁ = +0.517, β₅ = 0.000. AI judge rubrics fitted on <code>n_train = ${d.TrainSize || '1,598'}</code> human labels.</p>
           </div>
         </div>
         <div class="v3-pills">
@@ -242,37 +259,48 @@
       </div>`,
     },
 
-    // 4. HELPSTEER2 DATA (HONEST & VERIFIED LINKS)
+    // 4. HELPSTEER2 DATA (HONEST & VERIFIED LINKS + NVIDIA DISCUSSION #3 PROOF)
     {
-      title: 'HelpSteer2: Dataset schema & helpfulness target',
+      title: 'HelpSteer2: Why helpfulness is ground truth',
       theme: 'v3 editorial',
       content: `<div class="v3-body">
         <div class="v3-cols two-wide-r">
-          <div class="v3-card teal" style="gap:0.7cqw">
-            <span class="v3-eyebrow">Wang et al., 2024 · arXiv:2406.08673</span>
-            <div class="v3-img-frame" style="padding:0.2cqw; border:0; background:transparent"><img src="assets/sources/helpsteer2.png" alt="HelpSteer2 paper title excerpt" style="max-height:11.5cqw"></div>
+          <div class="v3-card teal" style="gap:0.65cqw">
+            <span class="v3-eyebrow">Wang et al., 2024 · arXiv:2406.08673 + Discussion #3</span>
+            <div class="v3-img-frame" style="padding:0.2cqw; border:0; background:transparent"><img src="assets/sources/helpsteer2.png" alt="HelpSteer2 paper title excerpt" style="max-height:10.5cqw"></div>
             <ul>
+              <li><strong>NVIDIA org author (<code>odelalleau</code>, Jun 21, 2024):</strong> <em>“Use only the Helpfulness score, which can be interpreted as an ‘overall quality’ rating.”</em></li>
               <li><strong>5 human scores (0–4):</strong> <em>helpfulness</em>, correctness, coherence, complexity, verbosity (CC-BY-4.0).</li>
-              <li><strong>Target Y_true = helpfulness:</strong> used directly without fabricating any synthetic composite formula.</li>
-              <li><strong>4 auxiliary human_* labels:</strong> quarantined strictly for RQ2B / RQ4 discriminant-validity audits.</li>
+              <li><strong>4 auxiliary <code>human_*</code> labels:</strong> quarantined strictly for RQ2B / RQ4 audits (zero leakage into X).</li>
             </ul>
-            <p style="font-size:clamp(10.5px,1.08cqw,15px)">
-              <a class="v3-foot-link" href="${refs.hfDataset}" target="_blank" rel="noopener">nvidia/HelpSteer2 (Hugging Face) ↗</a> ·
+            <p style="font-size:clamp(10.5px,1.06cqw,14.5px)">
+              <a class="v3-foot-link" href="${refs.hsDisc3}" target="_blank" rel="noopener">NVIDIA Discussion #3 ↗</a> ·
+              <a class="v3-foot-link" href="${refs.hfDataset}" target="_blank" rel="noopener">HelpSteer2 HF ↗</a> ·
               <a class="v3-foot-link" href="${refs.hsPaper}" target="_blank" rel="noopener">arXiv:2406.08673 ↗</a>
             </p>
           </div>
-          <div style="display:grid; gap:0.9cqw; min-width:0">
-            <div class="v3-img-frame tall"><img src="assets/sources/helpsteer2-viewer.png" alt="Captured view of nvidia/HelpSteer2" style="max-height:24cqw"></div>
+          <div style="display:grid; gap:0.85cqw; min-width:0">
+            <div class="v3-proof-pair">
+              <button type="button" class="v3-img-frame dark-cap" data-chart="hsDisc3" aria-label="Enlarge NVIDIA HelpSteer2 Discussion #3">
+                <img src="assets/sources/nvidia-helpsteer2-discussion3.jpg" alt="NVIDIA org author odelalleau confirming helpfulness is overall quality" style="object-position:center 86%">
+                <span class="v3-proof-cap">Discussion #3 · odelalleau (NVIDIA org)</span>
+              </button>
+              <button type="button" class="v3-img-frame" data-chart="helpsteerViewer" aria-label="Enlarge Hugging Face Data Studio capture">
+                <img src="assets/sources/helpsteer2-viewer.png" alt="Captured view of nvidia/HelpSteer2">
+                <span class="v3-proof-cap">HF Data Studio · 20.3k train rows</span>
+              </button>
+            </div>
             <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:0.55cqw">
-              <div class="v3-card" style="padding:0.6cqw; text-align:center"><span class="v3-eyebrow">Y = 0</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpZero || '191'}</strong></div>
-              <div class="v3-card" style="padding:0.6cqw; text-align:center"><span class="v3-eyebrow">Y = 1</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpOne || '202'}</strong></div>
-              <div class="v3-card" style="padding:0.6cqw; text-align:center"><span class="v3-eyebrow">Y = 2</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpTwo || '256'}</strong></div>
-              <div class="v3-card teal" style="padding:0.6cqw; text-align:center"><span class="v3-eyebrow">Y = 3</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpThree || '554'}</strong></div>
-              <div class="v3-card teal" style="padding:0.6cqw; text-align:center"><span class="v3-eyebrow">Y = 4</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpFour || '797'}</strong></div>
+              <div class="v3-card" style="padding:0.55cqw; text-align:center"><span class="v3-eyebrow">Y = 0</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpZero || '191'}</strong></div>
+              <div class="v3-card" style="padding:0.55cqw; text-align:center"><span class="v3-eyebrow">Y = 1</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpOne || '202'}</strong></div>
+              <div class="v3-card" style="padding:0.55cqw; text-align:center"><span class="v3-eyebrow">Y = 2</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpTwo || '256'}</strong></div>
+              <div class="v3-card teal" style="padding:0.55cqw; text-align:center"><span class="v3-eyebrow">Y = 3</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpThree || '554'}</strong></div>
+              <div class="v3-card teal" style="padding:0.55cqw; text-align:center"><span class="v3-eyebrow">Y = 4</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpFour || '797'}</strong></div>
             </div>
           </div>
         </div>
         <div class="v3-pills">
+          ${pop('hsDisc3', 'NVIDIA Discussion #3 proof')}
           ${pop('helpsteerPaper', 'Paper excerpt')}
           ${pop('helpsteerViewer', 'Full HF capture')}
         </div>
@@ -383,8 +411,9 @@
       title: 'RQ1: Partial F-test finds the Coding culprit',
       theme: 'v3 editorial',
       content: `<div class="v3-body">
-        <div class="v3-math-box">
-          ${k('F = \\frac{(\\text{RSS}_R - \\text{RSS}_F)/(df_R - df_F)}{\\text{RSS}_F / df_F} \\sim F_{df_R - df_F,\\,df_F} \\qquad \\text{(Test categorical blocks jointly — never drop 1 level by }t\\text{-test)}', true)}
+        <div class="v3-math-box compact">
+          ${k('F = \\frac{(\\text{RSS}_R - \\text{RSS}_F)/(df_R - df_F)}{\\text{RSS}_F / df_F} \\sim F_{df_R - df_F,\\,df_F}', true)}
+          <div class="v3-math-note">Test categorical blocks jointly — never drop a single dummy level by marginal t-test.</div>
         </div>
         <div class="v3-cols two-wide-l">
           <div class="v3-table-wrap">
@@ -483,7 +512,7 @@
       title: 'RQ2: How collinearity inflates coefficient variance',
       theme: 'v3 editorial',
       content: `<div class="v3-body">
-        <div class="v3-math-box">
+        <div class="v3-math-box compact">
           ${k('\\operatorname{Var}(\\hat{\\beta}_j) = \\sigma^2 \\cdot \\underbrace{\\frac{1}{1 - R_j^2}}_{\\text{VIF}_j} \\cdot \\frac{1}{S_{xx,j}} = \\frac{\\sigma^2 \\cdot \\text{VIF}_j}{S_{xx,j}}', true)}
         </div>
         <div class="v3-vif-demo" data-demo="vif">
@@ -528,8 +557,9 @@
             </div>
           </div>
           <div style="display:grid; gap:1cqw">
-            <div class="v3-math-box">
-              ${k('\\text{GVIF}_{\\text{adj}} = \\left(\\frac{\\det R_{11}\\det R_{22}}{\\det R}\\right)^{\\frac{1}{2\\cdot Df}}, \\quad \\kappa(\\tilde{X}) = \\frac{\\sigma_{\\max}}{\\sigma_{\\min}}', true)}
+            <div class="v3-math-box compact">
+              ${k('\\text{GVIF}_{\\text{adj}} = \\left(\\frac{\\det R_{11}\\det R_{22}}{\\det R}\\right)^{\\frac{1}{2\\cdot Df}}', true)}
+              ${k('\\kappa(\\tilde{X}) = \\frac{\\sigma_{\\max}}{\\sigma_{\\min}} = \\sqrt{\\frac{\\lambda_{\\max}}{\\lambda_{\\min}}}', true)}
             </div>
             <div class="v3-card brick">
               <span class="v3-eyebrow">Global Instability</span>
@@ -1014,8 +1044,10 @@
         </div>
         <div class="v3-pills" style="justify-content:center; margin-top:0.5cqw">
           <a class="evidence-button" href="${refs.hfDataset}" target="_blank" rel="noopener">nvidia/HelpSteer2 ↗</a>
-          <a class="evidence-button" href="${refs.hfClefFlash}" target="_blank" rel="noopener">Cloudflare/clef-flash ↗</a>
+          <a class="evidence-button" href="${refs.hsDisc3}" target="_blank" rel="noopener">NVIDIA Discussion #3 ↗</a>
+          <a class="evidence-button" href="${refs.riemannLean}" target="_blank" rel="noopener">Lean FRO · Riemann (2026) ↗</a>
           <a class="evidence-button" href="${refs.calibPaper}" target="_blank" rel="noopener">Kadavath et al. (2207.05221) ↗</a>
+          <a class="evidence-button" href="${refs.hfClefFlash}" target="_blank" rel="noopener">Cloudflare/clef-flash ↗</a>
           <a class="evidence-button" href="${refs.clefBlog}" target="_blank" rel="noopener">Cloudflare Clef Blog ↗</a>
         </div>
       </div>`,

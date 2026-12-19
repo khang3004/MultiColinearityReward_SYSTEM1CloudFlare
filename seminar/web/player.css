@@ -1312,7 +1312,7 @@ h1, h2, figure, p { margin: 0; }
 /* V4 Linear Deck: Full-Canvas Density, Crisp Typography, Slide Numbers & 3D Motion */
 .v3 .slide-title {
   position: absolute;
-  inset: 4.8% 20% auto 4.8%;
+  inset: 4.8% 22% auto 4.8%;
   font-size: clamp(19px, 2.85cqw, 42px);
   line-height: 1.06;
   letter-spacing: -0.038em;
@@ -1434,12 +1434,24 @@ h1, h2, figure, p { margin: 0; }
   background: #ffffff;
   border: 1px solid #d5ceba;
   border-left: 0.4cqw solid #2249be;
-  padding: 0.95cqw 1.3cqw;
-  font-size: clamp(11.5px, 1.4cqw, 20px);
-  overflow: hidden;
+  padding: 1.05cqw 1.35cqw 1.2cqw;
+  font-size: clamp(14px, 1.72cqw, 25px);
+  overflow: visible;
   display: grid;
-  gap: 0.4cqw;
+  gap: 0.45cqw;
+  align-self: start;
 }
+.v3-math-box.compact {
+  font-size: clamp(12.5px, 1.48cqw, 21px);
+  padding: 0.85cqw 1.2cqw 1.0cqw;
+}
+.v3-math-note {
+  font: 600 clamp(10.5px, 1.08cqw, 15px) "IBM Plex Mono", Menlo, monospace;
+  color: #4c605b;
+  text-align: center;
+  margin-top: 0.1cqw;
+}
+.v3.dark .v3-math-note { color: #a1e3cb; }
 .v3-math-box.brick { border-left-color: #9e4120; }
 .v3-math-box.teal { border-left-color: #1c5c47; }
 .v3.dark .v3-math-box {
@@ -1448,8 +1460,70 @@ h1, h2, figure, p { margin: 0; }
   border-left-color: #a1e3cb;
   color: #eff6f4;
 }
-.v3-math-box .katex-display { margin: 0.15em 0; }
-.v3-math-box .katex { font-size: 1.0em; }
+.v3-math-box .katex-display { margin: 0.12em 0; }
+.v3-math-box .katex { font-size: 1.12em; }
+.v3-math-box.compact .katex { font-size: 1.02em; }
+.v3-card .katex-display .katex { font-size: 1.12em; }
+.v3-card-proof {
+  display: block;
+  margin-top: 0.2cqw;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.35cqw;
+  overflow: hidden;
+  background: #fff;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+.v3-card-proof:hover {
+  transform: translateY(-2px);
+  border-color: #a1e3cb;
+}
+.v3-card-proof img {
+  display: block;
+  width: 100%;
+  height: 7.4cqw;
+  object-fit: cover;
+  object-position: top center;
+}
+.v3-proof-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.7cqw;
+  min-width: 0;
+}
+.v3-proof-pair .v3-img-frame {
+  padding: 0.35cqw;
+  gap: 0.25cqw;
+  border-width: 1px;
+  cursor: pointer;
+  width: 100%;
+  font: inherit;
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+.v3-proof-pair .v3-img-frame:hover {
+  transform: translateY(-2px);
+  border-color: #2249be;
+}
+.v3-proof-pair .v3-img-frame img {
+  max-height: 21cqw;
+  height: 20cqw;
+  width: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.v3-proof-pair .v3-img-frame.dark-cap {
+  background: #0f131a;
+  border-color: #2f3b4c;
+}
+.v3-proof-cap {
+  font: 600 clamp(9.5px, 0.96cqw, 13px) "IBM Plex Mono", Menlo, monospace;
+  color: #4c605b;
+  letter-spacing: 0.02em;
+}
+.v3-img-frame.dark-cap .v3-proof-cap {
+  color: #a1e3cb;
+}
 
 .v3-table-wrap { overflow: hidden; }
 .v3-table {
