@@ -28,14 +28,6 @@ origin=$(node web/serve.mjs --url)
 printf '\\def\\SeminarCMUPath{%s/}\n\\def\\SeminarPlexPath{%s/}\n\\def\\SeminarURL{%s}\n' \
   "$(dirname "$cmu_file")" "$plex_dir" "$origin" > "$work/font-paths.tex"
 
-mkdir -p assets/reading
-if [[ -r "$repo_root/r_analysis/final_report.pdf" ]]; then
-  cp "$repo_root/r_analysis/final_report.pdf" assets/reading/statistical_modeling_report.pdf
-fi
-if [[ ! -r assets/reading/statistical_modeling_report.pdf ]]; then
-  echo 'Build the Quarto report before packaging the presentation.' >&2
-  exit 1
-fi
 if [[ ! -r film/results.tex || ! -r web/slide-data.js ]]; then
   echo 'Run Rscript seminar/film/export_data.R first to generate verified results.' >&2
   exit 1

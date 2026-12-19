@@ -16,9 +16,8 @@ mkdir -p "$dist/web" \
          "$dist/assets/charts" \
          "$dist/assets/posters" \
          "$dist/assets/previews" \
-         "$dist/assets/reading" \
+         "$dist/assets/proofs" \
          "$dist/assets/sources" \
-         "$dist/assets/videos" \
          "$dist/r_analysis/outputs" \
          "$dist/r_analysis/tikz"
 
@@ -40,12 +39,10 @@ fi
 if [[ -f "$seminar_dir/film/build-readme.mjs" ]]; then
   node "$seminar_dir/film/build-readme.mjs" > /dev/null
 fi
-if [[ -r assets/reading/statistical_modeling_report.pdf ]]; then
-  cp assets/reading/statistical_modeling_report.pdf "$dist/assets/reading/"
-elif [[ -r "$repo_root/r_analysis/final_report.pdf" ]]; then
-  cp "$repo_root/r_analysis/final_report.pdf" "$dist/assets/reading/statistical_modeling_report.pdf"
-fi
 cp assets/sources/* "$dist/assets/sources/"
+if compgen -G "assets/proofs/*.png" > /dev/null; then
+  cp assets/proofs/*.png "$dist/assets/proofs/"
+fi
 
 # Give the stylesheet, scripts, and data one content-derived revision.
 # A newly loaded deck then requests its own files even with an older deck in cache.
@@ -86,21 +83,7 @@ if [[ -f "$repo_root/graph_app/build_graph.py" ]]; then
   cp "$repo_root/graph_app/data/graph-data.js" "$repo_root/graph_app/data/lab-data.js" "$dist/graph/data/"
 fi
 
-# 5. Copy MP4 videos, transcoding any file > 22 MiB so every file fits Cloudflare's 25 MiB limit
-max_bytes=$((22 * 1024 * 1024))
-for mp4 in assets/videos/*.mp4; do
-  base=$(basename "$mp4")
-  size=$(stat -f%z "$mp4")
-  if (( size > max_bytes )); then
-    echo "Compressing $base ($((size / 1024 / 1024)) MiB -> <22 MiB) for Cloudflare edge..."
-    ffmpeg -y -v error -i "$mp4" \
-      -c:v libx264 -crf 24 -preset medium -pix_fmt yuv420p \
-      -c:a copy -movflags +faststart \
-      "$dist/assets/videos/$base"
-  else
-    cp "$mp4" "$dist/assets/videos/$base"
-  fi
-done
+# 5. Video-free deck: no MP4 videos bundled into Cloudflare edge dist
 
 echo "=== Static bundle ready in $dist ==="
 du -sh "$dist"

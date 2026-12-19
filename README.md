@@ -8,9 +8,8 @@
 
 <br/><br/>
 
-[![Live 32-Slide Deck](https://img.shields.io/badge/Launch%2032--Slide%20Deck-Three.js%20%2B%20Laser%20Mode-2249BE?style=for-the-badge&logo=cloudflare&logoColor=white)](https://seminar.multicolinearitykhangds.workers.dev)
+[![Live 24-Slide Deck](https://img.shields.io/badge/Launch%2024--Slide%20Deck-Interactive%20Math%20%2B%20Pop--ups-2249BE?style=for-the-badge&logo=cloudflare&logoColor=white)](https://seminar.multicolinearitykhangds.workers.dev)
 [![Interactive Halo Lab](https://img.shields.io/badge/Launch%20Halo%20Lab-Interactive%20Studio-9E4120?style=for-the-badge&logo=cloudflare&logoColor=white)](https://seminar.multicolinearitykhangds.workers.dev/graph/)
-[![Quarto Report PDF](https://img.shields.io/badge/Full%20Report-Quarto%20PDF-006557?style=for-the-badge&logo=quarto&logoColor=white)](r_analysis/final_report.pdf)
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](python_preprocess/extract_features.py)
 [![R 4.4+](https://img.shields.io/badge/R-4.4%2B-276DC3?logo=r&logoColor=white)](r_analysis/)
@@ -22,36 +21,36 @@
 
 ## Live 3D Animations & Interactive Studio
 
-Click any preview to launch that exact **1080p60 Three.js clip** in the [live 32-slide deck](https://seminar.multicolinearitykhangds.workers.dev) (6 clickable Chapters, GoodNotes-style Full Screen laser pointer), or explore live sliders and all 2,000 rows in [Halo Lab](https://seminar.multicolinearitykhangds.workers.dev/graph/).
+Click any preview to jump directly to that **interactive math slide** in the [live 24-slide deck](https://seminar.multicolinearitykhangds.workers.dev) (6 clickable Chapters, pop-up proofs, Full Screen laser pointer), or explore live sliders and all 2,000 rows in [Halo Lab](https://seminar.multicolinearitykhangds.workers.dev/graph/).
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-5"><img src="seminar/assets/previews/02_grpo_flip.gif" alt="GRPO Winner Flip" width="100%"/></a><br/>
-      <b>1. One Weight Flips the GRPO Winner</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-5">Slide 5 · 36 s ↗</a>)<br/>
+      <a href="https://seminar.multicolinearitykhangds.workers.dev/#slide-20"><img src="seminar/assets/previews/02_grpo_flip.gif" alt="GRPO Winner Flip" width="100%"/></a><br/>
+      <b>1. One Weight Flips the GRPO Winner</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/#slide-20">Slide 20 ↗</a>)<br/>
       <sub>Affine-invariant advantage breaks when <code>β̂<sub>5</sub> = -0.440</code> reverses ranking.</sub>
     </td>
     <td width="50%" align="center">
-      <a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-14"><img src="seminar/assets/previews/01_loss_valley.gif" alt="OLS Loss Valley Geometry" width="100%"/></a><br/>
-      <b>2. The OLS Loss Valley Flattens</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-14">Slide 14 · 32 s ↗</a>)<br/>
+      <a href="https://seminar.multicolinearitykhangds.workers.dev/#slide-11"><img src="seminar/assets/previews/01_loss_valley.gif" alt="OLS Loss Valley Geometry" width="100%"/></a><br/>
+      <b>2. The OLS Loss Valley Flattens</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/#slide-11">Slide 11 ↗</a>)<br/>
       <sub>Dummy traps and collinear rubrics explode <code>Var(β̂<sub>j</sub>) = σ² · VIF<sub>j</sub> / S<sub>xx,j</sub></code>.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-22"><img src="seminar/assets/previews/03_halo_effect.gif" alt="Human vs Clef-9B Halo Effect" width="100%"/></a><br/>
-      <b>3. Judge Scores Move Together (Halo Effect)</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-22">Slide 22 · 44 s ↗</a>)<br/>
+      <a href="https://seminar.multicolinearitykhangds.workers.dev/#slide-13"><img src="seminar/assets/previews/03_halo_effect.gif" alt="Human vs Clef-9B Halo Effect" width="100%"/></a><br/>
+      <b>3. Judge Scores Move Together (Halo Effect)</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/#slide-13">Slide 13 ↗</a>)<br/>
       <sub>Human Max VIF <code>1.34</code> vs. Clef-9B Max VIF <code>7.34</code> (<code>5.5×</code>).</sub>
     </td>
     <td width="50%" align="center">
-      <a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-25"><img src="seminar/assets/previews/04_regularization.gif" alt="Ridge, Lasso, ENet and PCR Geometry" width="100%"/></a><br/>
-      <b>4. Stabilizing Weights: Ridge, Lasso, ENet &amp; PCR</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-25">Slide 25 · 50 s ↗</a>)<br/>
+      <a href="https://seminar.multicolinearitykhangds.workers.dev/#slide-16"><img src="seminar/assets/previews/04_regularization.gif" alt="Ridge, Lasso, ENet and PCR Geometry" width="100%"/></a><br/>
+      <b>4. Stabilizing Weights: Ridge, Lasso, ENet &amp; PCR</b> (<a href="https://seminar.multicolinearitykhangds.workers.dev/#slide-16">Slide 16 ↗</a>)<br/>
       <sub>Lasso cuts flips to <code>4.62%</code>; PCR keeps <code>13/15</code> PCs; Non-Negative Ridge keeps all 10.</sub>
     </td>
   </tr>
 </table>
 
-More in the deck: [9B vs. 27B Scaling Paradox (Slide 29 · 34 s ↗)](https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-29) · [60 s Vertical Recap (Slide 31 ↗)](https://seminar.multicolinearitykhangds.workers.dev/?play=1#slide-31) · [Beamer PDF](https://seminar.multicolinearitykhangds.workers.dev/seminar_deck.pdf)
+More in the deck: [9B vs. 27B Scaling Paradox (Slide 21 ↗)](https://seminar.multicolinearitykhangds.workers.dev/#slide-21) · [Four Production Checks (Slide 23 ↗)](https://seminar.multicolinearitykhangds.workers.dev/#slide-23) · [Halo Lab](https://seminar.multicolinearitykhangds.workers.dev/graph/)
 
 ## 4-RQ Empirical Scorecard (`N = 2,000` Real HelpSteer2)
 
@@ -112,7 +111,7 @@ git clone https://github.com/khang3004/MultiColinearityReward_SYSTEM1CloudFlare.
 Rscript r_analysis/install_packages.R
 Rscript r_analysis/04_scaling_halo_effect.R data/real_clef_reward.csv   # Runs RQ1 -> RQ4
 quarto render r_analysis/final_report.qmd --to html,pdf                # Rebuilds Quarto report
-cd seminar && ./present.sh                                             # Launches 32-slide deck locally
+cd seminar && ./present.sh                                             # Launches 24-slide deck locally
 ```
 
-Architecture: `python_preprocess/` (Colab A100-80GB Clef 9B+27B extraction) · `r_analysis/` (100% of statistical modeling & Quarto) · `seminar/` (32-slide deck, Beamer PDF, Three.js clips) · `graph_app/` (Halo Lab at `/graph/`). Generated automatically by `node seminar/film/build-readme.mjs` · [MIT License](LICENSE).
+Architecture: `python_preprocess/` (Colab A100-80GB Clef 9B+27B extraction) · `r_analysis/` (100% of statistical modeling & Quarto) · `seminar/` (24-slide deck, Beamer PDF, Three.js clips) · `graph_app/` (Halo Lab at `/graph/`). Generated automatically by `node seminar/film/build-readme.mjs` · [MIT License](LICENSE).

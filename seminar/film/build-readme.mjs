@@ -26,23 +26,18 @@ vm.runInContext(fs.readFileSync(path.join(seminarDir, 'web/slides.js'), 'utf8'),
 const D = sandbox.window.seminarData;
 const slides = sandbox.window.seminarSlides;
 
-function slideForClip(stem) {
-  const idx = slides.findIndex(s => s.clip && s.clip.includes(stem));
-  if (idx < 0) throw new Error(`Clip not found in slides.js: ${stem}`);
-  return idx + 1;
-}
-function slideForRecap() {
-  const idx = slides.findIndex(s => s.recap);
-  if (idx < 0) throw new Error('Recap slide not found in slides.js');
+function slideByRegex(re) {
+  const idx = slides.findIndex(s => re.test(s.title));
+  if (idx < 0) throw new Error(`Slide not found in slides.js: ${re}`);
   return idx + 1;
 }
 
-const sGrpo   = slideForClip('02_grpo_reward_hacking_threejs');
-const sValley = slideForClip('01_multicollinearity_geometry_threejs');
-const sHalo   = slideForClip('03_halo_vs_human_threejs');
-const sRemedy = slideForClip('04_regularization_geometry_pcr_threejs');
-const sScale  = slideForClip('05_scaling_paradox_9b_27b_threejs');
-const sRecap  = slideForRecap();
+const sGrpo   = slideByRegex(/Same fit, new winner/i);
+const sValley = slideByRegex(/loss valley/i);
+const sHalo   = slideByRegex(/shared backbone/i);
+const sRemedy = slideByRegex(/Constraint geometry/i);
+const sScale  = slideByRegex(/Scaling Clef 9B/i);
+const sRecap  = slideByRegex(/Four checks/i);
 
 const bootOLS   = results.boot.find(b => b.Model === 'OLS');
 const bootRidge = results.boot.find(b => b.Model === 'Ridge');
@@ -197,9 +192,8 @@ const readme = `<div align="center">
 
 <br/><br/>
 
-[![Live 32-Slide Deck](https://img.shields.io/badge/Launch%2032--Slide%20Deck-Three.js%20%2B%20Laser%20Mode-2249BE?style=for-the-badge&logo=cloudflare&logoColor=white)](${LIVE})
+[![Live ${slides.length}-Slide Deck](https://img.shields.io/badge/Launch%20${slides.length}--Slide%20Deck-Interactive%20Math%20%2B%20Pop--ups-2249BE?style=for-the-badge&logo=cloudflare&logoColor=white)](${LIVE})
 [![Interactive Halo Lab](https://img.shields.io/badge/Launch%20Halo%20Lab-Interactive%20Studio-9E4120?style=for-the-badge&logo=cloudflare&logoColor=white)](${LIVE}/graph/)
-[![Quarto Report PDF](https://img.shields.io/badge/Full%20Report-Quarto%20PDF-006557?style=for-the-badge&logo=quarto&logoColor=white)](r_analysis/final_report.pdf)
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](python_preprocess/extract_features.py)
 [![R 4.4+](https://img.shields.io/badge/R-4.4%2B-276DC3?logo=r&logoColor=white)](r_analysis/)
@@ -211,36 +205,36 @@ const readme = `<div align="center">
 
 ## Live 3D Animations & Interactive Studio
 
-Click any preview to launch that exact **1080p60 Three.js clip** in the [live ${slides.length}-slide deck](${LIVE}) (6 clickable Chapters, GoodNotes-style Full Screen laser pointer), or explore live sliders and all ${D.SampleSize} rows in [Halo Lab](${LIVE}/graph/).
+Click any preview to jump directly to that **interactive math slide** in the [live ${slides.length}-slide deck](${LIVE}) (6 clickable Chapters, pop-up proofs, Full Screen laser pointer), or explore live sliders and all ${D.SampleSize} rows in [Halo Lab](${LIVE}/graph/).
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="${LIVE}/?play=1#slide-${sGrpo}"><img src="seminar/assets/previews/02_grpo_flip.gif" alt="GRPO Winner Flip" width="100%"/></a><br/>
-      <b>1. One Weight Flips the GRPO Winner</b> (<a href="${LIVE}/?play=1#slide-${sGrpo}">Slide ${sGrpo} · 36 s ↗</a>)<br/>
+      <a href="${LIVE}/#slide-${sGrpo}"><img src="seminar/assets/previews/02_grpo_flip.gif" alt="GRPO Winner Flip" width="100%"/></a><br/>
+      <b>1. One Weight Flips the GRPO Winner</b> (<a href="${LIVE}/#slide-${sGrpo}">Slide ${sGrpo} ↗</a>)<br/>
       <sub>Affine-invariant advantage breaks when <code>β̂<sub>5</sub> = ${D.ClarityBeta}</code> reverses ranking.</sub>
     </td>
     <td width="50%" align="center">
-      <a href="${LIVE}/?play=1#slide-${sValley}"><img src="seminar/assets/previews/01_loss_valley.gif" alt="OLS Loss Valley Geometry" width="100%"/></a><br/>
-      <b>2. The OLS Loss Valley Flattens</b> (<a href="${LIVE}/?play=1#slide-${sValley}">Slide ${sValley} · 32 s ↗</a>)<br/>
+      <a href="${LIVE}/#slide-${sValley}"><img src="seminar/assets/previews/01_loss_valley.gif" alt="OLS Loss Valley Geometry" width="100%"/></a><br/>
+      <b>2. The OLS Loss Valley Flattens</b> (<a href="${LIVE}/#slide-${sValley}">Slide ${sValley} ↗</a>)<br/>
       <sub>Dummy traps and collinear rubrics explode <code>Var(β̂<sub>j</sub>) = σ² · VIF<sub>j</sub> / S<sub>xx,j</sub></code>.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <a href="${LIVE}/?play=1#slide-${sHalo}"><img src="seminar/assets/previews/03_halo_effect.gif" alt="Human vs Clef-9B Halo Effect" width="100%"/></a><br/>
-      <b>3. Judge Scores Move Together (Halo Effect)</b> (<a href="${LIVE}/?play=1#slide-${sHalo}">Slide ${sHalo} · 44 s ↗</a>)<br/>
+      <a href="${LIVE}/#slide-${sHalo}"><img src="seminar/assets/previews/03_halo_effect.gif" alt="Human vs Clef-9B Halo Effect" width="100%"/></a><br/>
+      <b>3. Judge Scores Move Together (Halo Effect)</b> (<a href="${LIVE}/#slide-${sHalo}">Slide ${sHalo} ↗</a>)<br/>
       <sub>Human Max VIF <code>${D.MatchHumanVif}</code> vs. Clef-9B Max VIF <code>${D.MatchJudgeVif}</code> (<code>${D.VifRatio}×</code>).</sub>
     </td>
     <td width="50%" align="center">
-      <a href="${LIVE}/?play=1#slide-${sRemedy}"><img src="seminar/assets/previews/04_regularization.gif" alt="Ridge, Lasso, ENet and PCR Geometry" width="100%"/></a><br/>
-      <b>4. Stabilizing Weights: Ridge, Lasso, ENet &amp; PCR</b> (<a href="${LIVE}/?play=1#slide-${sRemedy}">Slide ${sRemedy} · 50 s ↗</a>)<br/>
+      <a href="${LIVE}/#slide-${sRemedy}"><img src="seminar/assets/previews/04_regularization.gif" alt="Ridge, Lasso, ENet and PCR Geometry" width="100%"/></a><br/>
+      <b>4. Stabilizing Weights: Ridge, Lasso, ENet &amp; PCR</b> (<a href="${LIVE}/#slide-${sRemedy}">Slide ${sRemedy} ↗</a>)<br/>
       <sub>Lasso cuts flips to <code>${D.LassoFlip}%</code>; PCR keeps <code>${D.Components}/${D.MaxComponents}</code> PCs; Non-Negative Ridge keeps all 10.</sub>
     </td>
   </tr>
 </table>
 
-More in the deck: [9B vs. 27B Scaling Paradox (Slide ${sScale} · 34 s ↗)](${LIVE}/?play=1#slide-${sScale}) · [60 s Vertical Recap (Slide ${sRecap} ↗)](${LIVE}/?play=1#slide-${sRecap}) · [Beamer PDF](${LIVE}/seminar_deck.pdf)
+More in the deck: [9B vs. 27B Scaling Paradox (Slide ${sScale} ↗)](${LIVE}/#slide-${sScale}) · [Four Production Checks (Slide ${sRecap} ↗)](${LIVE}/#slide-${sRecap}) · [Halo Lab](${LIVE}/graph/)
 
 ## 4-RQ Empirical Scorecard (\`N = ${D.SampleSize}\` Real HelpSteer2)
 
@@ -297,7 +291,7 @@ git clone https://github.com/khang3004/MultiColinearityReward_SYSTEM1CloudFlare.
 Rscript r_analysis/install_packages.R
 Rscript r_analysis/04_scaling_halo_effect.R data/real_clef_reward.csv   # Runs RQ1 -> RQ4
 quarto render r_analysis/final_report.qmd --to html,pdf                # Rebuilds Quarto report
-cd seminar && ./present.sh                                             # Launches 32-slide deck locally
+cd seminar && ./present.sh                                             # Launches ${slides.length}-slide deck locally
 \`\`\`
 
 Architecture: \`python_preprocess/\` (Colab A100-80GB Clef 9B+27B extraction) · \`r_analysis/\` (100% of statistical modeling & Quarto) · \`seminar/\` (${slides.length}-slide deck, Beamer PDF, Three.js clips) · \`graph_app/\` (Halo Lab at \`/graph/\`). Generated automatically by \`node seminar/film/build-readme.mjs\` · [MIT License](LICENSE).
@@ -330,11 +324,10 @@ for (const m of readme.matchAll(/<(td|sub)[^>]*>[\s\S]*?<\/\1>/g)) {
   if (/\$[^$]+\$/.test(m[0])) errors.push(`Raw LaTeX inside HTML tag: ${m[0].slice(0, 60)}`);
 }
 
-// Verify every ?play=1#slide-N points to a real clip or recap slide
-for (const m of readme.matchAll(/\?play=1#slide-(\d+)/g)) {
+// Verify every #slide-N points to a valid slide
+for (const m of readme.matchAll(/#slide-(\d+)/g)) {
   const n = Number(m[1]);
-  const sl = slides[n - 1];
-  if (!sl || (!sl.clip && !sl.recap)) errors.push(`Invalid video slide link: #slide-${n}`);
+  if (!slides[n - 1]) errors.push(`Invalid slide link: #slide-${n}`);
 }
 
 console.log(JSON.stringify({

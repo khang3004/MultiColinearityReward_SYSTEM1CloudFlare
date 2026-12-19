@@ -4,22 +4,23 @@
   <meta charset="utf-8">
   <base href="../">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Same fit. New winner. · Seminar</title>
+  <title>Multicollinearity &amp; Halo Effect · Linear Rubric Aggregation</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="web/player.css?v=editorial-data-4">
+  <link rel="stylesheet" href="web/player.css?v=v3-linear-1">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script defer src="assets/sources/colab-run.js?v=editorial-data-4"></script>
-  <script defer src="web/slide-data.js?v=editorial-data-4"></script>
-  <script defer src="web/slides.js?v=editorial-data-4"></script>
-  <script defer src="web/player.js?v=editorial-data-4"></script>
+  <script defer src="assets/sources/colab-run.js?v=v3-linear-1"></script>
+  <script defer src="web/slide-data.js?v=v3-linear-1"></script>
+  <script defer src="web/slides.js?v=v3-linear-1"></script>
+  <script defer src="web/player.js?v=v3-linear-1"></script>
 </head>
 <body>
   <main class="theatre" id="theatre">
     <div id="slide" class="slide" tabindex="-1" role="group" aria-roledescription="slide" aria-live="off">
-      <noscript>Open this presentation in a browser with JavaScript enabled, or read the <a href="seminar_deck.pdf">seminar PDF</a>.</noscript>
+      <noscript>Open this presentation in a browser with JavaScript enabled, or explore the <a href="graph/">Halo Lab</a>.</noscript>
     </div>
     <canvas id="laser-canvas" class="laser-canvas" aria-hidden="true"></canvas>
+    <button id="exit-fullscreen" class="exit-fullscreen-btn glass-dock" type="button" hidden aria-label="Exit full screen (Esc)" title="Exit full screen (Esc)">✕ Exit Full Screen</button>
     <nav id="chapter-bar" class="chapter-bar glass-dock" aria-label="Presentation chapters"></nav>
     <nav class="controls glass-dock" aria-label="Presentation controls">
       <div class="slide-navigation">
@@ -33,24 +34,15 @@
         <button id="next" aria-label="Next step" type="button">→</button>
       </div>
       <span id="build-status" class="build-status" aria-live="polite"></span>
-      <button id="audio" type="button" aria-pressed="true">Vietnamese audio on</button>
-      <a href="seminar_deck.pdf" target="_blank" rel="noopener">PDF handout</a>
+      <a href="graph/" target="_blank" rel="noopener">Halo Lab ↗</a>
       <button id="fullscreen" type="button" aria-keyshortcuts="F" title="Full screen (F)">Full screen</button>
     </nav>
     <output id="position" class="visually-hidden" aria-live="polite">1</output>
     <p id="error" class="error" role="status" hidden></p>
     <dialog id="figure-dialog" class="figure-dialog" aria-labelledby="figure-title">
       <header><h2 id="figure-title"></h2><button id="close-figure" autofocus type="button">Close</button></header>
-      <figure><img id="figure-image" alt=""><figcaption id="figure-caption"></figcaption></figure>
-      <a id="figure-original" target="_blank" rel="noopener">Open source ↗</a>
-    </dialog>
-    <dialog id="recap" class="recap-dialog" aria-label="Sixty-second seminar recap">
-      <div class="recap-header" role="group" aria-label="Recap controls">
-        <a href="assets/videos/teaser_reward_ranking_9x16.mp4" target="_blank" rel="noopener">Open MP4</a>
-        <button id="close-recap" type="button">Close</button>
-      </div>
-      <video id="recap-video" controls playsinline preload="none" aria-label="Seminar recap"></video>
-      <p id="recap-error" class="error" role="status" hidden></p>
+      <figure><div class="figure-scroll"><img id="figure-image" alt=""></div><figcaption id="figure-caption"></figcaption></figure>
+      <div class="figure-actions"><a id="figure-original" target="_blank" rel="noopener">Open source ↗</a></div>
     </dialog>
   </main>
 </body>

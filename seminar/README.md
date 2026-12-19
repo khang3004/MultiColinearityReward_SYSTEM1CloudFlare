@@ -55,7 +55,7 @@ seminar/
     ├── sources/          # Cited paper crops and Faraway cover
     ├── videos/           # (gitignored) 1920x1080 MP4 clips + 60 s 9:16 teaser
     ├── posters/          # (gitignored) Poster PNG frames for Beamer & web player
-    └── reading/          # (gitignored) Local copy of ../r_analysis/final_report.pdf
+    └── reading/          # (gitignored) Local-only working PDFs (never committed)
 ```
 
 ## Video Clips (26-Slide Deck)

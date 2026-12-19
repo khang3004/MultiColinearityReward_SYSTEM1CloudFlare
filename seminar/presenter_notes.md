@@ -45,7 +45,7 @@ Run `./present.sh` inside `seminar/` to open the deck in Chrome. Use the **right
 23. **Scaling video, 34 seconds.** Clef 9B and 27B score the same rows. After showing the run excerpt, use the R figure to compare the mean interval widths. Ask whether narrower intervals demonstrate less collinearity.
 24. **RQ4 decomposition, 55 seconds.** The condition number changes from 12.98 to 13.39 while mean OLS bootstrap interval width falls from 0.691 to 0.475. Mean $S_{xx}$ grows by a factor of 1.54 and estimated residual variance falls from 1.245 to 1.104. Thus intervals can shrink when overlap persists. Ridge held-out $R^2$ moves from 0.213 to 0.286. Both scales show three OLS signs opposed to the marginal correlations.
 25. **Four checks, 45 seconds.** Check the design, measure overlap, resample the weights and repeat the audit across judge scales. Open the 60-second recap to close.
-26. **References, 30 seconds.** Open the [Quarto report](assets/reading/statistical_modeling_report.pdf) for full tables and residual diagnostics. The [project README](../README.md) gives reproduction steps.
+26. **References, 30 seconds.** Use the [project README](../README.md) and R scripts under `r_analysis/` for full reproduction steps and tables.
 
 ## Asset sources
 

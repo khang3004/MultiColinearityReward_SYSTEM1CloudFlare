@@ -10,34 +10,26 @@
   const laserCanvas = byId('laser-canvas');
   const slideNumber = byId('slide-number');
   const fullscreen = byId('fullscreen');
-  const recap = byId('recap');
-  const recapVideo = byId('recap-video');
-  const audio = byId('audio');
+  const exitFullscreenBtn = byId('exit-fullscreen');
   const figureDialog = byId('figure-dialog');
   const status = byId('build-status');
   const error = byId('error');
-  const recapError = byId('recap-error');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let page = 1;
   let step = 0;
   let buildCount = 0;
   let builds = [];
-  let narration = true;
-  let activeVideo = null;
-  let mediaTrigger = null;
   let figureTrigger = null;
   let demo = null;
   let outgoing = null;
 
   function message(text = '') {
-    error.textContent = recap.open ? '' : text;
-    error.hidden = !error.textContent;
-    recapError.textContent = recap.open ? text : '';
-    recapError.hidden = !recapError.textContent;
+    error.textContent = text;
+    error.hidden = !text;
   }
 
   if (!slides?.length) {
-    message('Slide data is missing. Rebuild the deck with build_slides.sh.');
+    message('Slide data is missing. Rebuild the deck.');
     return;
   }
   byId('slide-total').textContent = `/ ${slides.length}`;
@@ -68,7 +60,7 @@
     const ctx = canvas.getContext('2d');
     const { width, height } = canvas;
     ctx.clearRect(0, 0, width, height);
-    const x = 135, y = 406, length = 338;
+    const x = 120, y = 390, length = 320;
     const px = x + length * Math.sqrt(rSquared);
     const py = y - length * Math.sqrt(1 - rSquared);
     function line(sx, sy, ex, ey, color, weight = 2, dash = []) {
@@ -83,10 +75,10 @@
     }
     for (let i = 0; i <= 4; i++) {
       const offset = i * length / 4;
-      line(x + offset, 61, x + offset, y, '#293a44');
-      line(x, y - offset, 754, y - offset, '#293a44');
+      line(x + offset, 52, x + offset, y, '#293a44');
+      line(x, y - offset, 720, y - offset, '#293a44');
     }
-    line(x, y, 754, y, '#617780', 2);
+    line(x, y, 720, y, '#617780', 2);
     line(x, y, px, py, '#ecf5f6', 6);
     line(x, y, px, y, '#8dbcb3', 8);
     line(px, y, px, py, '#ffc380', 6, [8, 8]);
@@ -94,15 +86,16 @@
     ctx.beginPath();
     ctx.arc(px, py, 8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = '26px system-ui';
+    ctx.font = '24px "Avenir Next", system-ui, sans-serif';
     ctx.fillStyle = '#ecf5f6';
-    ctx.fillText('xⱼ', px + 14, py - 11);
+    ctx.fillText('xⱼ', px + 14, py - 10);
     ctx.fillStyle = '#adc5ca';
-    ctx.fillText('Span of the other predictors', 230, y + 62);
+    ctx.fillText('Span of the other predictors', 210, y + 54);
   }
 
   function updateProjection(root, target, animate) {
     const canvas = root.querySelector('canvas');
+    if (!canvas) return;
     const previous = projectionAnimations.get(canvas);
     cancelAnimationFrame(previous?.frame);
     const state = { value: target, frame: 0 };
@@ -113,12 +106,11 @@
     function paint(rSquared) {
       drawProjection(canvas, rSquared);
       const explained = Math.round(rSquared * 100);
-      const unique = 100 - explained;
+      const unique = Math.max(1, 100 - explained);
       const label = explained + '%';
-      if (explainedLabel.value === label) return;
-      explainedLabel.value = label;
-      multiplier.textContent = Number((100 / unique).toFixed(2)) + '×';
-      residual.textContent = unique + '% of the predictor’s variation remains unique.';
+      if (explainedLabel) explainedLabel.value = label;
+      if (multiplier) multiplier.textContent = Number((100 / unique).toFixed(2)) + '×';
+      if (residual) residual.textContent = `${unique}% unique variance remains after projecting onto the other rubrics.`;
     }
     if (!animate || reducedMotion.matches || !previous) {
       paint(target);
@@ -127,7 +119,7 @@
       state.value = previous.value;
       function tick(now) {
         if (!canvas.isConnected || canvas.closest('.outgoing')) return;
-        const t = Math.min(1, (now - start) / 640);
+        const t = Math.min(1, (now - start) / 600);
         state.value = previous.value + (target - previous.value) * (1 - (1 - t) ** 3);
         paint(state.value);
         if (t < 1) state.frame = requestAnimationFrame(tick);
@@ -141,128 +133,92 @@
   }
 
   function animateNumber(element) {
-    const { count, places, suffix } = element.dataset;
+    const { count, places = '0', suffix = '' } = element.dataset;
     const finalValue = Number(count);
     const start = performance.now();
     cancelAnimationFrame(numberAnimations.get(element));
-    const render = (value) => {
+    const renderVal = (value) => {
       element.textContent = value.toFixed(Number(places)) + suffix;
     };
     if (reducedMotion.matches) {
-      render(finalValue);
+      renderVal(finalValue);
       return;
     }
-    render(0);
+    renderVal(0);
     function tick(now) {
-      if (!element.isConnected || !element.closest('.revealed')) return;
-      const progress = Math.min(1, (now - start) / 580);
-      render(finalValue * (1 - (1 - progress) ** 3));
+      if (!element.isConnected) return;
+      const progress = Math.min(1, (now - start) / 620);
+      renderVal(finalValue * (1 - (1 - progress) ** 3));
       if (progress < 1) numberAnimations.set(element, requestAnimationFrame(tick));
     }
     numberAnimations.set(element, requestAnimationFrame(tick));
   }
 
-  function updateDemo(root, mode = 0, beat = 0) {
+  function updateDemo(root, mode = 0) {
     for (const control of root.querySelectorAll('[data-mode]')) {
       control.setAttribute('aria-pressed', String(Number(control.dataset.mode) === mode));
     }
-    if (root.dataset.demo === 'angle') {
-      const input = root.querySelector('input');
-      const angle = Number(input.value);
-      const r = Math.cos(angle * Math.PI / 180);
-      const vif = angle === 0 ? '∞' : (1 / (1 - r * r)).toFixed(2);
-      root.style.setProperty('--angle', angle + 'deg');
-      root.querySelector('output').value = angle + '°';
-      root.querySelector('[data-angle-r]').textContent = r.toFixed(3);
-      root.querySelector('[data-angle-vif]').textContent = vif;
+    if (root.dataset.demo === 'contour') {
+      root.dataset.contour = mode ? 'clef' : 'human';
+      const label = root.querySelector('[data-contour-copy]');
+      if (label) {
+        label.textContent = mode
+          ? 'Clef-9B (κ = 12.98): steep walls compress the optimum into a flat canyon; tiny noise in y slides β̂ across zero.'
+          : 'Human Baseline (κ = 1.76): nearly circular RSS contours keep β̂ tightly anchored against sampling noise.';
+      }
       return;
     }
-
     if (root.dataset.demo === 'reward') {
-      const values = mode ? [5, 10, 4] : [7, 6, 4];
-      const winner = values.indexOf(Math.max(...values));
-      const winnerLabel = ['A', 'B', 'C'][winner];
-      root.dataset.rankBeat = String(beat);
-      root.querySelector('[data-rank-story]').textContent = [
-        'Two answers trade places on the rubrics. Which would you reinforce?',
-        'Equal weights give each rubric the same say.',
-        'Give more weight to rubric 1. Rubric 2 now subtracts from reward.',
-      ][beat];
-      root.querySelectorAll('[data-signal-row]').forEach((row, index) => {
-        row.classList.toggle('winner', Boolean(beat) && index === winner);
-        row.querySelector('.signal-value').textContent = beat ? values[index] : '?';
+      // Exact G = 3 illustrative candidates using real Clef-9B OLS vs Lasso weights
+      const presets = [
+        { b1: 0.45, b5: 0.20, tag: 'Healthy weights (β₁ = +0.45, β₅ = +0.20)', cls: 'ok' },
+        { b1: 0.57, b5: -0.44, tag: 'Real OLS sign flip (β₁ = +0.570, β₅ = −0.440) — Winner flipped!', cls: 'bad' },
+        { b1: 0.517, b5: 0.0, tag: 'Real Lasso pruned (β₁ = +0.517, β₅ = 0.000) — Order restored!', cls: 'ok' },
+      ];
+      const p = presets[mode] || presets[0];
+      const items = [
+        { id: 'A', x1: 3.6, x5: 3.9 },
+        { id: 'B', x1: 3.4, x5: 1.4 },
+        { id: 'C', x1: 2.1, x5: 2.6 },
+      ].map(c => ({ ...c, r: p.b1 * c.x1 + p.b5 * c.x5 }));
+      const mean = items.reduce((s, c) => s + c.r, 0) / items.length;
+      const sd = Math.sqrt(items.reduce((s, c) => s + (c.r - mean) ** 2, 0) / items.length) || 1;
+      items.forEach(c => { c.a = (c.r - mean) / sd; });
+      const win = items.reduce((best, c) => (c.r > best.r ? c : best), items[0]);
+      root.querySelectorAll('[data-reward-card]').forEach((card, i) => {
+        const item = items[i];
+        card.classList.toggle('is-winner', item.id === win.id);
+        card.classList.toggle('is-bad-win', item.id === win.id && p.cls === 'bad');
+        card.querySelector('[data-r]').textContent = item.r.toFixed(2);
+        card.querySelector('[data-a]').textContent = (item.a >= 0 ? '+' : '−') + Math.abs(item.a).toFixed(2);
+        const bar = card.querySelector('[data-bar]');
+        if (bar) bar.style.width = `${Math.max(8, Math.min(100, ((item.a + 1.6) / 3.2) * 100))}%`;
       });
-      root.querySelector('output').value = beat ? winnerLabel + ' wins the group' : '';
-      for (const button of root.querySelectorAll('[data-pick]')) {
-        button.setAttribute('aria-pressed', String(root.dataset.prediction === button.dataset.pick));
+      const banner = root.querySelector('[data-reward-banner]');
+      if (banner) {
+        banner.textContent = `Winner: Answer ${win.id} (A = ${(win.a >= 0 ? '+' : '−')}${Math.abs(win.a).toFixed(2)}) · ${p.tag}`;
+        banner.dataset.state = p.cls;
       }
-      for (const button of root.querySelectorAll('[data-mode]')) {
-        button.setAttribute('aria-pressed', String(Boolean(beat) && Number(button.dataset.mode) === mode));
-      }
-      return;
     }
-
-    for (const panel of root.querySelectorAll('[data-grpo-view]')) {
-      panel.hidden = Number(panel.dataset.grpoView) !== mode;
-    }
-    const copy = root.querySelector('[data-grpo-copy]');
-    if (mode === 1) {
-      copy.textContent = 'R1-Zero tested what reinforcement learning alone could add after pretraining. R1 used examples and two rounds of reinforcement learning.';
-      for (const button of root.querySelectorAll('[data-r1-step]')) {
-        button.setAttribute('aria-pressed', String(Number(button.dataset.r1Step) === beat));
-      }
-      for (const item of root.querySelectorAll('[data-r1-detail]')) {
-        item.hidden = Number(item.dataset.r1Detail) !== beat;
-      }
-      return;
-    }
-
-    const rewards = [1, 0, 1];
-    const mean = rewards.reduce((sum, value) => sum + value, 0) / rewards.length;
-    const sd = Math.sqrt(rewards.reduce((sum, value) => sum + (value - mean) ** 2, 0) / rewards.length);
-    const advantages = rewards.map(value => (value - mean) / sd);
-    const answers = ['96', '84', '96'];
-    copy.textContent = [
-      'Ask the same question three times. The policy can generate different answers and solution paths.',
-      'A rule gives each correct final answer 1 point and each incorrect answer 0.',
-      'Subtract the group mean and divide by its standard deviation. The group acts as its own baseline.',
-      'Positive advantages favor those sampled responses in the policy update. Negative advantages push the other way.',
-    ][beat];
-    for (const button of root.querySelectorAll('[data-grpo-step]')) {
-      button.setAttribute('aria-pressed', String(Number(button.dataset.grpoStep) === beat));
-    }
-    root.querySelector('.group-chart').dataset.centered = String(beat >= 2);
-    root.querySelectorAll('[data-signal-row]').forEach((row, index) => {
-      const value = beat < 2 ? rewards[index] : advantages[index];
-      row.style.setProperty('--signal', beat === 0 ? 0 : Math.abs(value) / (beat < 2 ? 1 : 1.5));
-      row.classList.toggle('negative', value < 0);
-      row.classList.toggle('winner', beat === 3 && value > 0);
-      row.querySelector('.signal-value').textContent = beat === 0 ? '→ ' + answers[index] :
-        beat === 1 ? answers[index] + ' · ' + value : (value >= 0 ? '+' : '−') + Math.abs(value).toFixed(2);
-    });
-    root.querySelector('.group-caption').textContent = [
-      'Three candidate answers to one prompt.',
-      'Toy reward · 1 for correct, 0 otherwise.',
-      'Aᵢ = (Rᵢ − μ) / σ · toy example, ε = 0.',
-      'The sign gives the direction of the reward signal.',
-    ][beat];
   }
 
   function applyDemoStep() {
     if (!demo) return;
     if (demo.dataset.demo === 'vif') {
+      const idx = Math.max(0, Math.min(2, step - 1));
+      const val = [50, 90, 94][idx];
       const input = demo.querySelector('input');
-      input.value = [50, 90, 99][step - 1];
-      updateProjection(demo, Number(input.value) / 100, true);
+      if (input) input.value = String(val);
+      updateProjection(demo, val / 100, true);
       return;
     }
-    if (demo.dataset.demo === 'angle') {
-      demo.querySelector('input').value = step ? window.seminarData.StrongAngle : '55';
-      demo.querySelector('.angle-beat').hidden = false;
+    if (demo.dataset.demo === 'contour') {
+      updateDemo(demo, step >= 2 ? 1 : 0);
+      return;
     }
-    const mode = demo.dataset.demo === 'grpo' ? Number(step > 4) : Number(step > 1);
-    const beat = demo.dataset.demo === 'reward' ? step : Math.max(0, step - (mode ? 5 : 1));
-    updateDemo(demo, mode, beat);
+    if (demo.dataset.demo === 'reward') {
+      updateDemo(demo, Math.min(2, Math.max(0, step - 1)));
+    }
   }
 
   function setStep(value) {
@@ -278,8 +234,7 @@
     }
     applyDemoStep();
     syncGlassGroups();
-    status.textContent = buildCount ? `Build ${step} / ${buildCount}` :
-      slides[page - 1].clip ? 'Space · play / pause' : '';
+    status.textContent = buildCount > 1 ? `Step ${step} / ${buildCount}` : '';
     byId('previous').disabled = page === 1 && step <= firstStep();
     byId('next').disabled = page === slides.length && step === buildCount;
   }
@@ -287,7 +242,7 @@
   function syncGlassGroups() {
     const current = stage.querySelector('.slide-content:not(.outgoing)');
     if (!current) return;
-    for (const group of current.querySelectorAll('.segmented, .r1-stages, .rank-choices, .vif-presets')) {
+    for (const group of current.querySelectorAll('.segmented, .vif-presets')) {
       if (!group.getClientRects().length) continue;
       group.classList.add('glass-group');
       const selected = group.querySelector('button[aria-pressed=true]');
@@ -298,61 +253,6 @@
       group.style.setProperty('--glass-width', selected.offsetWidth + 'px');
       group.style.setProperty('--glass-height', selected.offsetHeight + 'px');
     }
-  }
-
-  function stopMedia(restoreFocus = false) {
-    const video = activeVideo;
-    const trigger = mediaTrigger;
-    activeVideo = null;
-    mediaTrigger = null;
-    if (video) {
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-      video.hidden = video !== recapVideo;
-    }
-    stage.classList.remove('playing');
-    const poster = stage.querySelector('.slide-content:not(.outgoing) .poster-trigger');
-    if (poster) poster.hidden = false;
-    if (recap.open) recap.close();
-    if (restoreFocus) trigger?.focus();
-    updateAudioButton();
-    message();
-  }
-
-  function playMedia(video) {
-    video.play().catch((failure) => {
-      if (activeVideo !== video || failure.name === 'AbortError') return;
-      if (failure.name === 'NotAllowedError') {
-        message('Press Play in the video controls to start.');
-      } else {
-        message('Playback could not start. Use the Open MP4 link.');
-      }
-    });
-  }
-
-  function startMedia(action, trigger, autoplay = false) {
-    if (activeVideo) {
-      if (activeVideo.paused) playMedia(activeVideo);
-      else activeVideo.pause();
-      return;
-    }
-    const isRecap = action === 'recap';
-    const video = isRecap ? recapVideo : stage.querySelector('.slide-content:not(.outgoing) .slide-video');
-    if (!video) return;
-    const poster = stage.querySelector('.slide-content:not(.outgoing) .poster-trigger');
-    mediaTrigger = trigger || poster || stage.querySelector('.slide-content:not(.outgoing) [data-action=recap]');
-    activeVideo = video;
-    video.src = isRecap ? recap.querySelector('a').getAttribute('href') : slides[page - 1].clip;
-    video.muted = autoplay || !narration;
-    updateAudioButton();
-    video.hidden = false;
-    if (isRecap) recap.showModal();
-    else {
-      stage.classList.add('playing');
-      poster.hidden = true;
-    }
-    playMedia(video);
   }
 
   function pageFromHash() {
@@ -371,7 +271,7 @@
       previous?.remove();
       return;
     }
-    const timing = { duration: 520, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' };
+    const timing = { duration: 480, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' };
     if (sameTheme) {
       outgoing = previous;
       previous.classList.add('outgoing');
@@ -379,17 +279,16 @@
       previous.setAttribute('aria-hidden', 'true');
       previous.animate([
         { transform: 'translateX(0) scale(1)', opacity: 1 },
-        { transform: `translateX(${-2 * direction}%) scale(.986)`, opacity: 0 },
-      ], { ...timing, duration: 350 }).finished.then(() => {
+        { transform: `translateX(${-2 * direction}%) scale(.988)`, opacity: 0 },
+      ], { ...timing, duration: 320 }).finished.then(() => {
         previous.remove();
         if (outgoing === previous) outgoing = null;
       }).catch(() => {});
     } else {
-      // The stage owns layout and color rules. Keep only the page that uses the new theme.
       previous.remove();
     }
     const incoming = current.animate([
-      { transform: `translateX(${(sameTheme ? 2.5 : 1.25) * direction}%)`, opacity: sameTheme ? 0 : 1 },
+      { transform: `translateX(${(sameTheme ? 2.4 : 1.2) * direction}%)`, opacity: sameTheme ? 0 : 1 },
       { transform: 'translateX(0)', opacity: 1 },
     ], timing);
     incoming.finished.then(() => incoming.cancel()).catch(() => {});
@@ -398,7 +297,6 @@
   function render(number, revealAll = false) {
     const previous = stage.querySelector('.slide-content:not(.outgoing)');
     const oldPage = page;
-    stopMedia();
     page = Math.max(1, Math.min(slides.length, number));
     const slide = slides[page - 1];
     const sameTheme = slide.theme === slides[oldPage - 1].theme;
@@ -441,10 +339,14 @@
     stage.append(main);
     transition(previous, main, Math.sign(page - oldPage), sameTheme);
 
-    demo = main.querySelector('[data-demo]');
+    // Trigger animated counters that are visible immediately (not inside [data-build])
+    main.querySelectorAll('[data-count]').forEach(el => {
+      if (!el.closest('[data-build]')) animateNumber(el);
+    });
 
+    demo = main.querySelector('[data-demo]');
     builds = Array.from(main.querySelectorAll('[data-build]'));
-    const demoBeats = { reward: 2, grpo: 9, vif: 3 };
+    const demoBeats = { reward: 3, vif: 3, contour: 2 };
     buildCount = Math.max(demoBeats[demo?.dataset.demo] ?? 0, ...builds.map(node => Number(node.dataset.build)));
     setStep(revealAll ? buildCount : firstStep());
     slideNumber.setCustomValidity('');
@@ -483,13 +385,15 @@
   });
   addEventListener('resize', syncGlassGroups);
   document.fonts.ready.then(syncGlassGroups);
-  const dock = document.querySelector('.glass-dock');
-  dock.addEventListener('pointermove', event => {
-    if (reducedMotion.matches || event.pointerType !== 'mouse') return;
-    dock.style.setProperty('--glint-x', event.clientX - dock.getBoundingClientRect().left + 'px');
-  });
-  dock.addEventListener('pointerleave', () => dock.style.removeProperty('--glint-x'));
-  byId('close-recap').addEventListener('click', () => stopMedia(true));
+  const dock = document.querySelector('.controls.glass-dock');
+  if (dock) {
+    dock.addEventListener('pointermove', event => {
+      if (reducedMotion.matches || event.pointerType !== 'mouse') return;
+      dock.style.setProperty('--glint-x', event.clientX - dock.getBoundingClientRect().left + 'px');
+    });
+    dock.addEventListener('pointerleave', () => dock.style.removeProperty('--glint-x'));
+  }
+
   async function toggleFullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -499,83 +403,62 @@
     }
   }
   fullscreen.addEventListener('click', toggleFullscreen);
+  exitFullscreenBtn?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  });
+
   let presenting = false;
   document.addEventListener('fullscreenchange', () => {
     const isPresenting = theatre.matches(':fullscreen');
+    if (exitFullscreenBtn) exitFullscreenBtn.hidden = !isPresenting;
     if (isPresenting === presenting) return;
     presenting = isPresenting;
     if (presenting) stage.focus({ preventScroll: true });
-    else if (!recap.open && !figureDialog.open) fullscreen.focus({ preventScroll: true });
+    else if (!figureDialog.open) fullscreen.focus({ preventScroll: true });
   });
-  recap.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    stopMedia(true);
-  });
-  function updateAudioButton() {
-    const enabled = activeVideo ? !activeVideo.muted : narration;
-    audio.setAttribute('aria-pressed', String(enabled));
-    audio.textContent = enabled ? 'Vietnamese audio on' : 'Vietnamese audio off';
-  }
-  audio.addEventListener('click', () => {
-    narration = activeVideo ? activeVideo.muted : !narration;
-    if (activeVideo) activeVideo.muted = !narration;
-    updateAudioButton();
-  });
-  theatre.addEventListener('volumechange', event => {
-    if (event.target === activeVideo) updateAudioButton();
-  }, true);
+
   function openFigure(trigger) {
-    const [title, image, caption, original] = window.seminarCharts[trigger.dataset.chart];
+    const entry = window.seminarCharts[trigger.dataset.chart];
+    if (!entry) return;
+    const [title, image, caption, original] = entry;
     figureTrigger = trigger;
     byId('figure-title').textContent = title;
     byId('figure-image').src = image;
     byId('figure-image').alt = title;
     byId('figure-caption').textContent = caption;
-    byId('figure-original').href = original || image;
-    byId('figure-original').textContent = original ? 'Open source ↗' : 'Open image ↗';
+    const link = byId('figure-original');
+    link.href = original || image;
+    link.textContent = original ? 'Open source ↗' : 'Open full image ↗';
     figureDialog.showModal();
   }
 
   byId('close-figure').addEventListener('click', () => figureDialog.close());
+  figureDialog.addEventListener('click', (event) => {
+    if (event.target === figureDialog) figureDialog.close();
+  });
   figureDialog.addEventListener('close', () => {
     figureTrigger?.focus();
     figureTrigger = null;
   });
+
   stage.addEventListener('input', (event) => {
     if (event.target.id === 'aux-fit') {
       updateProjection(event.target.closest('[data-demo]'), Number(event.target.value) / 100, false);
     }
-    if (event.target.id === 'predictor-angle') {
-      const root = event.target.closest('[data-demo]');
-      const label = root.querySelector('.angle-beat');
-      label.hidden = !label.classList.contains('revealed') ||
-        Number(event.target.value) !== Number(window.seminarData.StrongAngle);
-      updateDemo(root);
-    }
   });
+
   stage.addEventListener('click', (event) => {
-    const build = event.target.closest('button[data-slide-step]');
-    if (build) {
-      setStep(Number(build.dataset.slideStep));
-      stage.focus({ preventScroll: true });
-      return;
-    }
     const jump = event.target.closest('[data-jump]');
     if (jump && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
       render(Number(jump.dataset.jump));
-      stage.querySelector('.slide-content:not(.outgoing) button')?.focus();
-      return;
-    }
-    const pick = event.target.closest('button[data-pick]');
-    if (pick && demo?.dataset.demo === 'reward') {
-      demo.dataset.prediction = pick.dataset.pick;
-      setStep(1);
+      stage.focus({ preventScroll: true });
       return;
     }
     const fit = event.target.closest('[data-fit]');
     if (fit && demo?.dataset.demo === 'vif') {
-      setStep([50, 90, 99].indexOf(Number(fit.dataset.fit)) + 1);
+      setStep([50, 90, 94].indexOf(Number(fit.dataset.fit)) + 1);
       return;
     }
     const chart = event.target.closest('[data-chart]');
@@ -583,27 +466,18 @@
       openFigure(chart);
       return;
     }
-    const controller = event.target.closest('[data-mode], [data-grpo-step], [data-r1-step]');
-    if (controller && demo) {
-      if (demo.dataset.demo === 'reward') setStep(Number(controller.dataset.mode) + 1);
-      else if (controller.hasAttribute('data-mode')) setStep(Number(controller.dataset.mode) ? 5 : 1);
-      else if (controller.hasAttribute('data-grpo-step')) setStep(Number(controller.dataset.grpoStep) + 1);
-      else setStep(Number(controller.dataset.r1Step) + 5);
-      if (document.activeElement === document.body) {
-        demo.querySelector('[data-mode][aria-pressed=true]')?.focus();
-      }
-      return;
-    }
-    const action = event.target.closest('[data-action]');
-    if (action) {
-      if (action.dataset.action === 'close') stopMedia(true);
-      else startMedia(action.dataset.action, action);
+    const modeBtn = event.target.closest('[data-mode]');
+    if (modeBtn && demo) {
+      const m = Number(modeBtn.dataset.mode);
+      if (demo.dataset.demo === 'reward') setStep(m + 1);
+      else if (demo.dataset.demo === 'contour') setStep(m + 1);
+      else updateDemo(demo, m);
       return;
     }
     // Full Screen Mode: Left-click on non-interactive slide background advances
     if (document.fullscreenElement === theatre && event.button === 0 &&
-        !figureDialog.open && !recap.open && !activeVideo &&
-        !event.target.closest('button, a, input, select, textarea, video, [popover]')) {
+        !figureDialog.open &&
+        !event.target.closest('button, a, input, select, textarea, [popover], #exit-fullscreen')) {
       advance(1);
     }
   });
@@ -611,10 +485,24 @@
   // Full Screen Mode: Right-click rewinds
   theatre.addEventListener('contextmenu', (event) => {
     if (document.fullscreenElement !== theatre) return;
-    if (figureDialog.open || recap.open || activeVideo) return;
+    if (figureDialog.open) return;
     event.preventDefault();
     advance(-1);
   });
+
+  // Mouse Back (button 3) & Forward (button 4) side buttons — works in normal & Full Screen Mode!
+  function handleMouseSideButton(event) {
+    if (figureDialog.open) return;
+    if (event.button === 3 || event.button === 4) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.type === 'mousedown') {
+        advance(event.button === 3 ? -1 : 1);
+      }
+    }
+  }
+  window.addEventListener('mousedown', handleMouseSideButton, { capture: true });
+  window.addEventListener('auxclick', handleMouseSideButton, { capture: true });
 
   // Full Screen Mode: GoodNotes-style Laser Pointer ribbon (60fps canvas trail)
   const laserTrail = [];
@@ -651,14 +539,12 @@
         const p1 = laserTrail[i];
         const age = Math.max(0, 1 - (now - p1.t) / maxAge);
         if (age <= 0) continue;
-        // Outer crimson glow
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
         ctx.strokeStyle = `rgba(255, 45, 85, ${(age * 0.38).toFixed(3)})`;
         ctx.lineWidth = 10 * age;
         ctx.stroke();
-        // Bright inner laser line
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
@@ -687,10 +573,8 @@
     if (document.fullscreenElement !== theatre) {
       laserTrail.length = 0;
       laserPos = null;
-      if (laserCanvas) {
-        const ctx = laserCanvas.getContext('2d');
-        if (ctx) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      }
+      const ctx = laserCanvas?.getContext('2d');
+      ctx?.clearRect(0, 0, window.innerWidth, window.innerHeight);
     }
   });
   theatre.addEventListener('pointermove', (event) => {
@@ -700,27 +584,11 @@
     if (laserTrail.length > 90) laserTrail.shift();
     if (!laserRaf) laserRaf = requestAnimationFrame(drawLaser);
   });
-  theatre.addEventListener('pointerleave', () => {
-    laserPos = null;
-  });
-  for (const region of [stage, recap]) {
-    region.addEventListener('error', (event) => {
-      if (activeVideo && event.target === activeVideo) {
-        message('Playback could not start. Use the Open MP4 link.');
-      }
-    }, true);
-  }
+  theatre.addEventListener('pointerleave', () => { laserPos = null; });
 
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || figureDialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'Escape' && stage.querySelector(':popover-open')) return;
-    if (event.key === 'Escape' && activeVideo) {
-      event.preventDefault();
-      stopMedia(true);
-      return;
-    }
-    if (recap.open || event.target instanceof HTMLVideoElement ||
-        event.target.closest?.('input, textarea, select')) return;
+    if (event.target.closest?.('input, textarea, select')) return;
     switch (event.key) {
       case 'Escape':
         if (document.fullscreenElement !== theatre) return;
@@ -738,19 +606,12 @@
       case 'End': render(slides.length); break;
       case ' ':
         if (event.target.closest('a, button')) return;
-        if (slides[page - 1].clip) startMedia('play');
-        else if (slides[page - 1].recap && step === buildCount) startMedia('recap');
-        else advance(1);
+        advance(1);
         break;
       default: return;
     }
     event.preventDefault();
   });
   addEventListener('hashchange', () => render(pageFromHash()));
-  const autoplay = new URLSearchParams(location.search).get('play') === '1';
-  render(pageFromHash(), autoplay);
-  const linkedSlide = slides[page - 1];
-  if (autoplay && (linkedSlide.clip || linkedSlide.recap)) {
-    startMedia(linkedSlide.recap ? 'recap' : 'play', null, true);
-  }
+  render(pageFromHash());
 })();
