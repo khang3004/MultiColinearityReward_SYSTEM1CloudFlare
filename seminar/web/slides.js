@@ -7,7 +7,9 @@
 
   const refs = {
     hfDataset: 'https://huggingface.co/datasets/nvidia/HelpSteer2',
+    hfClefFlash: 'https://huggingface.co/Cloudflare/clef-flash',
     hsPaper: 'https://arxiv.org/abs/2406.08673',
+    calibPaper: 'https://arxiv.org/abs/2207.05221',
     clefBlog: 'https://blog.cloudflare.com/clef-decision-models/',
     hfCloudflare: 'https://huggingface.co/Cloudflare',
     grpoPaper: 'https://arxiv.org/abs/2402.03300',
@@ -15,15 +17,15 @@
     faraway: 'https://julianfaraway.github.io/faraway/LMR/',
   };
 
-  // Verified Liquid Glass Pop-up Modals (29 audited XeLaTeX crops + R plots + TikZ)
+  // 40 Verified Liquid Glass Pop-up Modals (29 audited XeLaTeX crops + R plots + TikZ)
   const charts = {
     grpoObj: ['GRPO Objective & Advantage (Eq. 3.1–3.2)', 'assets/proofs/crop_01_grpo_objective.png', 'Full GRPO objective showing how policy gradient sign tracks group-relative advantage A_i.'],
     thm31: ['Theorem 3.1 · Affine Invariance vs. Sign Flip', 'assets/proofs/crop_02_theorem31_affine_flip.png', 'Positive affine rescaling preserves A_i (for σ_R > 0, ε = 0 or scaled ε), but a sign flip reverses ranking.'],
     g4Flip: ['G = 4 Numeric Example · OLS Reward Hacking', 'assets/proofs/crop_03_grpo_numeric_example.png', 'Real Clef-9B weights for OLS (β₁=+0.570, β₅=−0.440) and Lasso (β₁=+0.517, β₅=0), plus illustrative NN-Ridge.'],
     ppoGrpo: ['PPO Critic vs. Critic-Free GRPO (TikZ)', 'assets/proofs/crop_09_ppo_vs_grpo_tikz.png', 'Architectural comparison explaining why linear rubric weights sit directly inside the GRPO gradient.'],
     tikzGrpo: ['TikZ · End-to-End Halo to Hacking Pipeline', '../r_analysis/tikz/tikz_01_grpo_halo.png', 'End-to-end schematic connecting shared-backbone Halo to OLS sign flips and policy distortion.', '../r_analysis/tikz/tikz_01_grpo_halo.pdf'],
-    helpsteerViewer: ['Hugging Face Data Studio · nvidia/HelpSteer2', 'assets/sources/helpsteer2-viewer.png', 'Captured sample from nvidia/HelpSteer2 showing prompt, response, and 5 human-annotated attributes (0..4).', refs.hfDataset],
-    helpsteerPaper: ['HelpSteer2 Paper (arXiv:2406.08673)', 'assets/sources/helpsteer2.png', 'NVIDIA HelpSteer2 technical report: helpfulness as overall usefulness, low verbosity correlation (r = 0.0600), #1 RewardBench (92.0%).', refs.hsPaper],
+    helpsteerViewer: ['Hugging Face Data Studio · nvidia/HelpSteer2', 'assets/sources/helpsteer2-viewer.png', 'Captured sample from nvidia/HelpSteer2 showing prompt, response, helpfulness, and correctness (of 5 human attributes, 0..4).', refs.hfDataset],
+    helpsteerPaper: ['HelpSteer2 Paper (arXiv:2406.08673)', 'assets/sources/helpsteer2.png', 'Title-page excerpt from NVIDIA HelpSteer2 (Wang et al., 2024).', refs.hsPaper],
     sys12: ['System Two CoT vs. System One Clef (TikZ)', 'assets/proofs/crop_12_system1_vs_system2.png', 'One prefill-only forward pass yields continuous rubric scores X_j in [0, 4] — fast, but shares hidden representation h(x,y).'],
     lineage: ['Data Lineage & 29-Column Anti-Leakage Split', 'assets/proofs/crop_11_data_lineage_anti_leakage.png', 'Exact partition: 1 Y_true + 12 raw Clef-9B (→ 15 numeric J−1) + 10 Clef-27B + 6 audit/ID = 29 CSV columns. Zero human_* in X.'],
     pyR: ['Strict Python / R Architecture Boundary', 'assets/proofs/crop_10_pipeline_python_r.png', 'Python handles GPU extraction only; R handles 100% of statistical modeling, diagnostics, and bootstrap inference.'],
@@ -56,7 +58,7 @@
     decisionTbl: ['GRPO Production Decision Matrix (6 Models)', 'assets/proofs/crop_25_production_decision_matrix.png', 'Deployment recommendation matrix comparing CI width, flip rate, sparsity, grouping, and non-negativity.'],
     colab27b: ['Colab A100-80GB · Clef-27B Run Log', 'assets/proofs/colab_27b_landscape.png', 'Verified Stage 2 completion: 2,000 rows × 29 cols, 0 NaNs, 41.07 min on A100-80GB.'],
     rq4Plot: ['RQ4 Scaling Audit · 9B vs. 27B (6 Metrics)', '../r_analysis/outputs/fig07_scaling_halo_9b_vs_27b.png', 'Six-metric comparison proving 3× scaling boosts accuracy and spread while preserving collinearity.'],
-    rq4Table: ['Faraway 3-Lever & Hardware Table (9B vs. 27B)', 'assets/proofs/crop_26_rq4_scaling_faraway_table.png', 'Exact side-by-side decomposition: σ̂ drops −5.9%, S_xx grows 1.54×, OLS CI −31%, 27B+Ridge CI −55.1%.'],
+    rq4Table: ['Faraway 3-Lever & Hardware Table (9B vs. 27B)', 'assets/proofs/crop_26_rq4_scaling_faraway_table.png', 'Exact side-by-side decomposition: σ̂ drops −5.9%, S_xx grows 1.54×, OLS CI −31%, 27B+Ridge CI −55.2%.'],
   };
   window.seminarCharts = charts;
 
@@ -65,11 +67,11 @@
 
   const chapters = [
     { label: 'Overview', start: 1 },
-    { label: 'Data & Setup', start: 3 },
-    { label: 'RQ1 Dummies', start: 6 },
-    { label: 'RQ2 Halo & LINE', start: 10 },
-    { label: 'RQ3 Remedies', start: 16 },
-    { label: 'RQ4 Scaling', start: 21 },
+    { label: 'Data & Setup', start: 4 },
+    { label: 'RQ1 Dummies', start: 7 },
+    { label: 'RQ2 Halo & LINE', start: 11 },
+    { label: 'RQ3 Remedies', start: 17 },
+    { label: 'RQ4 Scaling', start: 22 },
   ];
   window.seminarChapters = chapters;
 
@@ -85,11 +87,11 @@
           <p class="v3-cover-sub">A linear, proof-driven audit of <strong>dummy bias</strong>, <strong>judge-induced multicollinearity</strong>, and <strong>coefficient stability</strong> on 2,000 HelpSteer2 responses scored by Clef 9B &amp; 27B.</p>
           <div class="v3-cover-pills">
             <button type="button" class="primary" data-jump="2">Start story →</button>
-            <button type="button" data-jump="3">Data</button>
-            <button type="button" data-jump="6">RQ1 Dummies</button>
-            <button type="button" data-jump="10">RQ2 Halo</button>
-            <button type="button" data-jump="16">RQ3 Remedies</button>
-            <button type="button" data-jump="21">RQ4 Scaling</button>
+            <button type="button" data-jump="4">Data</button>
+            <button type="button" data-jump="7">RQ1 Dummies</button>
+            <button type="button" data-jump="11">RQ2 Halo</button>
+            <button type="button" data-jump="17">RQ3 Remedies</button>
+            <button type="button" data-jump="22">RQ4 Scaling</button>
           </div>
         </div>
         <div class="anim-stage" aria-hidden="true">
@@ -109,86 +111,175 @@
             <text x="24" y="246" fill="#a1e3cb" font-size="11" font-family="IBM Plex Mono, monospace">κ = ${d.SmallKappa || '12.98'} · VIF 5.5× · 3/10 OLS sign flips</text>
           </svg>
         </div>
-      </div>
-      <p class="slide-foot" style="color:#8da3a8">Click chapters above · Side mouse buttons (Back / Forward) &amp; arrow keys navigate · Press F for Full Screen</p>`,
+      </div>`,
     },
 
-    // 2. PROBLEM & STAKES
+    // 2. NEW — RLVR BREAKTHROUGH vs RLHF CALIBRATION HAZARD
     {
-      title: 'Why coefficient signs matter more than RMSE',
-      theme: 'v3 editorial',
+      title: 'Why verifiable rewards soar — and RLHF breaks calibration',
+      theme: 'dark v3',
       content: `<div class="v3-body">
-        <p class="v3-lead">Linear rubric aggregation combines 10 AI-judge scores into one scalar reward. A single flipped weight bends the ranking — even when overall test RMSE looks nearly identical.</p>
-        <div class="v3-math-box">
-          ${k('R_i = \\hat{\\beta}_0 + \\sum_{j=1}^{10} \\hat{\\beta}_j X_{ij}, \\qquad A_i = \\frac{R_i - \\mu_R}{\\sigma_R + \\varepsilon} \\quad \\Longrightarrow \\quad A_i(\\tilde{R}) = A_i(R)\\text{ for }\\tilde{R}_i = aR_i+b\\;(a>0,\\,\\varepsilon=0)', true)}
-        </div>
+        <p class="v3-lead">Reward signal quality dictates what reinforcement learning optimizes. Contrast a <strong>formal verifier</strong> with <strong>human/AI preference proxies</strong>:</p>
         <div class="v3-cols three">
           <article class="v3-card">
-            <span class="v3-eyebrow">Empirical Trigger</span>
-            <div class="v3-kpi brick">${d.ClarityBeta || '-0.440'}</div>
-            <p><strong>X5_clarity</strong> correlates <strong>${d.ClarityR || '+0.424'}</strong> with human helpfulness, yet OLS assigns a negative slope (p = 0.036).</p>
-          </article>
-          <article class="v3-card teal">
-            <span class="v3-eyebrow">Scale Invariance</span>
-            <div class="v3-kpi teal">Affine OK</div>
-            <p>Adding a constant or multiplying all rewards by <em>a &gt; 0</em> preserves group-relative advantage order completely.</p>
+            <span class="v3-eyebrow">Nov 2026 · RLVR Milestone</span>
+            <div class="v3-kpi">17M Lines</div>
+            <h3>Claude &amp; Levent Alpöge</h3>
+            <p>Formalized the <strong>Riemann Hypothesis</strong> in ~17M lines of <strong>Lean 4</strong> (175k+ files), independently certified by <strong>Lean FRO &amp; Mathlib</strong>.</p>
+            <p style="font-size:clamp(10.5px,1.1cqw,15px); color:#a1e3cb">Exact kernel check → zero reward hacking.</p>
           </article>
           <article class="v3-card brick">
-            <span class="v3-eyebrow">Sign-Flip Hazard</span>
-            <div class="v3-kpi brick">Rank Broken</div>
-            <p>In a G = 4 group, negative clarity weight penalizes the clear answer (<strong>A = −0.32</strong>) and rewards the tangled one (<strong>+1.69</strong>).</p>
+            <span class="v3-eyebrow">arXiv:2207.05221 · Kadavath et al.</span>
+            <div class="v3-kpi gold">P(True) ↓</div>
+            <h3>RLHF Calibration Drift</h3>
+            <p>Pretrained LLMs know what they know — showing strong <strong>P(True)</strong> calibration — while RLHF training hurts calibration and drives overconfidence.</p>
+            <p style="font-size:clamp(10.5px,1.1cqw,15px)"><a class="v3-foot-link" href="${refs.calibPaper}" target="_blank" rel="noopener">arXiv:2207.05221 (Anthropic, 2022) ↗</a></p>
           </article>
+          <article class="v3-card" style="border-top-color:#7ea8ff">
+            <span class="v3-eyebrow" style="color:#9fc0ff">Our Statistical Frontier</span>
+            <div class="v3-kpi" style="color:#9fc0ff">${d.ClarityBeta || '-0.440'}</div>
+            <h3>No Lean Kernel for Quality</h3>
+            <p>Open-ended <em>helpfulness</em> relies on linear rubric aggregation. Halo-induced multicollinearity flips <strong>X5_clarity</strong> negative despite <strong>r = +0.424</strong>.</p>
+            <p style="font-size:clamp(10.5px,1.1cqw,15px); color:#c7d6d9">Classical diagnostics restore trustworthy reward slopes.</p>
+          </article>
+        </div>
+        <div class="v3-math-box">
+          ${k('R_i = \\hat{\\beta}_0 + \\sum_{j=1}^{10} \\hat{\\beta}_j X_{ij}, \\qquad A_i = \\frac{R_i - \\mu_R}{\\sigma_R + \\varepsilon} \\qquad (\\text{Affine }aR_i+b\\text{ safe};\\;\\text{sign flip }\\hat{\\beta}_5 < 0\\text{ reverses rank!})', true)}
+        </div>
+      </div>`,
+    },
+
+    // 3. NEW — ANIMATED GRPO ON OUR EXACT HELPSTEER2 + CLEF-9B DATA
+    {
+      title: 'How GRPO turns rubric weights into policy gradients',
+      theme: 'v3 editorial',
+      content: `<div class="v3-body">
+        <div class="anim-stage" style="padding:1cqw">
+          <svg viewBox="0 0 920 265" aria-label="Animated GRPO data pipeline on real HelpSteer2 Clef-9B weights">
+            <!-- Prompt & Group -->
+            <rect x="14" y="88" width="128" height="88" rx="8" fill="#17242c" stroke="#a1e3cb" stroke-width="1.8"/>
+            <text x="78" y="116" text-anchor="middle" fill="#a1e3cb" font-size="13" font-weight="700">1 Prompt q</text>
+            <text x="78" y="136" text-anchor="middle" fill="#dce9eb" font-size="11">HelpSteer2 sample</text>
+            <text x="78" y="156" text-anchor="middle" fill="#9fb4ba" font-size="10.5">Sample G = 4</text>
+
+            <!-- 4 Candidate rows -->
+            <g font-family="IBM Plex Mono, monospace" font-size="11">
+              <rect x="176" y="18" width="150" height="44" rx="6" fill="#142d26" stroke="#a1e3cb" stroke-width="1.5"/>
+              <text x="251" y="36" text-anchor="middle" fill="#a1e3cb" font-weight="700">o₁ Clear &amp; Right</text>
+              <text x="251" y="52" text-anchor="middle" fill="#c7d6d9">X₁=3.5 · X₅=3.8</text>
+
+              <rect x="176" y="76" width="150" height="44" rx="6" fill="#322019" stroke="#f1bc7d" stroke-width="1.6"/>
+              <text x="251" y="94" text-anchor="middle" fill="#f1bc7d" font-weight="700">o₂ Verbose / Tangled</text>
+              <text x="251" y="110" text-anchor="middle" fill="#c7d6d9">X₁=3.4 · X₅=1.6</text>
+
+              <rect x="176" y="134" width="150" height="44" rx="6" fill="#1a2630" stroke="#6c818a" stroke-width="1.2"/>
+              <text x="251" y="152" text-anchor="middle" fill="#dce9eb">o₃ Average</text>
+              <text x="251" y="168" text-anchor="middle" fill="#9fb4ba">X₁=2.6 · X₅=2.8</text>
+
+              <rect x="176" y="192" width="150" height="44" rx="6" fill="#1a2630" stroke="#6c818a" stroke-width="1.2"/>
+              <text x="251" y="210" text-anchor="middle" fill="#dce9eb">o₄ Wrong &amp; Vague</text>
+              <text x="251" y="226" text-anchor="middle" fill="#9fb4ba">X₁=1.5 · X₅=1.8</text>
+            </g>
+
+            <!-- Flow lines prompt -> candidates -->
+            <path d="M142,120 L176,40 M142,126 L176,98 M142,138 L176,156 M142,146 L176,214" stroke="#a1e3cb" stroke-width="1.7" class="halo-pulse"/>
+
+            <!-- Clef-9B Linear Reward -->
+            <rect x="366" y="68" width="158" height="128" rx="8" fill="#17242c" stroke="#f1bc7d" stroke-width="1.8"/>
+            <text x="445" y="96" text-anchor="middle" fill="#f1bc7d" font-size="13" font-weight="700">Clef-9B → Rᵢ</text>
+            <text x="445" y="118" text-anchor="middle" fill="#dce9eb" font-size="11">Rᵢ = β̂₀ + Σ β̂ⱼ Xᵢⱼ</text>
+            <text x="445" y="142" text-anchor="middle" fill="#ff9e80" font-size="11" font-family="IBM Plex Mono, monospace">OLS: β₅ = −0.440</text>
+            <text x="445" y="162" text-anchor="middle" fill="#a1e3cb" font-size="11" font-family="IBM Plex Mono, monospace">Lasso: β₅ = 0.000</text>
+            <text x="445" y="182" text-anchor="middle" fill="#9fb4ba" font-size="10">μ_R, σ_R inside group</text>
+
+            <path d="M326,40 L366,104 M326,98 L366,118 M326,156 L366,144 M326,214 L366,162" stroke="#f1bc7d" stroke-width="1.6" class="halo-pulse"/>
+
+            <!-- Group Advantage Comparison -->
+            <g font-family="IBM Plex Mono, monospace" font-size="11">
+              <rect x="562" y="18" width="188" height="98" rx="7" fill="#322019" stroke="#f1bc7d" stroke-width="1.8" class="grpo-beat"/>
+              <text x="656" y="38" text-anchor="middle" fill="#f1bc7d" font-weight="700">OLS Flipped Aᵢ</text>
+              <text x="656" y="59" text-anchor="middle" fill="#ff9e80">o₁: −0.32 (PENALIZED!)</text>
+              <text x="656" y="79" text-anchor="middle" fill="#ffd180">o₂: +1.69 (REWARDED!)</text>
+              <text x="656" y="99" text-anchor="middle" fill="#9fb4ba">o₃: −0.48 · o₄: −0.89</text>
+
+              <rect x="562" y="138" width="188" height="98" rx="7" fill="#142d26" stroke="#a1e3cb" stroke-width="1.8"/>
+              <text x="656" y="158" text-anchor="middle" fill="#a1e3cb" font-weight="700">Lasso Restored Aᵢ</text>
+              <text x="656" y="179" text-anchor="middle" fill="#a1e3cb">o₁: +0.94 (RANK #1 ✓)</text>
+              <text x="656" y="199" text-anchor="middle" fill="#dce9eb">o₂: +0.81 (RANK #2 ✓)</text>
+              <text x="656" y="219" text-anchor="middle" fill="#9fb4ba">o₃: −0.19 · o₄: −1.56</text>
+            </g>
+
+            <path d="M524,116 L562,67" stroke="#f1bc7d" stroke-width="2" class="halo-pulse"/>
+            <path d="M524,148 L562,187" stroke="#a1e3cb" stroke-width="2" class="halo-pulse"/>
+
+            <!-- Policy Gradient -->
+            <rect x="782" y="76" width="124" height="112" rx="8" fill="#17242c" stroke="#a1e3cb" stroke-width="1.8"/>
+            <text x="844" y="106" text-anchor="middle" fill="#a1e3cb" font-size="13" font-weight="700">Update π_θ</text>
+            <text x="844" y="128" text-anchor="middle" fill="#dce9eb" font-size="11">∇J ∝ Σ Aᵢ ∇log π</text>
+            <text x="844" y="152" text-anchor="middle" fill="#ff9e80" font-size="10">OLS trains chaos</text>
+            <text x="844" y="170" text-anchor="middle" fill="#a1e3cb" font-size="10">Lasso trains clarity</text>
+            <path d="M750,67 L782,118" stroke="#f1bc7d" stroke-width="2" class="halo-pulse"/>
+            <path d="M750,187 L782,146" stroke="#a1e3cb" stroke-width="2" class="halo-pulse"/>
+          </svg>
+        </div>
+        <div class="v3-cols two">
+          <div class="v3-card brick">
+            <span class="v3-eyebrow">Why Test RMSE Misleads</span>
+            <p>Errors cancel on static data, so Test RMSE barely shifts. <strong>GRPO actively optimizes against β̂</strong>, exploiting any negative slope to push probability mass toward tangled text.</p>
+          </div>
+          <div class="v3-card teal">
+            <span class="v3-eyebrow">Real Clef-9B Weights Used Above</span>
+            <p><strong>OLS:</strong> β₁ = +0.570, β₅ = −0.440 · <strong>Lasso (λ<sub>min</sub> = 0.0184):</strong> β₁ = +0.517, β₅ = 0.000. Both are exact R fits on <code>n_train = ${d.TrainSize || '1,598'}</code> rows.</p>
+          </div>
         </div>
         <div class="v3-pills">
           ${pop('grpoObj', 'GRPO Eq. (3.1–3.2)')}
           ${pop('thm31', 'Theorem 3.1 proof')}
-          ${pop('g4Flip', 'G = 4 flip table')}
+          ${pop('g4Flip', 'G = 4 full table & bar chart')}
           ${pop('ppoGrpo', 'PPO vs. GRPO TikZ')}
           ${pop('tikzGrpo', 'End-to-end TikZ pipeline')}
         </div>
-      </div>
-      <p class="slide-foot">Motivated by GRPO / RLVR reward modeling · Focus of this deck: classical multicollinearity &amp; dummy-variable diagnostics</p>`,
+      </div>`,
     },
 
-    // 3. HELPSTEER2 & GROUND-TRUTH EVIDENCE
+    // 4. HELPSTEER2 DATA (HONEST & VERIFIED LINKS)
     {
-      title: 'HelpSteer2: Why helpfulness is ground truth',
+      title: 'HelpSteer2: Dataset schema & helpfulness target',
       theme: 'v3 editorial',
       content: `<div class="v3-body">
         <div class="v3-cols two-wide-r">
-          <div class="v3-card teal" style="gap:0.75cqw">
-            <span class="v3-eyebrow">arXiv:2406.08673 Evidence</span>
-            <h3>3 empirical proofs from NVIDIA</h3>
+          <div class="v3-card teal" style="gap:0.7cqw">
+            <span class="v3-eyebrow">Wang et al., 2024 · arXiv:2406.08673</span>
+            <div class="v3-img-frame" style="padding:0.2cqw; border:0; background:transparent"><img src="assets/sources/helpsteer2.png" alt="HelpSteer2 paper title excerpt" style="max-height:11.5cqw"></div>
             <ul>
-              <li><strong>Overall usefulness:</strong> HelpSteer2 defines <em>helpfulness</em> (0–4) as the primary holistic rating — used directly without fabricating any synthetic target.</li>
-              <li><strong>Low verbosity bias:</strong> Human annotator correlation between verbosity and helpfulness drops to <strong>r = 0.0600</strong>, resisting length-gaming.</li>
-              <li><strong>RewardBench #1:</strong> Regression-to-preference pairs derived from ~10k HelpSteer2 pairs reached <strong>92.0%</strong> accuracy (June 2024 SOTA, CC-BY-4.0).</li>
+              <li><strong>5 human scores (0–4):</strong> <em>helpfulness</em>, correctness, coherence, complexity, verbosity (CC-BY-4.0).</li>
+              <li><strong>Target Y_true = helpfulness:</strong> used directly without fabricating any synthetic composite formula.</li>
+              <li><strong>4 auxiliary human_* labels:</strong> quarantined strictly for RQ2B / RQ4 discriminant-validity audits.</li>
             </ul>
-            <p style="font-size:clamp(10px,1.02cqw,14px)">
-              <a class="v3-foot-link" href="${refs.hfDataset}" target="_blank" rel="noopener">huggingface.co/datasets/nvidia/HelpSteer2 ↗</a><br>
-              <a class="v3-foot-link" href="${refs.hsPaper}" target="_blank" rel="noopener">arXiv:2406.08673 (Wang et al., 2024) ↗</a>
+            <p style="font-size:clamp(10.5px,1.08cqw,15px)">
+              <a class="v3-foot-link" href="${refs.hfDataset}" target="_blank" rel="noopener">nvidia/HelpSteer2 (Hugging Face) ↗</a> ·
+              <a class="v3-foot-link" href="${refs.hsPaper}" target="_blank" rel="noopener">arXiv:2406.08673 ↗</a>
             </p>
           </div>
-          <div style="display:grid; gap:1cqw; min-width:0">
-            <div class="v3-img-frame"><img src="assets/sources/helpsteer2-viewer.png" alt="Hugging Face Data Studio view of nvidia/HelpSteer2" style="max-height:20cqw"></div>
-            <div class="v3-cols five" style="display:grid; grid-template-columns:repeat(5,1fr); gap:0.6cqw">
-              <div class="v3-card" style="padding:0.55cqw; text-align:center"><span class="v3-eyebrow">Y = 0</span><strong>${d.HelpZero || '191'}</strong></div>
-              <div class="v3-card" style="padding:0.55cqw; text-align:center"><span class="v3-eyebrow">Y = 1</span><strong>${d.HelpOne || '202'}</strong></div>
-              <div class="v3-card" style="padding:0.55cqw; text-align:center"><span class="v3-eyebrow">Y = 2</span><strong>${d.HelpTwo || '256'}</strong></div>
-              <div class="v3-card teal" style="padding:0.55cqw; text-align:center"><span class="v3-eyebrow">Y = 3</span><strong>${d.HelpThree || '554'}</strong></div>
-              <div class="v3-card teal" style="padding:0.55cqw; text-align:center"><span class="v3-eyebrow">Y = 4</span><strong>${d.HelpFour || '797'}</strong></div>
+          <div style="display:grid; gap:0.9cqw; min-width:0">
+            <div class="v3-img-frame tall"><img src="assets/sources/helpsteer2-viewer.png" alt="Captured view of nvidia/HelpSteer2" style="max-height:24cqw"></div>
+            <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:0.55cqw">
+              <div class="v3-card" style="padding:0.6cqw; text-align:center"><span class="v3-eyebrow">Y = 0</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpZero || '191'}</strong></div>
+              <div class="v3-card" style="padding:0.6cqw; text-align:center"><span class="v3-eyebrow">Y = 1</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpOne || '202'}</strong></div>
+              <div class="v3-card" style="padding:0.6cqw; text-align:center"><span class="v3-eyebrow">Y = 2</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpTwo || '256'}</strong></div>
+              <div class="v3-card teal" style="padding:0.6cqw; text-align:center"><span class="v3-eyebrow">Y = 3</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpThree || '554'}</strong></div>
+              <div class="v3-card teal" style="padding:0.6cqw; text-align:center"><span class="v3-eyebrow">Y = 4</span><strong style="font-size:clamp(14px,1.7cqw,24px)">${d.HelpFour || '797'}</strong></div>
             </div>
           </div>
         </div>
         <div class="v3-pills">
-          ${pop('helpsteerPaper', 'HelpSteer2 paper excerpt')}
-          ${pop('helpsteerViewer', 'Full HF Data Studio capture')}
+          ${pop('helpsteerPaper', 'Paper excerpt')}
+          ${pop('helpsteerViewer', 'Full HF capture')}
         </div>
-      </div>
-      <p class="slide-foot">N = ${d.SampleSize || '2,000'} stratified rows from 20,324 train rows · 4 auxiliary human_* labels reserved solely for RQ2B/RQ4 audits</p>`,
+      </div>`,
     },
 
-    // 4. SYSTEM ONE JUDGE & ANTI-LEAKAGE
+    // 5. SYSTEM ONE JUDGE & ANTI-LEAKAGE
     {
       title: 'System One judge & anti-leakage boundary',
       theme: 'v3 editorial',
@@ -204,11 +295,11 @@
               <img src="assets/brands/r.png" alt="R">
             </div>
             <p><strong>Stage 1 (9B):</strong> <code>Cloudflare/clef-flash</code> scores 10 rubrics (<code>X1..X10</code>) + <code>Task_Domain</code>.</p>
-            <p><strong>Stage 2 (27B):</strong> Unload 9B, load <code>Cloudflare/clef</code> on A100-80GB to score <code>clef27b_X1..X10</code> on the exact same 2,000 rows.</p>
+            <p><strong>Stage 2 (27B):</strong> Unload 9B, load <code>Cloudflare/clef</code> on A100-80GB for <code>clef27b_X1..X10</code> on identical 2,000 rows.</p>
             ${k('X_j = \\sum_{k=0}^{4} k\\,p_{jk} \\in [0,4]', true)}
           </div>
           <div class="v3-card teal">
-            <span class="v3-eyebrow">29 Columns · Zero Leakage</span>
+            <span class="v3-eyebrow">29 CSV Columns · Zero Leakage</span>
             <table class="v3-table">
               <thead><tr><th>Block</th><th class="num">Cols</th><th>Role</th></tr></thead>
               <tbody>
@@ -226,45 +317,44 @@
           ${pop('lineage', 'Data lineage & 29-col split')}
           ${pop('pyR', 'Python / R boundary TikZ')}
           ${pop('csvPreview', 'Preprocessed CSV preview')}
-          <a class="evidence-button" href="${refs.clefBlog}" target="_blank" rel="noopener">Clef launch blog ↗</a>
+          <a class="evidence-button" href="${refs.hfClefFlash}" target="_blank" rel="noopener">Clef-flash on HF ↗</a>
+          <a class="evidence-button" href="${refs.clefBlog}" target="_blank" rel="noopener">Clef blog ↗</a>
         </div>
-      </div>
-      <p class="slide-foot">Python extracts features strictly; R runs 100% of regressions, diagnostics, regularization &amp; bootstrap</p>`,
+      </div>`,
     },
 
-    // 5. LINEAR 4-RQ ROADMAP
+    // 6. LINEAR 4-RQ ROADMAP
     {
       title: 'Linear roadmap: Four research questions',
       theme: 'v3 editorial',
       content: `<div class="v3-body center">
-        <p class="v3-lead">Following the exact order of our statistical report — from categorical encoding to scaling audits. Click any card to jump directly.</p>
+        <p class="v3-lead">Following the exact sequence of our classical statistical analysis — from dummy encoding through scaling audits. Click any card to jump directly.</p>
         <div class="v3-cols four">
-          <button type="button" class="v3-card slate v3-roadmap-card" data-jump="6">
-            <span class="v3-eyebrow">RQ1 · Slides 6–9</span>
+          <button type="button" class="v3-card slate v3-roadmap-card" data-jump="7">
+            <span class="v3-eyebrow">RQ1 · Slides 7–10</span>
             <h3>Dummy Bias &amp; Centering</h3>
             <p>Null-space trap, Partial F-test, Coding culprit (+0.373), Type I vs. III length trap, mean-centering fix.</p>
           </button>
-          <button type="button" class="v3-card v3-roadmap-card" data-jump="10">
-            <span class="v3-eyebrow">RQ2 · Slides 10–15</span>
+          <button type="button" class="v3-card v3-roadmap-card" data-jump="11">
+            <span class="v3-eyebrow">RQ2 · Slides 11–16</span>
             <h3>Halo, GVIF &amp; LINE</h3>
             <p>Faraway 3 levers, κ = 12.98, 2-var sign flip, shared-backbone proof, 4×4 human audit, 5 residual bands.</p>
           </button>
-          <button type="button" class="v3-card teal v3-roadmap-card" data-jump="16">
-            <span class="v3-eyebrow">RQ3 · Slides 16–20</span>
+          <button type="button" class="v3-card teal v3-roadmap-card" data-jump="17">
+            <span class="v3-eyebrow">RQ3 · Slides 17–21</span>
             <h3>Remedies &amp; Bootstrap</h3>
-            <p>L₂/L₁/ENet geometry, Grouping Effect, df_eff, PCR blind spot, Pairs Bootstrap (R = 1,000), winner flip.</p>
+            <p>Manhattan L₁ vs. Mountain Ridge L₂, Grouping Effect, df_eff, PCR blind spot, Pairs Bootstrap, winner flip.</p>
           </button>
-          <button type="button" class="v3-card brick v3-roadmap-card" data-jump="21">
-            <span class="v3-eyebrow">RQ4 · Slides 21–22</span>
+          <button type="button" class="v3-card brick v3-roadmap-card" data-jump="22">
+            <span class="v3-eyebrow">RQ4 · Slides 22–23</span>
             <h3>9B → 27B Scaling</h3>
             <p>3× judge scaling lifts R² +34.4% and cuts 27B+Ridge CI −55.2%, yet leaves Halo &amp; 3/10 flips intact.</p>
           </button>
         </div>
-      </div>
-      <p class="slide-foot">All metrics exported by seminar/film/export_data.R · Every dense derivation opens in a scrollable pop-up</p>`,
+      </div>`,
     },
 
-    // 6. RQ1: DUMMY VARIABLE TRAP
+    // 7. RQ1: DUMMY VARIABLE TRAP
     {
       title: 'RQ1: Dummy Variable Trap (exact singularity)',
       theme: 'v3 editorial',
@@ -277,25 +367,24 @@
         <div class="v3-cols two">
           <div class="v3-card brick">
             <span class="v3-eyebrow">Why det ≈ 4.22×10⁻⁴ ≠ 0?</span>
-            <p>Floating-point roundoff (~10⁻¹⁵) gets multiplied by the large non-zero eigenvalues of <code>XᵀX</code> at <em>n = 1,598</em>. <strong>Rank = 4 &lt; 5</strong> and <code>NA</code> in <code>lm()</code> are the definitive proof.</p>
+            <p>Floating-point roundoff (~10⁻¹⁵) gets scaled by the large non-zero eigenvalues of <code>XᵀX</code> at <em>n = 1,598</em>. <strong>Rank = 4 &lt; 5</strong> and <code>NA</code> in <code>lm()</code> are the definitive proof.</p>
           </div>
           <div class="v3-card teal">
             <span class="v3-eyebrow">Fix: J − 1 Reference Coding</span>
-            <p>Drop <code>General_QA</code> (Task_Domain, 3 dummies) and <code>Short</code> (Response_Length_Tier, 2 dummies) into the intercept <code>β₀</code>. Full rank restored: <strong>1 + 10 + 3 + 2 = 16</strong> parameters.</p>
+            <p>Drop <code>General_QA</code> (Task_Domain, 3 dummies) and <code>Short</code> (Response_Length_Tier, 2 dummies) into intercept <code>β₀</code>. Full rank restored: <strong>1 + 10 + 3 + 2 = 16</strong> parameters.</p>
           </div>
         </div>
         <div class="v3-pills">${pop('dummyTrap', 'Full null-space proof')}</div>
-      </div>
-      <p class="slide-foot">Verified in r_analysis/01_dummy_and_diagnostics.R · Reference levels: General_QA &amp; Short</p>`,
+      </div>`,
     },
 
-    // 7. RQ1: PARTIAL F & DOMAIN SHIFT CULPRIT
+    // 8. RQ1: PARTIAL F & DOMAIN SHIFT CULPRIT
     {
       title: 'RQ1: Partial F-test finds the Coding culprit',
       theme: 'v3 editorial',
       content: `<div class="v3-body">
         <div class="v3-math-box">
-          ${k('F = \\frac{(\\text{RSS}_R - \\text{RSS}_F)/(df_R - df_F)}{\\text{RSS}_F / df_F} \\sim F_{df_R - df_F,\\,df_F} \\qquad \\text{(Golden Rule: test categorical blocks jointly, never drop 1 level by }t\\text{-test)}', true)}
+          ${k('F = \\frac{(\\text{RSS}_R - \\text{RSS}_F)/(df_R - df_F)}{\\text{RSS}_F / df_F} \\sim F_{df_R - df_F,\\,df_F} \\qquad \\text{(Test categorical blocks jointly — never drop 1 level by }t\\text{-test)}', true)}
         </div>
         <div class="v3-cols two-wide-l">
           <div class="v3-table-wrap">
@@ -313,25 +402,24 @@
           <div class="v3-card brick">
             <span class="v3-eyebrow">Block Test · Task_Domain</span>
             <div class="v3-kpi brick">F = ${d.DomainF || '10.45'}</div>
-            <p><strong>p = ${d.DomainPMantissa || '8.32'}×10<sup>${d.DomainPExponent || '-7'}</sup></strong> (df = 3, 1582). Holding all 10 rubrics constant, Clef-9B systematically <strong>under-scores Coding</strong> relative to human helpfulness by <strong>${d.CodingBeta || '+0.373'}</strong> points.</p>
-            <p style="font-size:clamp(10px,1.02cqw,14px)">Practical variance gain: <strong>+${d.DomainGain || '1.94'}%</strong> (${d.DomainResidual || '98.06'}% residual remains in rubrics).</p>
+            <p><strong>p = ${d.DomainPMantissa || '8.32'}×10<sup>${d.DomainPExponent || '-7'}</sup></strong> (df = 3, 1582). Holding all 10 rubrics constant, Clef-9B <strong>under-scores Coding</strong> relative to human helpfulness by <strong>${d.CodingBeta || '+0.373'}</strong> points.</p>
+            <p>Practical variance gain: <strong>+${d.DomainGain || '1.94'}%</strong> (${d.DomainResidual || '98.06'}% residual).</p>
           </div>
         </div>
         <div class="v3-pills">
           ${pop('partialF', 'Partial F proof & Golden Rule')}
           ${pop('type13', 'Full dummy & ANOVA tables')}
         </div>
-      </div>
-      <p class="slide-foot">Dropping non-significant Math or Creative levels merges them silently into General_QA, biasing β₀ and every remaining contrast</p>`,
+      </div>`,
     },
 
-    // 8. RQ1: LENGTH BIAS TRAP (TYPE I VS TYPE III)
+    // 9. RQ1: LENGTH BIAS TRAP (TYPE I VS TYPE III)
     {
       title: 'RQ1: Type I vs. Type III unmasks the length trap',
       theme: 'v3 editorial',
       content: `<div class="v3-body center">
         <p class="v3-lead">With unbalanced observational groups, sequential <strong>Type I SS</strong> credits shared rubric variance to whichever block sits first in the formula. Marginal <strong>Type III SS</strong> matches the Partial F-test.</p>
-        <div class="v3-card" style="gap:1cqw">
+        <div class="v3-card" style="gap:1.1cqw">
           <span class="v3-eyebrow">Response_Length_Tier F-Statistic</span>
           <div class="v3-bars">
             <div class="v3-bar-row">
@@ -353,15 +441,14 @@
           </div>
           <div class="v3-card teal">
             <span class="v3-eyebrow">Correct Audit (Type III)</span>
-            <p>Controlling for all 10 rubrics via <code>car::Anova(..., type = 3)</code> collapses the block F from 28.13 to <strong>2.74 (borderline, p = 0.065)</strong>.</p>
+            <p>Controlling for all 10 rubrics via <code>car::Anova(..., type = 3)</code> collapses block F from 28.13 to <strong>2.74 (borderline, p = 0.065)</strong>.</p>
           </div>
         </div>
         <div class="v3-pills">${pop('type13', 'Full Type I vs. Type III table')}</div>
-      </div>
-      <p class="slide-foot">Rule for observational regression: always report Type III SS / Partial F-test, never order-dependent Type I SS</p>`,
+      </div>`,
     },
 
-    // 9. RQ1: MEAN-CENTERING PROOF
+    // 10. RQ1: MEAN-CENTERING PROOF
     {
       title: 'RQ1: Mean-centering kills structural collinearity',
       theme: 'v3 editorial',
@@ -386,13 +473,12 @@
             </div>
           </div>
         </div>
-        <p class="v3-lead">Interaction block itself is non-significant (<strong>F = 1.734, p = 0.158</strong>), so we keep the clean additive main-effects model for RQ2–RQ4.</p>
+        <p class="v3-lead">Interaction block itself is non-significant (<strong>F = 1.734, p = 0.158</strong>), so RQ2–RQ4 keep the clean additive main-effects model.</p>
         <div class="v3-pills">${pop('centering', 'Full algebraic proof & slope geometry')}</div>
-      </div>
-      <p class="slide-foot">Mean-centering removes artificial intercept-slope collinearity (raw GVIF 12,623 → 1.79) without altering fit</p>`,
+      </div>`,
     },
 
-    // 10. RQ2: INTERACTIVE COLLINEARITY & FARAWAY DECOMPOSITION
+    // 11. RQ2: INTERACTIVE COLLINEARITY & FARAWAY DECOMPOSITION
     {
       title: 'RQ2: How collinearity inflates coefficient variance',
       theme: 'v3 editorial',
@@ -402,9 +488,9 @@
         </div>
         <div class="v3-vif-demo" data-demo="vif">
           <canvas width="760" height="460" aria-label="Projection of predictor x_j onto the span of other predictors"></canvas>
-          <div class="v3-card" style="gap:0.85cqw">
+          <div class="v3-card" style="gap:0.9cqw">
             <span class="v3-eyebrow">Interactive Rⱼ² Projection</span>
-            <label for="aux-fit" style="font-size:clamp(11px,1.15cqw,16px)"><strong>Rⱼ² explained by other rubrics:</strong> <output>50%</output></label>
+            <label for="aux-fit" style="font-size:clamp(12px,1.25cqw,18px)"><strong>Rⱼ² explained by other rubrics:</strong> <output>50%</output></label>
             <input id="aux-fit" type="range" min="10" max="95" value="50" step="1">
             <div class="v3-seg vif-presets">
               <button type="button" data-fit="50" aria-pressed="true">50% (2×)</button>
@@ -416,13 +502,12 @@
           </div>
         </div>
         <div class="v3-pills">${pop('farawayVar', 'Faraway Ch. 7 variance box')}</div>
-      </div>
-      <p class="slide-foot">X2_relevance reaches Rⱼ² = 0.938 (VIF = 16.06) — leaving barely 6.2% unique variation to identify its weight</p>`,
+      </div>`,
     },
 
-    // 11. RQ2: GVIF, SVD KAPPA & ANIMATED CONTOUR CANYON
+    // 12. RQ2: GVIF, SVD KAPPA & ANIMATED CONTOUR CANYON
     {
-      title: 'RQ2: GVIF & SVD condition number morph the loss valley',
+      title: 'RQ2: GVIF & κ morph the loss valley',
       theme: 'dark v3',
       content: `<div class="v3-body">
         <div class="v3-cols two-wide-l" data-demo="contour" data-contour="clef">
@@ -457,11 +542,10 @@
           ${pop('gvif', 'GVIF ellipsoid & full table')}
           ${pop('kappaLadder', 'SVD κ ladder (Human → 9B → 27B)')}
         </div>
-      </div>
-      <p class="slide-foot" style="color:#8da3a8">Click toggle or press Next to morph the RSS bowl into the collinear canyon · Strongest predictor angle = ${d.StrongAngle || '21.69'}°</p>`,
+      </div>`,
     },
 
-    // 12. RQ2: CLOSED-FORM SIGN-FLIP PARADOX
+    // 13. RQ2: CLOSED-FORM SIGN-FLIP PARADOX
     {
       title: 'RQ2: Exact 2-variable condition for OLS sign flips',
       theme: 'v3 editorial',
@@ -484,11 +568,10 @@
           ${pop('signFlip2v', 'Full 2-var algebraic proof')}
           ${pop('heatmap10', '10×10 correlation heatmap (max 0.929)')}
         </div>
-      </div>
-      <p class="slide-foot">Pairwise max |r| = 0.929 (X2_relevance ↔ X6_instruction_following) · Mean |r| = 0.694 across 45 rubric pairs</p>`,
+      </div>`,
     },
 
-    // 13. RQ2: SHARED-BACKBONE HALO PROOF
+    // 14. RQ2: SHARED-BACKBONE HALO PROOF
     {
       title: 'RQ2: Why Clef generates Halo (shared backbone)',
       theme: 'dark v3',
@@ -497,38 +580,37 @@
           ${k('X_j = \\mathbf{w}_j^\\top \\mathbf{h}(x,y) + \\epsilon_j \\implies \\boldsymbol{\\Sigma}_X = \\mathbf{W}\\boldsymbol{\\Sigma}_h\\mathbf{W}^\\top + \\mathbf{D}_\\epsilon, \\qquad \\operatorname{Corr}(X_j, X_k) \\approx \\frac{\\lambda_1 (\\mathbf{w}_j^\\top\\mathbf{u}_1)(\\mathbf{w}_k^\\top\\mathbf{u}_1)}{\\sqrt{\\operatorname{Var}(X_j)\\operatorname{Var}(X_k)}} \\gg 0', true)}
         </div>
         <div class="anim-stage">
-          <svg viewBox="0 0 760 215" aria-label="Animated latent Halo signal pulsing into 10 rubrics">
-            <rect x="18" y="72" width="128" height="70" rx="8" fill="#1b2a34" stroke="#6c818a" stroke-width="1.5"/>
-            <text x="82" y="103" text-anchor="middle" fill="#ecf5f6" font-size="13" font-weight="700">(prompt, resp)</text>
-            <text x="82" y="122" text-anchor="middle" fill="#9fb4ba" font-size="11">1 forward pass</text>
-            <ellipse cx="290" cy="107" rx="92" ry="52" fill="#162936" stroke="#a1e3cb" stroke-width="2.2"/>
-            <text x="290" y="99" text-anchor="middle" fill="#a1e3cb" font-size="14" font-weight="700">Shared h(x, y)</text>
-            <text x="290" y="119" text-anchor="middle" fill="#f1bc7d" font-size="11.5">Dominant axis u₁ (Halo)</text>
-            <line x1="146" y1="107" x2="196" y2="107" stroke="#a1e3cb" stroke-width="2.2" class="halo-pulse"/>
+          <svg viewBox="0 0 760 220" aria-label="Animated latent Halo signal pulsing into 10 rubrics">
+            <rect x="18" y="74" width="128" height="72" rx="8" fill="#1b2a34" stroke="#6c818a" stroke-width="1.5"/>
+            <text x="82" y="106" text-anchor="middle" fill="#ecf5f6" font-size="13" font-weight="700">(prompt, resp)</text>
+            <text x="82" y="126" text-anchor="middle" fill="#9fb4ba" font-size="11">1 forward pass</text>
+            <ellipse cx="290" cy="110" rx="92" ry="52" fill="#162936" stroke="#a1e3cb" stroke-width="2.2"/>
+            <text x="290" y="102" text-anchor="middle" fill="#a1e3cb" font-size="14" font-weight="700">Shared h(x, y)</text>
+            <text x="290" y="122" text-anchor="middle" fill="#f1bc7d" font-size="11.5">Dominant axis u₁ (Halo)</text>
+            <line x1="146" y1="110" x2="196" y2="110" stroke="#a1e3cb" stroke-width="2.2" class="halo-pulse"/>
             <g font-size="12" font-family="IBM Plex Mono, monospace">
-              <line x1="382" y1="90" x2="488" y2="36" stroke="#a1e3cb" stroke-width="2" class="halo-pulse"/>
-              <line x1="382" y1="100" x2="488" y2="82" stroke="#a1e3cb" stroke-width="2" class="halo-pulse"/>
-              <line x1="382" y1="112" x2="488" y2="132" stroke="#f1bc7d" stroke-width="2.4" class="halo-pulse"/>
-              <line x1="382" y1="122" x2="488" y2="180" stroke="#a1e3cb" stroke-width="2" class="halo-pulse"/>
-              <rect x="492" y="16" width="146" height="36" rx="6" fill="#142b2a" stroke="#a1e3cb"/><text x="565" y="38" text-anchor="middle" fill="#ecf5f6">X₁ correctness</text>
-              <rect x="492" y="64" width="146" height="36" rx="6" fill="#142b2a" stroke="#a1e3cb"/><text x="565" y="86" text-anchor="middle" fill="#ecf5f6">X₃ coherence</text>
-              <rect x="492" y="114" width="146" height="36" rx="6" fill="#2e2018" stroke="#f1bc7d"/><text x="565" y="136" text-anchor="middle" fill="#f1bc7d">X₄ depth (+verb)</text>
-              <rect x="492" y="162" width="146" height="36" rx="6" fill="#142b2a" stroke="#a1e3cb"/><text x="565" y="184" text-anchor="middle" fill="#ecf5f6">X₁₀ tone (X₂..X₉)</text>
+              <line x1="382" y1="92" x2="488" y2="38" stroke="#a1e3cb" stroke-width="2" class="halo-pulse"/>
+              <line x1="382" y1="102" x2="488" y2="84" stroke="#a1e3cb" stroke-width="2" class="halo-pulse"/>
+              <line x1="382" y1="114" x2="488" y2="134" stroke="#f1bc7d" stroke-width="2.4" class="halo-pulse"/>
+              <line x1="382" y1="124" x2="488" y2="182" stroke="#a1e3cb" stroke-width="2" class="halo-pulse"/>
+              <rect x="492" y="18" width="146" height="36" rx="6" fill="#142b2a" stroke="#a1e3cb"/><text x="565" y="40" text-anchor="middle" fill="#ecf5f6">X₁ correctness</text>
+              <rect x="492" y="66" width="146" height="36" rx="6" fill="#142b2a" stroke="#a1e3cb"/><text x="565" y="88" text-anchor="middle" fill="#ecf5f6">X₃ coherence</text>
+              <rect x="492" y="116" width="146" height="36" rx="6" fill="#2e2018" stroke="#f1bc7d"/><text x="565" y="138" text-anchor="middle" fill="#f1bc7d">X₄ depth (+verb)</text>
+              <rect x="492" y="164" width="146" height="36" rx="6" fill="#142b2a" stroke="#a1e3cb"/><text x="565" y="186" text-anchor="middle" fill="#ecf5f6">X₁₀ tone (X₂..X₉)</text>
             </g>
-            <text x="698" y="96" text-anchor="middle" fill="#f1bc7d" font-size="13" font-weight="700">PC1 = 49.4%</text>
-            <text x="698" y="115" text-anchor="middle" fill="#adc5ca" font-size="10.5">All 10 loadings</text>
-            <text x="698" y="130" text-anchor="middle" fill="#adc5ca" font-size="10.5">same sign</text>
+            <text x="698" y="98" text-anchor="middle" fill="#f1bc7d" font-size="13" font-weight="700">PC1 = 49.4%</text>
+            <text x="698" y="117" text-anchor="middle" fill="#adc5ca" font-size="10.5">All 10 loadings</text>
+            <text x="698" y="132" text-anchor="middle" fill="#adc5ca" font-size="10.5">same sign</text>
           </svg>
         </div>
         <div class="v3-pills">
           ${pop('sharedBB', 'Full proof + Fig. 8.3')}
           ${pop('tikzDag', 'TikZ causal Halo DAG')}
         </div>
-      </div>
-      <p class="slide-foot" style="color:#8da3a8">Simultaneous scoring shares one latent vector h(x, y) — explaining both PC1 dominance (49.4%) and uniform positive |r|</p>`,
+      </div>`,
     },
 
-    // 14. RQ2B: NATURAL VS JUDGE HALO (4x4 AUDIT)
+    // 15. RQ2B: NATURAL VS JUDGE HALO (4x4 AUDIT)
     {
       title: 'RQ2B: Natural vs. judge-induced Halo (4×4 audit)',
       theme: 'v3 editorial',
@@ -549,17 +631,16 @@
             </div>
             <div class="v3-card brick">
               <span class="v3-eyebrow">Length-as-Depth Conflation</span>
-              <p><strong>X4_depth</strong> correlates equally with <code>human_verbosity</code> (<strong>+0.365</strong>) and <code>human_complexity</code> (<strong>+0.365</strong>) — even though human verbosity barely tracks helpfulness (<em>r = 0.0600</em>).</p>
+              <p><strong>X4_depth</strong> correlates equally with <code>human_verbosity</code> (<strong>+0.365</strong>) and <code>human_complexity</code> (<strong>+0.365</strong>), yielding a 4×4 discriminant gap of only <strong>${d.Gap || '+0.104'}</strong>.</p>
             </div>
           </div>
           <div class="v3-img-frame tall"><img src="../r_analysis/outputs/fig02_discriminant_validity.png" alt="4x4 Discriminant Validity matrix between human and Clef-9B rubrics"></div>
         </div>
         <div class="v3-pills">${pop('matchedDisc', 'Expand 4×4 matrix')}</div>
-      </div>
-      <p class="slide-foot">4×4 Discriminant Gap (diagonal − off-diagonal) = ${d.Gap || '+0.104'} on Clef-9B · Note: complexity &amp; verbosity are bell-shaped style traits</p>`,
+      </div>`,
     },
 
-    // 15. RQ2: FARAWAY LINE & 5 PARALLEL RESIDUAL BANDS
+    // 16. RQ2: FARAWAY LINE & 5 PARALLEL RESIDUAL BANDS
     {
       title: 'RQ2: 5 residual bands justify Pairs Bootstrap',
       theme: 'v3 editorial',
@@ -569,11 +650,11 @@
           <div style="display:grid; gap:1cqw">
             <div class="v3-card">
               <span class="v3-eyebrow">Why 5 Diagonal Stripes?</span>
-              <p><code>Y_true ∈ {0, 1, 2, 3, 4}</code> is discrete integer data, so <code>e = Y − Ŷ</code> lies strictly on 5 parallel lines. Normality is impossible in small samples.</p>
+              <p><code>Y_true ∈ {0, 1, 2, 3, 4}</code> is discrete integer data, so <code>e = Y − Ŷ</code> sits strictly on 5 parallel lines. Normality fails structurally.</p>
             </div>
             <div class="v3-card teal">
               <span class="v3-eyebrow">Bridge to RQ3B</span>
-              <p><strong>CLT (n = ${d.TrainSize || '1,598'})</strong> keeps OLS <em>t/F</em> tests serviceable, yet parametric SE misleads: <strong>X5_clarity</strong> shows <em>p = 0.036</em> while Pairs Bootstrap 95% CI <strong>[${d.ClarityLow || '-0.891'}, ${d.ClarityHigh || '+0.035'}]</strong> crosses zero.</p>
+              <p><strong>CLT (n = ${d.TrainSize || '1,598'})</strong> keeps OLS <em>t/F</em> tests serviceable, yet parametric SE misleads: <strong>X5_clarity</strong> has <em>p = 0.036</em> while Pairs Bootstrap 95% CI <strong>[${d.ClarityLow || '-0.891'}, ${d.ClarityHigh || '+0.035'}]</strong> crosses zero.</p>
             </div>
           </div>
         </div>
@@ -581,42 +662,76 @@
           ${pop('lineHat', 'LINE assumptions + Hat matrix H')}
           ${pop('resLookup', '4 classic residual patterns')}
         </div>
-      </div>
-      <p class="slide-foot">H = X(XᵀX)⁻¹Xᵀ · Var(e_i) = σ²(1 − h_ii) · Non-parametric Pairs Bootstrap (R = 1,000) drops normality &amp; homoscedasticity assumptions</p>`,
+      </div>`,
     },
 
-    // 16. RQ3: ANIMATED PENALTY GEOMETRY
+    // 17. UPGRADED — MANHATTAN CITY L1 (LASSO) vs. MOUNTAIN RIDGE L2 (RIDGE) vs. ENET
     {
-      title: 'RQ3: Constraint geometry — L₂ vs. L₁ vs. Elastic Net',
+      title: 'RQ3: Manhattan L₁ (LASSO) vs. Mountain Ridge L₂',
       theme: 'dark v3',
       content: `<div class="v3-body">
-        <p class="v3-lead">By Lagrange duality, shrinking coefficients restricts (β₁, β₂) inside a geometric ball. <strong>Shape</strong> decides whether redundant rubrics shrink smoothly or drop to exact zero.</p>
+        <p class="v3-lead">By Lagrange duality, regularization constrains <strong>(β₁, β₂)</strong> inside a geometric ball — <strong>city blocks</strong> zero out redundant rubrics, while a <strong>mountain ridge</strong> lifts the flat canyon smoothly.</p>
         <div class="v3-cols three">
+          <!-- L1 Manhattan City Taxicab Grid -->
           <div class="anim-stage" style="text-align:center">
-            <svg viewBox="0 0 220 185"><line x1="18" y1="100" x2="202" y2="100" stroke="#364a54"/><line x1="110" y1="16" x2="110" y2="176" stroke="#364a54"/><circle cx="110" cy="100" r="52" fill="#2249be33" stroke="#7ea8ff" stroke-width="2.5" class="pen-ring"/><ellipse cx="152" cy="54" rx="44" ry="20" transform="rotate(-32 152 54)" fill="none" stroke="#f1bc7d" stroke-width="1.6" stroke-dasharray="5 4" class="halo-pulse"/><circle cx="144" cy="62" r="4.5" fill="#a1e3cb"/></svg>
-            <strong style="color:#a1e3cb">Ridge (L₂: β₁² + β₂² ≤ t)</strong>
-            <small style="color:#adc5ca">Smooth circle → never exact 0</small>
+            <svg viewBox="0 0 240 205" aria-label="Manhattan city block L1 taxicab geometry for Lasso">
+              <defs><pattern id="nycGrid" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="20" height="20" x="1" y="1" fill="#17242c" stroke="#283d47" stroke-width="1"/></pattern></defs>
+              <rect x="16" y="12" width="208" height="176" fill="url(#nycGrid)" rx="4"/>
+              <line x1="16" y1="100" x2="224" y2="100" stroke="#53707d" stroke-width="1.2"/>
+              <line x1="120" y1="12" x2="120" y2="188" stroke="#53707d" stroke-width="1.2"/>
+              <!-- L1 Diamond (Manhattan ball) -->
+              <polygon points="120,38 182,100 120,162 58,100" fill="#a1e3cb24" stroke="#a1e3cb" stroke-width="2.4" class="pen-ring"/>
+              <!-- Animated Manhattan Taxi Path along street blocks to corner (182,100) -->
+              <path d="M58,100 L80,100 L80,78 L102,78 L102,56 L120,56 L120,38 L142,38 L142,60 L164,60 L164,82 L182,82 L182,100" fill="none" stroke="#ffd54f" stroke-width="3.2" stroke-linecap="round" class="taxi-route"/>
+              <ellipse cx="196" cy="70" rx="40" ry="18" transform="rotate(-32 196 70)" fill="none" stroke="#f1bc7d" stroke-width="1.6" stroke-dasharray="5 4" class="halo-pulse"/>
+              <circle cx="182" cy="100" r="6" fill="#ffd54f" stroke="#0d151c" stroke-width="1.5"/>
+              <text x="176" y="118" fill="#ffd54f" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace">β₂ = 0!</text>
+            </svg>
+            <strong style="color:#ffd54f">LASSO · Manhattan L₁</strong>
+            <small style="color:#c7d6d9">|β₁| + |β₂| ≤ t · Taxicab corner cuts 5/10 rubrics</small>
           </div>
+
+          <!-- L2 Euclidean Mountain Ridge -->
           <div class="anim-stage" style="text-align:center">
-            <svg viewBox="0 0 220 185"><line x1="18" y1="100" x2="202" y2="100" stroke="#364a54"/><line x1="110" y1="16" x2="110" y2="176" stroke="#364a54"/><polygon points="110,44 166,100 110,156 54,100" fill="#1c5c4744" stroke="#a1e3cb" stroke-width="2.5" class="pen-ring"/><ellipse cx="174" cy="62" rx="44" ry="20" transform="rotate(-32 174 62)" fill="none" stroke="#f1bc7d" stroke-width="1.6" stroke-dasharray="5 4" class="halo-pulse"/><circle cx="166" cy="100" r="4.8" fill="#f1bc7d"/></svg>
-            <strong style="color:#f1bc7d">Lasso (L₁: |β₁| + |β₂| ≤ t)</strong>
-            <small style="color:#adc5ca">Sharp corner → exact sparsity</small>
+            <svg viewBox="0 0 240 205" aria-label="Euclidean circular L2 mountain ridge geometry for Ridge regression">
+              <defs><radialGradient id="ridgeGrad" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#a1e3cb" stop-opacity="0.52"/><stop offset="55%" stop-color="#2249be" stop-opacity="0.28"/><stop offset="100%" stop-color="#101a20" stop-opacity="0"/></radialGradient></defs>
+              <line x1="16" y1="100" x2="224" y2="100" stroke="#3c535f" stroke-width="1.2"/>
+              <line x1="120" y1="12" x2="120" y2="188" stroke="#3c535f" stroke-width="1.2"/>
+              <circle cx="120" cy="100" r="78" fill="url(#ridgeGrad)"/>
+              <circle cx="120" cy="100" r="62" fill="none" stroke="#7ea8ff" stroke-opacity="0.45" stroke-width="1.4" class="pen-ring"/>
+              <circle cx="120" cy="100" r="46" fill="none" stroke="#7ea8ff" stroke-opacity="0.72" stroke-width="1.8" class="pen-ring"/>
+              <circle cx="120" cy="100" r="28" fill="none" stroke="#a1e3cb" stroke-width="2.2" class="ridge-peak"/>
+              <line x1="120" y1="100" x2="152" y2="66" stroke="#a1e3cb" stroke-width="2" stroke-dasharray="4 3"/>
+              <ellipse cx="164" cy="54" rx="42" ry="19" transform="rotate(-32 164 54)" fill="none" stroke="#f1bc7d" stroke-width="1.6" stroke-dasharray="5 4" class="halo-pulse"/>
+              <circle cx="152" cy="66" r="5.5" fill="#a1e3cb"/>
+              <text x="160" y="76" fill="#a1e3cb" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace">β̂_Ridge</text>
+            </svg>
+            <strong style="color:#7ea8ff">Ridge · Mountain L₂</strong>
+            <small style="color:#c7d6d9">β₁² + β₂² ≤ t · Lifts canyon (+λI), never exact 0</small>
           </div>
+
+          <!-- Elastic Net Hybrid -->
           <div class="anim-stage" style="text-align:center">
-            <svg viewBox="0 0 220 185"><line x1="18" y1="100" x2="202" y2="100" stroke="#364a54"/><line x1="110" y1="16" x2="110" y2="176" stroke="#364a54"/><path d="M110,46 Q150,64 164,100 Q150,136 110,154 Q70,136 56,100 Q70,64 110,46 Z" fill="#9e412033" stroke="#f1bc7d" stroke-width="2.5" class="pen-ring"/><ellipse cx="158" cy="58" rx="42" ry="18" transform="rotate(-32 158 58)" fill="none" stroke="#a1e3cb" stroke-width="1.6" stroke-dasharray="5 4" class="halo-pulse"/><circle cx="148" cy="70" r="4.5" fill="#a1e3cb"/></svg>
-            <strong style="color:#f4f6f0">Elastic Net (α = 0.5)</strong>
-            <small style="color:#adc5ca">Corners + strictly convex edges</small>
+            <svg viewBox="0 0 240 205" aria-label="Elastic Net rounded diamond constraint geometry">
+              <line x1="16" y1="100" x2="224" y2="100" stroke="#3c535f" stroke-width="1.2"/>
+              <line x1="120" y1="12" x2="120" y2="188" stroke="#3c535f" stroke-width="1.2"/>
+              <path d="M120,40 Q162,58 178,100 Q162,142 120,160 Q78,142 62,100 Q78,58 120,40 Z" fill="#9e412036" stroke="#f1bc7d" stroke-width="2.5" class="pen-ring"/>
+              <ellipse cx="170" cy="58" rx="42" ry="18" transform="rotate(-32 170 58)" fill="none" stroke="#a1e3cb" stroke-width="1.6" stroke-dasharray="5 4" class="halo-pulse"/>
+              <circle cx="158" cy="70" r="5.5" fill="#f1bc7d"/>
+              <text x="152" y="92" fill="#f1bc7d" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace">Group ✓</text>
+            </svg>
+            <strong style="color:#f1bc7d">Elastic Net (α = 0.5)</strong>
+            <small style="color:#c7d6d9">City corners + curved edges → Grouping Effect</small>
           </div>
         </div>
         <div class="v3-pills">
           ${pop('fiveObj', 'Unified 5-model objectives')}
           ${pop('penGeom', 'Constraint geometry proof')}
         </div>
-      </div>
-      <p class="slide-foot" style="color:#8da3a8">glmnet minimizes (1/2n)‖y − β₀ − Xβ‖² + λ[(1−α)/2‖β‖₂² + α‖β‖₁]</p>`,
+      </div>`,
     },
 
-    // 17. RQ3: GROUPING EFFECT & EFFECTIVE DF
+    // 18. RQ3: GROUPING EFFECT & EFFECTIVE DF
     {
       title: 'RQ3: Grouping Effect & effective degrees of freedom',
       theme: 'v3 editorial',
@@ -641,34 +756,33 @@
           ${pop('enetGroup', 'Grouping theorem + top-5 table')}
           ${pop('dfEff', 'df_eff, AIC, BIC & Mallows Cp')}
         </div>
-      </div>
-      <p class="slide-foot">Lasso df_eff = 1 + |A| = 11 (1 intercept + 5 kept rubrics + 5 categorical dummies, zeroing 5/10 rubrics)</p>`,
+      </div>`,
     },
 
-    // 18. RQ3A: 5-MODEL BENCHMARK & PCR BLIND SPOT
+    // 19. RQ3A: 5-MODEL BENCHMARK & PCR BLIND SPOT
     {
       title: 'RQ3A: 5-model CV benchmark & PCR’s blind spot',
       theme: 'v3 editorial',
       content: `<div class="v3-body">
         <div class="v3-cols two-wide-l">
           <div class="v3-img-frame tall"><img src="../r_analysis/outputs/fig05_pcr_scree.png" alt="PCR Scree Plot and 10-Fold CV-RMSEP"></div>
-          <div style="display:grid; gap:0.85cqw">
+          <div style="display:grid; gap:0.9cqw">
             <div class="v3-card teal">
               <span class="v3-eyebrow">10-Fold CV Benchmark (n = 1,598 / 402)</span>
               <table class="v3-table">
-                <thead><tr><th>Model</th><th class="num">df<sub>eff</sub></th><th class="num">Test R²</th><th class="num">BIC</th></tr></thead>
+                <thead><tr><th>Model</th><th class="num">df<sub>eff</sub></th><th class="num">Test R²</th><th class="num">Note</th></tr></thead>
                 <tbody>
-                  <tr><td>OLS (Full)</td><td class="num">16.00</td><td class="num">0.2105</td><td class="num">452.65</td></tr>
+                  <tr><td>OLS (Full)</td><td class="num">16.00</td><td class="num">0.2105</td><td class="num">BIC 452.65</td></tr>
                   <tr><td>Ridge (α = 0)</td><td class="num">12.20</td><td class="num">${d.SmallRidge || '0.213'}</td><td class="num">AIC/C<sub>p</sub> win</td></tr>
                   <tr class="hi-good"><td>Lasso (α = 1)</td><td class="num">11.00</td><td class="num">${d.LassoRsq || '0.217'}</td><td class="num">Best R²</td></tr>
-                  <tr class="hi-good"><td>Elastic Net (0.5)</td><td class="num">10.31</td><td class="num">${d.EnetRsq || '0.216'}</td><td class="num">422.86 ★</td></tr>
+                  <tr class="hi-good"><td>Elastic Net (0.5)</td><td class="num">10.31</td><td class="num">${d.EnetRsq || '0.216'}</td><td class="num">BIC 422.86 ★</td></tr>
                   <tr class="hi-bad"><td>PCR (${d.Components || '13'}/${d.MaxComponents || '15'} PCs)</td><td class="num">14.00</td><td class="num">0.212</td><td class="num">Blind to Y</td></tr>
                 </tbody>
               </table>
             </div>
             <div class="v3-card brick">
               <span class="v3-eyebrow">Why PCR Fails Here</span>
-              <p>Unsupervised PCA ignores <strong>Y</strong>, forcing CV to keep <strong>13 of 15 PCs</strong>. <strong>PC1</strong> (49.4%) = Halo · <strong>PC2</strong> (10.8%) = Length &amp; Style (NOT depth) · <strong>PC3</strong> (9.3%) = Coding vs. Creative.</p>
+              <p>Unsupervised PCA ignores <strong>Y</strong>, keeping <strong>13 of 15 PCs</strong>. <strong>PC1</strong> (49.4%) = Halo · <strong>PC2</strong> (10.8%) = Length &amp; Style · <strong>PC3</strong> (9.3%) = Coding vs. Creative.</p>
             </div>
           </div>
         </div>
@@ -679,18 +793,17 @@
           ${pop('lassoPath', 'Lasso path')}
           ${pop('pcrScree', 'PCR scree plot')}
         </div>
-      </div>
-      <p class="slide-foot">Lasso prunes 5/10 rubrics (X4_depth, X5_clarity, X7_completeness, X8_conciseness, X10_tone) while topping Test R²</p>`,
+      </div>`,
     },
 
-    // 19. RQ3B: PAIRS BOOTSTRAP FOREST
+    // 20. RQ3B: PAIRS BOOTSTRAP FOREST
     {
       title: 'RQ3B: Pairs Bootstrap exposes Ridge’s hidden flips',
       theme: 'v3 editorial',
       content: `<div class="v3-body">
         <div class="v3-cols two-wide-l">
           <div class="v3-img-frame tall"><img src="assets/charts/seminar_bootstrap.png" alt="Bootstrap 95% confidence interval forest plot for OLS, Ridge, and Lasso"></div>
-          <div style="display:grid; gap:1cqw">
+          <div style="display:grid; gap:0.95cqw">
             <div class="v3-card">
               <span class="v3-eyebrow">R = ${d.resamples || '1,000'} Resamples · Mean Flip Rate</span>
               <div class="v3-bars">
@@ -709,11 +822,10 @@
           ${pop('bootMath', 'Bootstrap TikZ & SE / CI / Flip formulas')}
           ${pop('tikzRemedy', 'TikZ remedy workflow')}
         </div>
-      </div>
-      <p class="slide-foot">Lasso zeroes exact 0s (not counted as flips), lowering mean flip rate 7.9× vs. OLS (36.39% → 4.62%)</p>`,
+      </div>`,
     },
 
-    // 20. RQ3B: INTERACTIVE WINNER FLIP & SHIP RULE
+    // 21. RQ3B: INTERACTIVE WINNER FLIP & SHIP RULE
     {
       title: 'Interactive: Same fit, new winner — and what to ship',
       theme: 'v3 editorial',
@@ -723,28 +835,28 @@
           <button type="button" data-mode="1" aria-pressed="false">Real OLS flip (β₅ = −0.440)</button>
           <button type="button" data-mode="2" aria-pressed="false">Real Lasso pruned (β₅ = 0)</button>
         </div>
-        <div class="v3-reward-banner" data-reward-banner data-state="ok">Winner: Answer A · Healthy weights</div>
+        <div class="v3-reward-banner" data-reward-banner data-state="ok">Winner: Answer A (A = +1.32) · Healthy weights</div>
         <div class="v3-reward-grid">
           <article class="v3-reward-card" data-reward-card>
             <span class="v3-eyebrow">Answer A · Clear &amp; accurate</span>
             <small>X₁ = 3.6 · X₅ = 3.9</small>
             <div class="v3-kpi cobalt" data-r>2.40</div>
-            <p>Advantage = <strong data-a>+1.21</strong></p>
-            <div class="v3-reward-bar"><i data-bar style="width:88%"></i></div>
+            <p>Advantage = <strong data-a>+1.32</strong></p>
+            <div class="v3-reward-bar"><i data-bar style="width:91%"></i></div>
           </article>
           <article class="v3-reward-card" data-reward-card>
             <span class="v3-eyebrow">Answer B · Verbose &amp; tangled</span>
             <small>X₁ = 3.4 · X₅ = 1.4</small>
             <div class="v3-kpi brick" data-r>1.81</div>
-            <p>Advantage = <strong data-a>+0.02</strong></p>
-            <div class="v3-reward-bar"><i data-bar style="width:51%"></i></div>
+            <p>Advantage = <strong data-a>−0.21</strong></p>
+            <div class="v3-reward-bar"><i data-bar style="width:43%"></i></div>
           </article>
           <article class="v3-reward-card" data-reward-card>
             <span class="v3-eyebrow">Answer C · Brief &amp; partial</span>
             <small>X₁ = 2.1 · X₅ = 2.6</small>
             <div class="v3-kpi" data-r>1.47</div>
-            <p>Advantage = <strong data-a>−1.23</strong></p>
-            <div class="v3-reward-bar"><i data-bar style="width:12%"></i></div>
+            <p>Advantage = <strong data-a>−1.11</strong></p>
+            <div class="v3-reward-bar"><i data-bar style="width:15%"></i></div>
           </article>
         </div>
         <div class="v3-cols two">
@@ -761,11 +873,10 @@
           ${pop('decisionTbl', '6-model production decision matrix')}
           ${pop('thm31', 'Theorem 3.1 proof')}
         </div>
-      </div>
-      <p class="slide-foot">Illustrative candidate group scored with real Clef-9B OLS &amp; Lasso weights from R · Click buttons to compare rankings</p>`,
+      </div>`,
     },
 
-    // 21. RQ4: 3x SCALING LIFT (9B vs 27B)
+    // 22. RQ4: 3x SCALING LIFT (9B vs 27B)
     {
       title: 'RQ4: Scaling Clef 9B → 27B lifts signal 3 ways',
       theme: 'v3 editorial',
@@ -787,16 +898,15 @@
             <p>Combined win: <strong>0.691</strong> (9B OLS) → <strong>0.310</strong> (27B Ridge).</p>
           </div>
         </div>
-        <div class="v3-img-frame"><img src="assets/charts/seminar_scaling_summary.png" alt="RQ4 3-metric scaling summary Clef-9B vs Clef-27B" style="max-height:19.5cqw"></div>
+        <div class="v3-img-frame"><img src="assets/charts/seminar_scaling_summary.png" alt="RQ4 3-metric scaling summary Clef-9B vs Clef-27B" style="max-height:22cqw"></div>
         <div class="v3-pills">
           ${pop('rq4Plot', '6-metric scaling audit chart')}
           ${pop('colab27b', 'Verified A100-80GB 27B log')}
         </div>
-      </div>
-      <p class="slide-foot">Same 2,000 HelpSteer2 rows · Same 80/20 split · Same R = 1,000 bootstrap seed = 42 · Stage 2 completed in 41.07 min</p>`,
+      </div>`,
     },
 
-    // 22. RQ4: FARAWAY DECOMPOSITION OF SCALING PARADOX
+    // 23. RQ4: FARAWAY DECOMPOSITION OF SCALING PARADOX
     {
       title: 'RQ4: CIs shrink via Sₓₓ — not by curing Halo',
       theme: 'v3 editorial',
@@ -818,11 +928,10 @@
           </table>
         </div>
         <div class="v3-pills">${pop('rq4Table', 'Faraway 3-lever & hardware table')}</div>
-      </div>
-      <p class="slide-foot">Conclusion: scaling 3× sharpens score spread (1.54× S_xx) but cannot replace statistical regularization</p>`,
+      </div>`,
     },
 
-    // 23. RECAP: FOUR PRODUCTION CHECKS
+    // 24. RECAP: FOUR PRODUCTION CHECKS
     {
       title: 'Four checks before shipping a rubric reward model',
       theme: 'v3 editorial',
@@ -849,11 +958,34 @@
             <p>Clef-27B lifts Ridge R² +34.4% and slashes CI width via 1.54× S<sub>xx</sub> (27B+Ridge: −55.2% CI), yet still flips 3/10 OLS signs without regularization.</p>
           </article>
         </div>
-      </div>
-      <p class="slide-foot">Explore live sliders &amp; all 10 rubrics in the interactive Halo Lab (graph/ → bottom dock link)</p>`,
+      </div>`,
     },
 
-    // 24. VERIFIED SOURCES & LITERATURE
+    // 25. KEY TAKEAWAY: RLVR vs CLASSICAL STATS
+    {
+      title: 'Why classical statistics still governs modern alignment',
+      theme: 'dark v3',
+      content: `<div class="v3-body center">
+        <div class="v3-cols two">
+          <div class="v3-card">
+            <span class="v3-eyebrow">Verifiable Domains (Math / Code)</span>
+            <div class="v3-kpi">Lean 4</div>
+            <p>Exact kernels (like the Nov 2026 17M-line Riemann proof) remove ambiguity: the reward is binary, exact, and immune to Halo.</p>
+          </div>
+          <div class="v3-card brick">
+            <span class="v3-eyebrow">Open-Ended Domains (Helpfulness)</span>
+            <div class="v3-kpi gold">L₁ / NN-L₂</div>
+            <p>Without a verifier kernel, every linear rubric judge suffers correlated errors — making <strong>VIF, Type III SS, Bootstrap &amp; regularization</strong> mandatory guardrails.</p>
+          </div>
+        </div>
+        <div class="v3-pills" style="justify-content:center">
+          <a class="evidence-button" href="graph/" target="_blank" rel="noopener">Explore Live Sliders in Halo Lab ↗</a>
+          ${pop('decisionTbl', 'Open 6-model decision matrix')}
+        </div>
+      </div>`,
+    },
+
+    // 26. VERIFIED SOURCES & LITERATURE
     {
       title: 'Verified sources & primary literature',
       theme: 'v3 editorial',
@@ -862,12 +994,12 @@
           <a class="v3-source-card" href="${refs.hsPaper}" target="_blank" rel="noopener">
             <img src="assets/sources/helpsteer2.png" alt="HelpSteer2 paper">
             <strong>HelpSteer2 (2024)</strong>
-            <small>arXiv:2406.08673 · Ground-truth helpfulness &amp; r(verb)=0.0600</small>
+            <small>arXiv:2406.08673 · 5 human scores (0–4)</small>
           </a>
           <a class="v3-source-card" href="${refs.grpoPaper}" target="_blank" rel="noopener">
             <img src="assets/sources/deepseekmath.png" alt="DeepSeekMath paper">
             <strong>DeepSeekMath (2024)</strong>
-            <small>arXiv:2402.03300 · GRPO group-relative advantage</small>
+            <small>arXiv:2402.03300 · GRPO group advantage</small>
           </a>
           <a class="v3-source-card" href="${refs.r1Paper}" target="_blank" rel="noopener">
             <img src="assets/sources/deepseek-r1.png" alt="DeepSeek-R1 paper">
@@ -877,17 +1009,16 @@
           <a class="v3-source-card" href="${refs.faraway}" target="_blank" rel="noopener">
             <img src="assets/sources/faraway.png" alt="Linear Models with R cover">
             <strong>Linear Models with R</strong>
-            <small>Faraway (3rd ed.) · Collinearity &amp; residual diagnostics</small>
+            <small>Faraway (3rd ed.) · Collinearity &amp; residuals</small>
           </a>
         </div>
-        <div class="v3-pills" style="justify-content:center; margin-top:0.6cqw">
-          <a class="evidence-button" href="${refs.hfDataset}" target="_blank" rel="noopener">nvidia/HelpSteer2 on Hugging Face ↗</a>
+        <div class="v3-pills" style="justify-content:center; margin-top:0.5cqw">
+          <a class="evidence-button" href="${refs.hfDataset}" target="_blank" rel="noopener">nvidia/HelpSteer2 ↗</a>
+          <a class="evidence-button" href="${refs.hfClefFlash}" target="_blank" rel="noopener">Cloudflare/clef-flash ↗</a>
+          <a class="evidence-button" href="${refs.calibPaper}" target="_blank" rel="noopener">Kadavath et al. (2207.05221) ↗</a>
           <a class="evidence-button" href="${refs.clefBlog}" target="_blank" rel="noopener">Cloudflare Clef Blog ↗</a>
-          <a class="evidence-button" href="${refs.hfCloudflare}" target="_blank" rel="noopener">Cloudflare Models on HF ↗</a>
-          <a class="evidence-button" href="graph/" target="_blank" rel="noopener">Open Interactive Halo Lab ↗</a>
         </div>
-      </div>
-      <p class="slide-foot">All numerical results generated reproducibly in R · Zero mock data · Zero videos</p>`,
+      </div>`,
     },
   ];
 

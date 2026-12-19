@@ -22,6 +22,30 @@
   let figureTrigger = null;
   let demo = null;
   let outgoing = null;
+  let suppressPop = false;
+  let pendingSideDir = 0;
+  let ignoreHashChange = false;
+  let lastSideNavAt = 0;
+
+  function slideUrlFor(num) {
+    const u = new URL(location.href);
+    u.searchParams.delete('play');
+    u.hash = `slide-${num}`;
+    return u.href;
+  }
+
+  function initHistorySentinel(initialPage) {
+    const url = slideUrlFor(initialPage);
+    try {
+      ignoreHashChange = true;
+      history.replaceState({ deckSlot: 'prev' }, '', url);
+      history.pushState({ deckSlot: 'current', slide: initialPage }, '', url);
+      history.pushState({ deckSlot: 'next' }, '', url);
+      suppressPop = true;
+      history.back();
+      setTimeout(() => { suppressPop = false; ignoreHashChange = false; }, 120);
+    } catch { ignoreHashChange = false; }
+  }
 
   function message(text = '') {
     error.textContent = text;
@@ -271,16 +295,17 @@
       previous?.remove();
       return;
     }
-    const timing = { duration: 480, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' };
+    const timing = { duration: 560, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' };
+    const dir = direction || 1;
     if (sameTheme) {
       outgoing = previous;
       previous.classList.add('outgoing');
       previous.inert = true;
       previous.setAttribute('aria-hidden', 'true');
       previous.animate([
-        { transform: 'translateX(0) scale(1)', opacity: 1 },
-        { transform: `translateX(${-2 * direction}%) scale(.988)`, opacity: 0 },
-      ], { ...timing, duration: 320 }).finished.then(() => {
+        { transform: 'perspective(1600px) rotateY(0deg) translateX(0) scale(1)', opacity: 1 },
+        { transform: `perspective(1600px) rotateY(${-9 * dir}deg) translateX(${-4 * dir}%) scale(.965)`, opacity: 0 },
+      ], { ...timing, duration: 380 }).finished.then(() => {
         previous.remove();
         if (outgoing === previous) outgoing = null;
       }).catch(() => {});
@@ -288,8 +313,8 @@
       previous.remove();
     }
     const incoming = current.animate([
-      { transform: `translateX(${(sameTheme ? 2.4 : 1.2) * direction}%)`, opacity: sameTheme ? 0 : 1 },
-      { transform: 'translateX(0)', opacity: 1 },
+      { transform: `perspective(1600px) rotateY(${9 * dir}deg) translateX(${4.5 * dir}%) scale(.965)`, opacity: sameTheme ? 0 : 0.35 },
+      { transform: 'perspective(1600px) rotateY(0deg) translateX(0) scale(1)', opacity: 1 },
     ], timing);
     incoming.finished.then(() => incoming.cancel()).catch(() => {});
   }
@@ -322,6 +347,12 @@
       }
     }
     main.prepend(heading);
+    if (page > 1) {
+      const badge = document.createElement('span');
+      badge.className = 'slide-num-badge';
+      badge.textContent = `${String(page).padStart(2, '0')} / ${slides.length}`;
+      main.append(badge);
+    }
     const activeCh = activeChapterFor(page);
     if (activeCh) {
       const tag = document.createElement('span');
@@ -352,10 +383,12 @@
     slideNumber.setCustomValidity('');
     slideNumber.value = page;
     byId('position').value = `${page} / ${slides.length}`;
-    const address = new URL(location.href);
-    address.searchParams.delete('play');
-    address.hash = `slide-${page}`;
-    if (address.href !== location.href) history.replaceState(null, '', address);
+    const address = slideUrlFor(page);
+    if (address !== location.href || history.state?.deckSlot !== 'current') {
+      try {
+        history.replaceState({ deckSlot: 'current', slide: page }, '', address);
+      } catch {}
+    }
   }
 
   function advance(direction) {
@@ -490,19 +523,61 @@
     advance(-1);
   });
 
-  // Mouse Back (button 3) & Forward (button 4) side buttons — works in normal & Full Screen Mode!
+  // Mouse Back (button 3) & Forward (button 4) side buttons + macOS Chrome History Sentinel
+  function handleSideAdvance(dir) {
+    const now = performance.now();
+    if (now - lastSideNavAt < 180) return;
+    lastSideNavAt = now;
+    advance(dir);
+  }
   function handleMouseSideButton(event) {
     if (figureDialog.open) return;
     if (event.button === 3 || event.button === 4) {
       event.preventDefault();
       event.stopPropagation();
       if (event.type === 'mousedown') {
-        advance(event.button === 3 ? -1 : 1);
+        handleSideAdvance(event.button === 3 ? -1 : 1);
       }
     }
   }
   window.addEventListener('mousedown', handleMouseSideButton, { capture: true });
   window.addEventListener('auxclick', handleMouseSideButton, { capture: true });
+  window.addEventListener('popstate', (event) => {
+    if (suppressPop) {
+      suppressPop = false;
+      const dir = pendingSideDir;
+      pendingSideDir = 0;
+      if (dir !== 0) {
+        ignoreHashChange = true;
+        handleSideAdvance(dir);
+        setTimeout(() => { ignoreHashChange = false; }, 40);
+      } else {
+        ignoreHashChange = false;
+      }
+      return;
+    }
+    const slot = event.state?.deckSlot;
+    if (slot === 'prev' || slot === 'next') {
+      pendingSideDir = figureDialog.open ? 0 : (slot === 'prev' ? -1 : 1);
+      suppressPop = true;
+      ignoreHashChange = true;
+      try {
+        if (slot === 'prev') history.forward();
+        else history.back();
+      } catch {
+        suppressPop = false;
+        pendingSideDir = 0;
+        ignoreHashChange = false;
+      }
+      return;
+    }
+    // External hash jump or edge back: stay trapped cleanly inside the deck!
+    if (!ignoreHashChange) {
+      const target = pageFromHash();
+      if (target !== page) render(target);
+      initHistorySentinel(page);
+    }
+  });
 
   // Full Screen Mode: GoodNotes-style Laser Pointer ribbon (60fps canvas trail)
   const laserTrail = [];
@@ -612,6 +687,12 @@
     }
     event.preventDefault();
   });
-  addEventListener('hashchange', () => render(pageFromHash()));
-  render(pageFromHash());
+  addEventListener('hashchange', () => {
+    if (ignoreHashChange || suppressPop || pendingSideDir !== 0) return;
+    const target = pageFromHash();
+    if (target !== page) render(target);
+  });
+  const initial = pageFromHash();
+  render(initial);
+  initHistorySentinel(initial);
 })();

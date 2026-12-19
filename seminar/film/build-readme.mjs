@@ -35,7 +35,7 @@ function slideByRegex(re) {
 const sGrpo   = slideByRegex(/Same fit, new winner/i);
 const sValley = slideByRegex(/loss valley/i);
 const sHalo   = slideByRegex(/shared backbone/i);
-const sRemedy = slideByRegex(/Constraint geometry/i);
+const sRemedy = slideByRegex(/Manhattan L|Constraint geometry/i);
 const sScale  = slideByRegex(/Scaling Clef 9B/i);
 const sRecap  = slideByRegex(/Four checks/i);
 
